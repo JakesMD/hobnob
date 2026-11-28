@@ -277,7 +277,7 @@
 // 252. let a soft StepError forgive the recorded failure in runevents.Stream.StepError -> runevents/stream_test.go (FinishKeepsAFailureASoftStepErrorDidNotForgive)
 // 253. refuse an empty multi picker with the menu's wording in ask.Question.shaped -> ask path_test.go (PathQuestion_ShapesTheAnswerLikeAMenu)
 // 254. drop the checkBrowserFlag call from app.frontEnd -> app/frontend_test.go (BrowserFrontEndRefusesFlagsItCannotBeCombinedWith)
-// 255. drop the grep -qxF guard from setup.yml's rc step            -> setup_test.go (RerunKeepsTheUsersLinesAndAddsTheSourceLineOnce)
+// 255. drop the `if:` grep guard from setup.yml's rc step         -> setup_test.go (RerunKeepsTheUsersLinesAndAddsTheSourceLineOnce)
 // 256. drop the `if:` from setup.yml's completion-lines set:        -> setup_test.go (CompletionNoLeavesOnlyPATH)
 // 257. drop the unknown-shell fallback set: from setup.yml          -> setup_test.go (AnUnknownShellIsOfferedBash)
 package e2e

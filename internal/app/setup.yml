@@ -59,7 +59,11 @@ tasks:
 
       # hobnob's lines live in a file of their own, rewritten every time, so
       # the rc file only ever gains the one line that sources it.
-      - run: mkdir -p "$(dirname {{ .INIT | quote }})" && printf '%s\n' {{ .LINES | quote }} > {{ .INIT | quote }}
-      - run: mkdir -p "$(dirname {{ .RC | quote }})" && grep -qxF {{ .SOURCE_LINE | quote }} {{ .RC | quote }} 2>/dev/null || printf '\n%s\n' {{ .SOURCE_LINE | quote }} >> {{ .RC | quote }}
+      - run: [mkdir, -p, "{{ .HOME }}/.config/hobnob"]
+      - run: printf '%s\n' {{ .LINES | quote }} > {{ .INIT | quote }}
+      - run: [mkdir, -p, "{{ .HOME }}/.config/fish"]
+        if: '{{ eq .SHELL_NAME "fish" }}'
+      - run: printf '\n%s\n' {{ .SOURCE_LINE | quote }} >> {{ .RC | quote }}
+        if: '! grep -sqxF {{ .SOURCE_LINE | quote }} {{ .RC | quote }}'
 
       - say: "hobnob is set up. Open a new terminal, or run: source {{ .RC }}"
