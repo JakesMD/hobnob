@@ -28,6 +28,7 @@ func TestPrintUsage(t *testing.T) {
 				"--version",
 				"https://jakesmd.github.io/hobnob/docs/guide/",
 				"https://jakesmd.github.io/hobnob/docs/reference/",
+				"What do you make of hobnob? https://github.com/jakesmd/hobnob/discussions",
 			},
 			wantAbsent: []string{"hobnob dev"},
 		},

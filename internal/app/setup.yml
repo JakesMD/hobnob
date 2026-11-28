@@ -2,7 +2,6 @@
 # downloads hobnob. BIN_DIR is the directory hobnob is in.
 
 const:
-  - FEEDBACK: https://github.com/jakesmd/hobnob/discussions
   - RC_FILES:
       zsh: .zshrc
       bash: .bashrc
@@ -63,7 +62,4 @@ tasks:
       - run: mkdir -p "$(dirname {{ .INIT | quote }})" && printf '%s\n' {{ .LINES | quote }} > {{ .INIT | quote }}
       - run: mkdir -p "$(dirname {{ .RC | quote }})" && grep -qxF {{ .SOURCE_LINE | quote }} {{ .RC | quote }} 2>/dev/null || printf '\n%s\n' {{ .SOURCE_LINE | quote }} >> {{ .RC | quote }}
 
-      - say: |-
-          hobnob is set up. Open a new terminal, or run: source {{ .RC }}
-
-          What do you make of hobnob? Tell us at {{ .FEEDBACK }}
+      - say: "hobnob is set up. Open a new terminal, or run: source {{ .RC }}"

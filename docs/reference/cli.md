@@ -133,7 +133,8 @@ CI, or with `--no-input`, it prints the task list instead.
 
 ## `--help`
 
-Prints usage, the flags, the docs links, and the grouped task list.
+Prints usage, the flags, the docs links, where to send feedback, and the
+grouped task list.
 
 ## `--version`
 
@@ -142,7 +143,7 @@ Prints the version. Works outside any taskfile.
 ## `--setup`
 
 Runs hobnob's built-in setup task, which puts hobnob on your PATH and sets up
-tab completion; see [Setting up your shell](../installation.md#setting-up-your-shell).
+tab completion.
 
 ## `--upgrade`
 

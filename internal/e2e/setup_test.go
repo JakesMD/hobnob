@@ -147,10 +147,9 @@ func TestE2E_Setup_AnUnknownShellIsOfferedBash(t *testing.T) {
 	}
 }
 
-func TestE2E_Setup_EndsByAskingForFeedback(t *testing.T) {
-	// given a finished setup, when it ends, then it says how to reload and
-	// where to send feedback (why: setup is the one moment every new user
-	// sees)
+func TestE2E_Setup_EndsBySayingHowToReload(t *testing.T) {
+	// given a finished setup, when it ends, then it names the rc file to
+	// source (why: the current terminal doesn't have hobnob on its PATH yet)
 	// Arrange
 	c, home := setupCase(t, "/bin/zsh", false, "--no-input")
 
@@ -159,5 +158,5 @@ func TestE2E_Setup_EndsByAskingForFeedback(t *testing.T) {
 
 	// Assert
 	res.OK(t)
-	res.Out(t, "source "+filepath.Join(home, ".zshrc"), "https://github.com/jakesmd/hobnob/discussions")
+	res.Out(t, "source "+filepath.Join(home, ".zshrc"))
 }

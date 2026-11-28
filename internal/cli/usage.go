@@ -28,6 +28,9 @@ const GuideURL = docsBase + "guide/"
 // usage names both rather than making them click through.
 const ReferenceURL = docsBase + "reference/"
 
+// FeedbackURL is where people tell us what they make of hobnob.
+const FeedbackURL = "https://github.com/jakesmd/hobnob/discussions"
+
 const docsBase = "https://jakesmd.github.io/hobnob/docs/"
 
 func PrintUsage(out io.Writer, version string) {
@@ -61,7 +64,10 @@ func PrintUsage(out io.Writer, version string) {
 
 	fmt.Fprintf(out, "\n%s\n", heading("Docs"))
 	fmt.Fprintf(out, "  Guide      %s\n", grey(GuideURL))
-	fmt.Fprintf(out, "  Reference  %s\n\n", grey(ReferenceURL))
+	fmt.Fprintf(out, "  Reference  %s\n", grey(ReferenceURL))
+
+	fmt.Fprintf(out, "\n%s\n", heading("Feedback"))
+	fmt.Fprintf(out, "  What do you make of hobnob? %s\n\n", grey(FeedbackURL))
 }
 
 func PrintHelp(cfg *config.ConfigFile, scope *scope.Scope, out io.Writer, version string) error {
