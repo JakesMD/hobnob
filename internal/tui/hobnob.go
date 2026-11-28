@@ -29,9 +29,3 @@ func HobnobNote(w io.Writer, msg string) {
 func HobnobDone(w io.Writer, msg string) {
 	fmt.Fprintln(w, hobnobLead(SChecked.Render("✓"))+msg)
 }
-
-// HobnobOutput returns a writer that prefixes each line it is given with
-// "hobnob │ ", for the output of a program hobnob runs itself.
-func HobnobOutput(w io.Writer) *LineWriter {
-	return NewLineWriter(w, hobnobLead(SInfo.Render("│")))
-}

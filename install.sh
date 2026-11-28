@@ -60,8 +60,9 @@ main() {
 
     # The rest is hobnob's own setup task. Piped in by curl, this script is
     # stdin, so setup reads the terminal; without one it takes its defaults.
-    # CI sets up PATH itself.
-    if [[ "${CI:-}" == "true" ]]; then
+    # CI sets up PATH itself, and a pinned release older than --setup has no
+    # setup task to run.
+    if [[ "${CI:-}" == "true" ]] || ! grep -qa -- --setup "$INSTALL_DIR/hobnob"; then
         return
     elif { : </dev/tty; } 2>/dev/null; then
         "$INSTALL_DIR/hobnob" --setup </dev/tty
