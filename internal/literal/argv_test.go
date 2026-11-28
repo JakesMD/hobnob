@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 func TestParseArgv(t *testing.T) {

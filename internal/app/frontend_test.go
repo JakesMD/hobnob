@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"hobnob/internal/config"
-	"hobnob/internal/runevents"
-	"hobnob/internal/runner"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runner"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 type outcomeRecorder struct {

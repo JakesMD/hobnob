@@ -18,12 +18,12 @@ func TestCompletionScript(t *testing.T) {
 		{
 			name:      "given zsh, when completion script generated, then contains compdef and _hobnob with compinit guard (why: zsh completion requires compdef directive, function, and compinit guard for shells that defer compinit)",
 			shell:     "zsh",
-			wantParts: []string{"_hobnob()", "hobnob --list", "compadd", "type compdef &>/dev/null", "compdef _hobnob hobnob", "--file", "--no-input", "--version", "--upgrade"},
+			wantParts: []string{"_hobnob()", "hobnob --list", "compadd", "type compdef &>/dev/null", "compdef _hobnob hobnob", "--file", "--no-input", "--version", "--setup", "--upgrade"},
 		},
 		{
 			name:      "given bash, when completion script generated, then contains complete directive and function (why: bash completion uses complete builtin)",
 			shell:     "bash",
-			wantParts: []string{"_hobnob_completion()", "hobnob --list", "compgen", "complete -F _hobnob_completion hobnob", "--file", "--no-input", "--version", "--upgrade"},
+			wantParts: []string{"_hobnob_completion()", "hobnob --list", "compgen", "complete -F _hobnob_completion hobnob", "--file", "--no-input", "--version", "--setup", "--upgrade"},
 		},
 		{
 			name:      "given fish, when completion script generated, then contains complete command (why: fish completion uses complete builtin with -c flag)",

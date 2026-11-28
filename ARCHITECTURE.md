@@ -496,8 +496,7 @@ The core loop is `ExecuteTask` → `executeTask` → `executeSteps`:
    noise is stripped where it arises (`eval.plainTemplateError`). Errors before
    any task runs (an unparsable taskfile, `ExecuteTask`'s unknown task) reach
    `App.Run`, which prints them as `hobnob ✗` (`tui.HobnobError`) and returns
-   `ErrSilent`; warnings and notes use the other `tui.Hobnob*` writers, and
-   `--upgrade` writes its installer's output through `tui.HobnobOutput`.
+   `ErrSilent`; warnings and notes use the other `tui.Hobnob*` writers.
 
 `execCtx` bundles what threads through the call graph: context, config,
 `FileScopes`, task name, prompt flag, working dir, `once:` memo, the `RunLog`.
@@ -929,8 +928,8 @@ never reads `os.Args` or calls `os.Exit`, so the e2e suite runs in process.
 `Run`, in order:
 
 1. Extract `--file <path>`, `--demo` and `--browser`; `--file` with `--demo` is an error, and `--browser` is checked by `checkBrowserFlag`.
-2. Answer `--version`, `--upgrade` and `completion <shell>` before looking for
-   a taskfile, so they work anywhere. Reject a `_`-prefixed task name.
+2. Answer `--version`, `--upgrade`, `--setup` and `completion <shell>` before
+   looking for a taskfile, so they work anywhere. Reject a `_`-prefixed task name.
 3. Pick a source: the embedded demo (`demo.go`, `//go:embed demo.yml`, parsed
    as though it sat in the invocation dir), `--file`, or `findTaskfile`
    walking up for `hobnob.yml` then `hobnob.yaml`.
@@ -943,8 +942,15 @@ With no task and no `default` task, `selectAndRun` opens the picker, or prints
 the task list when there is no terminal, `CI` is set, or `--no-input` was
 passed. `defaultNoPrompts` is the one place that decides this.
 
-`upgrade.go` runs the latest release's `install.sh` against the running
-binary's directory, so upgrades get the installer's PATH and completion setup.
+`setup.go` runs the `setup` task of the embedded `setup.yml` (loaded by
+`loadBuiltinConfig`, as the demo is), with `BIN_DIR` defaulting to the running
+binary's directory. `install.sh` hands over to it after the download, and the
+repo's `hobnob.yml` imports the same file as a module, so no hobnob ever
+starts another.
+
+`upgrade.go` downloads the latest release archive and renames its binary over
+the running one; the version comes from the tag GitHub redirects to. It leaves
+the shell setup to `--setup`.
 
 ### `cmd/hobnob`
 
@@ -989,7 +995,7 @@ Write a package-local, table-driven unit test only for what e2e cannot observe
 
 - signals and process groups (`cmd/hobnob/main_signal_test.go`, `runner`'s
   kill and cancellation tests)
-- `--upgrade` download and installer hand-off (`internal/app/upgrade_test.go`)
+- `--upgrade` download and binary swap (`internal/app/upgrade_test.go`)
 - bubbletea `Update`/`View` (`internal/tui`)
 - combinatorial pure functions: `internal/value/path_test.go`,
   `internal/eval/accessor_test.go`, `internal/eval/shell_test.go`, and

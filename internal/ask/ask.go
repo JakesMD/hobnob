@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"slices"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // Question is one get: entry's prompt. It is a text prompt unless it has

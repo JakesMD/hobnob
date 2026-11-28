@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"hobnob/internal/ask"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // KindPath is the prompt kind of a file or folder picker.

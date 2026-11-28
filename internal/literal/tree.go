@@ -6,8 +6,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 type nodeKind int

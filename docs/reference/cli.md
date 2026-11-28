@@ -1,5 +1,5 @@
 ---
-description: "Every hobnob command-line flag: running tasks, passing variables, --browser, --no-input, --list, --demo and more."
+description: "Every hobnob command-line flag: running tasks, passing variables, --browser, --no-input, --list, --demo, --setup and more."
 ---
 
 # CLI
@@ -7,7 +7,7 @@ description: "Every hobnob command-line flag: running tasks, passing variables, 
 ```
 hobnob [--file <path> | --demo] [<task>] [KEY=VALUE ...] [--no-input] [--quiet | -q] [--browser [--port <number>]]
 hobnob [--file <path> | --demo] (--list | --select | --help)
-hobnob (--version | --upgrade | completion <shell>)
+hobnob (--version | --setup | --upgrade | completion <shell>)
 ```
 
 ## `<task>`
@@ -139,14 +139,19 @@ Prints usage, the flags, the docs links, and the grouped task list.
 
 Prints the version. Works outside any taskfile.
 
+## `--setup`
+
+Runs hobnob's built-in setup task, which puts hobnob on your PATH and sets up
+tab completion; see [Setting up your shell](../installation.md#setting-up-your-shell).
+
 ## `--upgrade`
 
-Reruns the latest installer; see [Upgrading](../installation.md#upgrading).
+Replaces hobnob with the latest release; see [Upgrading](../installation.md#upgrading).
 
 ## `completion <shell>`
 
-Prints the completion script for `bash`, `zsh` or `fish`. The installer wires
-it up; run it yourself only to regenerate.
+Prints the completion script for `bash`, `zsh` or `fish`. `--setup` wires it
+up; run it yourself only to regenerate.
 
 ```bash
 hobnob completion zsh > ~/.zsh/completions/_hobnob

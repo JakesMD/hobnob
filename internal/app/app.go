@@ -13,11 +13,11 @@ import (
 	"os"
 	"strings"
 
-	"hobnob/internal/cli"
-	"hobnob/internal/config"
-	"hobnob/internal/runner"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/cli"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/runner"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
 
 	cterm "github.com/charmbracelet/x/term"
 )
@@ -120,6 +120,8 @@ func (a *App) run(ctx context.Context, args []string) error {
 			return nil
 		case "--upgrade":
 			return selfUpgrade(a.Version)
+		case "--setup":
+			return a.runSetup(ctx, fe, args[1:])
 		case "completion":
 			if len(args) < 2 {
 				return fmt.Errorf("usage: hobnob completion [bash|zsh|fish]")

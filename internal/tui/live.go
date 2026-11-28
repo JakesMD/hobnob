@@ -11,7 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runevents"
 )
 
 const (

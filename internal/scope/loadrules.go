@@ -3,8 +3,8 @@ package scope
 import (
 	"fmt"
 
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
 )
 
 // checkLoadRules checks cfg's const:, vars: and env: blocks against the rules

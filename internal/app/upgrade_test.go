@@ -1,13 +1,16 @@
 package app
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -51,55 +54,89 @@ func mkdirAll(t *testing.T, path string) {
 	}
 }
 
-func serveScript(t *testing.T, status int, script string) string {
+// tarball is a release archive holding one hobnob entry.
+func tarball(t *testing.T, binary string) []byte {
 	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(status)
-		_, _ = w.Write([]byte(script))
-	}))
-	t.Cleanup(srv.Close)
-	return srv.URL + "/install.sh"
-}
-
-func TestUpgradeFlagRunsInstaller(t *testing.T) {
-	// given --upgrade flag, when Run called, then runs the release installer
-	// against the running binary's directory (why: upgrading must also set up
-	// PATH and completion, which only the installer does)
-	// Arrange
-	exe := filepath.Join(t.TempDir(), "hobnob")
-	if err := os.WriteFile(exe, []byte("#!/bin/sh\necho hobnob v1.5.0\n"), 0755); err != nil {
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	if err := tw.WriteHeader(&tar.Header{Name: "hobnob", Mode: 0o755, Size: int64(len(binary)), Typeflag: tar.TypeReg}); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HOBNOB_UPGRADE_URL", serveScript(t, http.StatusOK, `echo "install dir: $HOBNOB_INSTALL_DIR"`))
-	t.Setenv("HOBNOB_UPGRADE_EXE", exe)
+	if _, err := tw.Write([]byte(binary)); err != nil {
+		t.Fatal(err)
+	}
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := gz.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+// serveRelease serves archive as tag's release, behind a latest/download
+// redirect like GitHub's, and points --upgrade at it.
+func serveRelease(t *testing.T, tag string, status int, archive []byte) {
+	t.Helper()
+	name := "hobnob_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz"
+	mux := http.NewServeMux()
+	mux.HandleFunc("/latest/download/"+name, func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "/download/"+tag+"/"+name, http.StatusFound)
+	})
+	mux.HandleFunc("/download/"+tag+"/"+name, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(status)
+		_, _ = w.Write(archive)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	t.Setenv("HOBNOB_UPGRADE_URL", srv.URL+"/latest/download")
+}
+
+// installedBinary is a stand-in for the running hobnob, which --upgrade
+// replaces.
+func installedBinary(t *testing.T) string {
+	t.Helper()
+	exe := filepath.Join(t.TempDir(), "hobnob")
+	writeFile(t, exe, "old")
+	t.Setenv("HOBNOB_EXE", exe)
+	return exe
+}
+
+func TestUpgradeReplacesTheRunningBinary(t *testing.T) {
+	// given a newer release, when --upgrade runs, then the running binary is
+	// replaced by the release's, executable (why: upgrading is only swapping
+	// the binary; the shell setup is --setup's)
+	// Arrange
+	exe := installedBinary(t)
+	serveRelease(t, "v1.5.0", http.StatusOK, tarball(t, "new"))
 
 	// Act
 	var runErr error
-	out := captureStdout(t, func() {
-		runErr = New("v0.0.0").Run(context.Background(), []string{"--upgrade"})
+	captureStdout(t, func() {
+		runErr = New("v1.4.0").Run(context.Background(), []string{"--upgrade"})
 	})
 
 	// Assert
 	if runErr != nil {
 		t.Fatalf("expected success, got: %v", runErr)
 	}
-	if !strings.Contains(out, "install dir: "+filepath.Dir(exe)) {
-		t.Errorf("expected installer to target %s, got: %s", filepath.Dir(exe), out)
+	got, err := os.ReadFile(exe)
+	if err != nil || string(got) != "new" {
+		t.Fatalf("binary is %q (%v), want the release's", got, err)
+	}
+	if info, _ := os.Stat(exe); info.Mode().Perm()&0o111 == 0 {
+		t.Errorf("binary is not executable: %v", info.Mode())
 	}
 }
 
 func TestUpgradeWritesInTheLogsStyle(t *testing.T) {
-	// given --upgrade, when the installer runs, then hobnob's lines and the
-	// installer's output all lead with "hobnob", ending with the versions
-	// (why: the upgrade reads like any other run, and the installer's output
-	// is told apart from hobnob's own)
+	// given --upgrade, when it succeeds, then its lines lead with "hobnob"
+	// and end with the versions it went between (why: the upgrade reads like
+	// any other run)
 	// Arrange
-	exe := filepath.Join(t.TempDir(), "hobnob")
-	if err := os.WriteFile(exe, []byte("#!/bin/sh\necho hobnob v1.5.0\n"), 0755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("HOBNOB_UPGRADE_URL", serveScript(t, http.StatusOK, "echo installing"))
-	t.Setenv("HOBNOB_UPGRADE_EXE", exe)
+	installedBinary(t)
+	serveRelease(t, "v1.5.0", http.StatusOK, tarball(t, "new"))
 
 	// Act
 	out := captureStdout(t, func() {
@@ -107,86 +144,48 @@ func TestUpgradeWritesInTheLogsStyle(t *testing.T) {
 	})
 
 	// Assert
-	want := "hobnob » downloading the latest installer…\nhobnob │ installing\nhobnob ✓ upgraded v1.4.0 → v1.5.0\n"
+	want := "hobnob » downloading hobnob_" + runtime.GOOS + "_" + runtime.GOARCH + ".tar.gz…\nhobnob ✓ upgraded v1.4.0 → v1.5.0\n"
 	if out != want {
 		t.Errorf("expected %q, got %q", want, out)
 	}
 }
 
-func TestRunInstaller(t *testing.T) {
-	// given installer failures and environments, when upgrading, then
-	// failures surface and the installer runs clean (why: an upgrade must
-	// never report success it didn't achieve)
-	t.Run("given HTTP 404, when upgrading, then returns error (why: a missing installer must not look like success)", func(t *testing.T) {
-		// Arrange
-		url := serveScript(t, http.StatusNotFound, "")
+func TestUpgradeFailures(t *testing.T) {
+	// given a download that goes wrong, when upgrading, then the upgrade
+	// fails and the old binary stays (why: an upgrade must never report
+	// success it didn't achieve, or leave no hobnob behind)
+	cases := []struct {
+		name    string
+		status  int
+		archive func(t *testing.T) []byte
+		want    string
+	}{
+		{"given no release for this platform, when upgrading, then it says so (why: macOS on Intel has no build)", http.StatusNotFound, func(*testing.T) []byte { return nil }, "no release for " + runtime.GOOS + "/" + runtime.GOARCH},
+		{"given a server error, when upgrading, then it names the status (why: the reason must reach the user)", http.StatusBadGateway, func(*testing.T) []byte { return nil }, "HTTP 502"},
+		{"given an archive without hobnob, when upgrading, then it fails (why: an empty file must not replace the binary)", http.StatusOK, func(t *testing.T) []byte {
+			var buf bytes.Buffer
+			gz := gzip.NewWriter(&buf)
+			_ = tar.NewWriter(gz).Close()
+			_ = gz.Close()
+			return buf.Bytes()
+		}, "no hobnob binary"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			// Arrange
+			exe := installedBinary(t)
+			serveRelease(t, "v1.5.0", tc.status, tc.archive(t))
 
-		// Act
-		err := runInstaller(url, t.TempDir(), &bytes.Buffer{}, &bytes.Buffer{})
+			// Act
+			err := selfUpgrade("v1.4.0")
 
-		// Assert
-		if err == nil {
-			t.Fatal("expected error, got nil")
-		}
-		if !strings.Contains(err.Error(), "404") {
-			t.Errorf("expected 404 in error, got: %v", err)
-		}
-	})
-
-	t.Run("given installer exits non-zero, when upgrading, then returns error with its stderr passed through (why: a failed install must fail the upgrade)", func(t *testing.T) {
-		// Arrange
-		url := serveScript(t, http.StatusOK, "echo 'error: unsupported arch' >&2; exit 1")
-		var stderr bytes.Buffer
-
-		// Act
-		err := runInstaller(url, t.TempDir(), &bytes.Buffer{}, &stderr)
-
-		// Assert
-		if err == nil {
-			t.Fatal("expected error, got nil")
-		}
-		if !strings.Contains(stderr.String(), "unsupported arch") {
-			t.Errorf("expected installer stderr passed through, got: %s", stderr.String())
-		}
-	})
-
-	t.Run("given upgrade run inside a hobnob checkout, when upgrading, then installer runs outside it (why: the installer builds from source when run in a checkout)", func(t *testing.T) {
-		// Arrange
-		checkout := t.TempDir()
-		writeFile(t, filepath.Join(checkout, "go.mod"), "module hobnob\n")
-		mkdirAll(t, filepath.Join(checkout, "cmd", "hobnob"))
-		writeFile(t, filepath.Join(checkout, "cmd", "hobnob", "main.go"), "package main\n")
-		t.Chdir(checkout)
-		url := serveScript(t, http.StatusOK, `[[ -f go.mod ]] && echo "in checkout" || echo "outside checkout"`)
-		var out bytes.Buffer
-
-		// Act
-		err := runInstaller(url, t.TempDir(), &out, &bytes.Buffer{})
-
-		// Assert
-		if err != nil {
-			t.Fatalf("expected success, got: %v", err)
-		}
-		if !strings.Contains(out.String(), "outside checkout") {
-			t.Errorf("expected installer to run outside the checkout, got: %s", out.String())
-		}
-	})
-
-	t.Run("given HOBNOB_VERSION set, when upgrading, then installer does not see it (why: it would pin the upgrade to that version instead of the latest)", func(t *testing.T) {
-		// Arrange
-		t.Setenv("HOBNOB_VERSION", "v0.1.0")
-		url := serveScript(t, http.StatusOK, `echo "version: ${HOBNOB_VERSION:-unset}"`)
-		var out bytes.Buffer
-
-		// Act
-		err := runInstaller(url, t.TempDir(), &out, &bytes.Buffer{})
-
-		// Assert
-		if err != nil {
-			t.Fatalf("expected success, got: %v", err)
-		}
-		if !strings.Contains(out.String(), "version: unset") {
-			t.Errorf("expected HOBNOB_VERSION hidden from installer, got: %s", out.String())
-		}
-	})
+			// Assert
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("expected error containing %q, got: %v", tc.want, err)
+			}
+			if got, _ := os.ReadFile(exe); string(got) != "old" {
+				t.Errorf("old binary was replaced with %q", got)
+			}
+		})
+	}
 }

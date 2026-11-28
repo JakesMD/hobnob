@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"hobnob/internal/browser"
+	"github.com/jakesmd/hobnob/internal/browser"
 )
 
 const waitForGo = `while [ ! -e go ]; do :; done`

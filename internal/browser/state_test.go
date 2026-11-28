@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runevents"
 )
 
 func TestDetailsLogCarriesEveryEventTheTerminalShows(t *testing.T) {

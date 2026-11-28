@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"hobnob/internal/config"
-	"hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/scope"
 )
 
 func TestListTasks(t *testing.T) {

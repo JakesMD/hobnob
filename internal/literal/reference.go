@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // ErrSpread is wrapped by every error for a spread written where no list can

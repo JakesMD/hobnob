@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"text/template/parse"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // EvalValue evaluates expr against vars, preserving structure when expr is

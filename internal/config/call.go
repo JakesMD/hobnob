@@ -3,8 +3,8 @@ package config
 import (
 	"fmt"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // The call contract: what crosses from a called task back into its caller.

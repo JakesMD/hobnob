@@ -3,7 +3,7 @@ package scope
 import (
 	"testing"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 func TestMask(t *testing.T) {

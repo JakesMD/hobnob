@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"strings"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/tui"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // Scope is the runtime variable scope. Its maps are private so every write

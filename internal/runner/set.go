@@ -3,8 +3,8 @@ package runner
 import (
 	"fmt"
 
-	"hobnob/internal/config"
-	"hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/scope"
 )
 
 func execSet(step config.Step, scope *scope.Scope) error {

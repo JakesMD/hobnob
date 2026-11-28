@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"hobnob/internal/ask"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/value"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

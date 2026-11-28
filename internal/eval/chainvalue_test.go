@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 func TestEvalValue_AccessorPreservesType(t *testing.T) {

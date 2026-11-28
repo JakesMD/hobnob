@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"hobnob/internal/ask"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // Kinds of prompt a Snapshot can carry.

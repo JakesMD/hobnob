@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"hobnob/internal/config"
-	"hobnob/internal/runevents"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 func TestExecFor_CtxCancelledMidLoop_ReturnsErrInterrupted(t *testing.T) {

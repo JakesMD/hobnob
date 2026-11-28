@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"hobnob/internal/browser"
+	"github.com/jakesmd/hobnob/internal/browser"
 )
 
 // browserTimeout bounds every wait of a played browser, so a snapshot that

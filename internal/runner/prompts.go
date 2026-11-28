@@ -3,9 +3,9 @@ package runner
 import (
 	"context"
 
-	"hobnob/internal/ask"
-	"hobnob/internal/tui"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // AskFunc puts a text, menu or path question to the person and returns the value

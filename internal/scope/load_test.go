@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"hobnob/internal/config"
-	"hobnob/internal/scope"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // writeFiles writes each fixture into a fresh temp dir and returns the path

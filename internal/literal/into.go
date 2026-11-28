@@ -3,8 +3,8 @@ package literal
 import (
 	"gopkg.in/yaml.v3"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // Into is the value side of one into: entry: a single leaf, or a list/map

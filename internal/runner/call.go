@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"reflect"
 
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/scope"
 )
 
 // callMemo is the per-run cache backing once: true tasks. It lives for one

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/value"
 
 	"gopkg.in/yaml.v3"
 )

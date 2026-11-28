@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strconv"
 
-	"hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/eval"
 )
 
 // findTaskfile walks startDir and its parents until it finds hobnob.yml or

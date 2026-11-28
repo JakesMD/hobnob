@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"hobnob/internal/runevents"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 // watchedLog is a RunLog on a fixed 80x24 screen, so steps get a PTY.
