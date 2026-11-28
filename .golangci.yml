@@ -13,7 +13,7 @@ linters:
         - fmt.Fprintf
         - fmt.Fprintln
         - (io.Writer).Write
-        - (*hobnob/internal/tui.LineWriter).Write
+        - (*github.com/jakesmd/hobnob/internal/tui.LineWriter).Write
         - (io.Closer).Close
         - (*os.File).Close
         - os.RemoveAll

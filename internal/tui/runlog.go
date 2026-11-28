@@ -9,7 +9,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runevents"
 )
 
 // RunLog is the terminal's listener on a run's events: it prints each as a

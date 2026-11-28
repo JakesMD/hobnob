@@ -7,11 +7,11 @@ import (
 	"sort"
 	"strings"
 
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/value"
 
 	"github.com/charmbracelet/lipgloss"
 	cterm "github.com/charmbracelet/x/term"

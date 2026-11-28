@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"hobnob/internal/browser"
+	"github.com/jakesmd/hobnob/internal/browser"
 )
 
 func TestE2E_Browser_MenuShowsItsOptionsAndDefaultAndTakesOneChoice(t *testing.T) {

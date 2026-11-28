@@ -7,13 +7,13 @@ import (
 	"slices"
 	"strings"
 
-	"hobnob/internal/ask"
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/glob"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/glob"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 func execGet(execState execCtx, step config.Step, scope *scope.Scope) error {

@@ -6,8 +6,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // Argv is run:'s list form: one template per element, executed without a

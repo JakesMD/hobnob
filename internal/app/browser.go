@@ -7,11 +7,11 @@ import (
 	"os/exec"
 	"runtime"
 
-	"hobnob/internal/browser"
-	"hobnob/internal/config"
-	"hobnob/internal/runevents"
-	"hobnob/internal/runner"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/browser"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runner"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 // browserPrompts is what a --browser run asks its answers through.

@@ -6,12 +6,12 @@ import (
 	"os"
 	"runtime"
 
-	"hobnob/internal/cli"
-	"hobnob/internal/config"
-	"hobnob/internal/runevents"
-	"hobnob/internal/runner"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/cli"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runner"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 // frontEnd is how a run is presented and driven: the terminal prints it and

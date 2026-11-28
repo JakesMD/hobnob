@@ -4,14 +4,28 @@ import (
 	"context"
 	"os"
 	"os/signal"
+	"regexp"
+	"runtime/debug"
 	"syscall"
 
-	"hobnob/internal/app"
-	"hobnob/internal/runner"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/app"
+	"github.com/jakesmd/hobnob/internal/runner"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 var version string // injected at build time via -ldflags="-X main.version=vX.Y.Z"
+
+var releaseVersion = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
+
+// buildVersion is the release `go install …@vX.Y.Z` built, which no ldflags
+// stamp. A local build's pseudo-version doesn't count, so it stays "dev".
+func buildVersion() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok || !releaseVersion.MatchString(info.Main.Version) {
+		return ""
+	}
+	return info.Main.Version
+}
 
 func main() {
 	// signal.NotifyContext's stop() does restore the OS-default disposition
@@ -45,6 +59,9 @@ func main() {
 		}
 	}()
 
+	if version == "" {
+		version = buildVersion()
+	}
 	if err := app.New(version).Run(ctx, os.Args[1:]); err != nil {
 		os.Exit(1)
 	}

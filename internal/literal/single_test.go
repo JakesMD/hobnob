@@ -9,7 +9,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // valueNode returns the YAML node written as the value of a one-key map, so a

@@ -1,5 +1,5 @@
 ---
-description: "Install hobnob with one command: a single static binary for macOS and Linux, with shell completion, upgrades and a GitHub Actions setup."
+description: "Install hobnob with one command or with go install: a single static binary for macOS and Linux, with shell completion, upgrades and a GitHub Actions setup."
 ---
 
 # Installation
@@ -8,7 +8,15 @@ description: "Install hobnob with one command: a single static binary for macOS 
 curl -fsSL https://github.com/jakesmd/hobnob/releases/latest/download/install.sh | bash
 ```
 
-One static binary into `~/.local/bin`, plus completion for bash, zsh and fish.
+The script downloads one static binary into `~/.local/bin`, then runs
+`hobnob --setup` to set up your shell.
+
+With Go 1.24 or later, you can build it yourself instead:
+
+```bash
+go install github.com/jakesmd/hobnob/cmd/hobnob@latest
+hobnob --setup
+```
 
 Nothing written yet? `hobnob --demo ask-trivia` runs a taskfile baked into the
 binary.
@@ -19,9 +27,8 @@ binary.
 hobnob --upgrade
 ```
 
-Reruns the latest installer into the running binary's directory, so PATH and
-completion get set up even if hobnob got there another way. Needs `bash` and
-`curl`, like the installer. Works outside any taskfile.
+Downloads the latest release and replaces the running binary with it. Your
+shell setup stays as it is. Works outside any taskfile.
 
 ## GitHub Actions
 
@@ -31,7 +38,7 @@ Add hobnob to any workflow:
 steps:
   - uses: jakesmd/hobnob@v0
     with: # Pin any released version, or omit `with:` for the latest
-      version: v0.8.0
+      version: v0.18.5
 
   - run: hobnob deploy
 ```

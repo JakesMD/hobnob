@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // tree makes a temp directory holding the given entries; a name ending in "/"

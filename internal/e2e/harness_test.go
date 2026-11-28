@@ -126,7 +126,7 @@
 // 104. print an App.Run error without the hobnob ✗ line               -> log_errors_test.go (BeforeARunHobnobTakesTheTasksPlace)
 // 105. print the missing env file warning with the old warning: word in scope.loadEnvFiles -> log_errors_test.go (MissingEnvFileWarnsAsHobnobAndTheRunCarriesOn)
 // 106. print the demo notice without hobnob » in app.announceDemo     -> log_errors_test.go (DemoNoticeIsAHobnobNote)
-// 107. write the installer's output without the hobnob │ prefix in app.runInstaller -> internal/app/upgrade_test.go (TestUpgradeWritesInTheLogsStyle)
+// 107. leave the versions off app.upgradedMessage                   -> internal/app/upgrade_test.go (TestUpgradeWritesInTheLogsStyle)
 // 108. drop `shellCmd.Stdin = os.Stdin` in runner.execRun             -> run_pty_test.go (CommandInheritsStdin)
 // 109. pass no ptySize to attachPipes in runner.execRun              -> run_pty_test.go (WatchedCommandSeesATTYOnStdoutOnly)
 // 110. drop the prefix width from tui.RunLog.PTYSize                 -> run_pty_test.go (WidthIsTheTerminalsLessThePrefix)
@@ -277,6 +277,9 @@
 // 252. let a soft StepError forgive the recorded failure in runevents.Stream.StepError -> runevents/stream_test.go (FinishKeepsAFailureASoftStepErrorDidNotForgive)
 // 253. refuse an empty multi picker with the menu's wording in ask.Question.shaped -> ask path_test.go (PathQuestion_ShapesTheAnswerLikeAMenu)
 // 254. drop the checkBrowserFlag call from app.frontEnd -> app/frontend_test.go (BrowserFrontEndRefusesFlagsItCannotBeCombinedWith)
+// 255. drop the `if:` grep guard from setup.yml's rc step         -> setup_test.go (RerunKeepsTheUsersLinesAndAddsTheSourceLineOnce)
+// 256. drop the `if:` from setup.yml's completion-lines set:        -> setup_test.go (CompletionNoLeavesOnlyPATH)
+// 257. drop the unknown-shell fallback set: from setup.yml          -> setup_test.go (AnUnknownShellIsOfferedBash)
 package e2e
 
 import (
@@ -292,12 +295,12 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"hobnob/internal/app"
-	"hobnob/internal/ask"
-	"hobnob/internal/runner"
-	"hobnob/internal/termsim"
-	"hobnob/internal/tui"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/app"
+	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/runner"
+	"github.com/jakesmd/hobnob/internal/termsim"
+	"github.com/jakesmd/hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // envMu serializes every e2e test's use of process-global state: os.Environ,

@@ -15,7 +15,7 @@ _hobnob_completion() {
   fi
 
   if [[ "$cur" == --* ]]; then
-    COMPREPLY=($(compgen -W "--file --demo --list --select --help --no-input --quiet -q --browser --port --version --upgrade" -- "$cur"))
+    COMPREPLY=($(compgen -W "--file --demo --list --select --help --no-input --quiet -q --browser --port --version --setup --upgrade" -- "$cur"))
     return
   fi
 

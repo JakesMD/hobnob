@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"hobnob/internal/app"
+	"github.com/jakesmd/hobnob/internal/app"
 )
 
 // taskLineRe matches a line of a run: step's own stdout/stderr, which

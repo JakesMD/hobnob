@@ -5,7 +5,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"hobnob/internal/literal"
+	"github.com/jakesmd/hobnob/internal/literal"
 )
 
 func parseStepNode(node *yaml.Node) (Step, error) {

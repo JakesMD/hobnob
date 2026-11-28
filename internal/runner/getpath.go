@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"os"
 
-	"hobnob/internal/ask"
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/glob"
-	"hobnob/internal/scope"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/glob"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // pathKind names what a type: file|dir entry needs, for error messages.

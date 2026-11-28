@@ -2,7 +2,7 @@ package tui
 
 import (
 	"bytes"
-	"hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runevents"
 	"strings"
 	"testing"
 	"time"

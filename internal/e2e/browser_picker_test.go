@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"hobnob/internal/browser"
+	"github.com/jakesmd/hobnob/internal/browser"
 )
 
 // lastColumn is the open folder's listing, the picker's final column.

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"hobnob/internal/config"
-	"hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/scope"
 )
 
 func TestPrintUsage(t *testing.T) {
@@ -28,6 +28,7 @@ func TestPrintUsage(t *testing.T) {
 				"--version",
 				"https://jakesmd.github.io/hobnob/docs/guide/",
 				"https://jakesmd.github.io/hobnob/docs/reference/",
+				"What do you make of hobnob? https://github.com/jakesmd/hobnob/discussions",
 			},
 			wantAbsent: []string{"hobnob dev"},
 		},
@@ -93,7 +94,7 @@ func TestPrintHelp(t *testing.T) {
 	for _, want := range []string{
 		"Usage\n",
 		"hobnob [--file <path>] --list | --select | --help",
-		"hobnob --demo | --version | --upgrade",
+		"hobnob --demo | --setup | --version | --upgrade",
 		"Flags\n",
 		"Docs\n",
 		"Tasks\n",

@@ -70,6 +70,13 @@ jobs:
       - name: Verify binary
         run: PATH="$HOME/.local/bin:$PATH" hobnob go:verify
 
+      - name: Run setup from source
+        run: |
+          go build -o "$RUNNER_TEMP/hobnob" ./cmd/hobnob
+          SHELL=/bin/bash "$RUNNER_TEMP/hobnob" --setup --no-input
+          grep -qxF 'source "$HOME/.config/hobnob/init.bash"' ~/.bashrc ~/.bash_profile
+          bash -c 'source ~/.config/hobnob/init.bash && command -v hobnob && complete -p hobnob'
+
   test-setup-action:
     name: Test Setup Action (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}

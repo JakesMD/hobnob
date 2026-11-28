@@ -3,7 +3,7 @@ package eval
 import (
 	"testing"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 func TestEvalTemplate(t *testing.T) {

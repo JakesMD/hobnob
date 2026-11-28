@@ -3,10 +3,10 @@ package runner
 import (
 	"fmt"
 
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/scope"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // captureInto evaluates a run: or call: step's into: entries, top to bottom,

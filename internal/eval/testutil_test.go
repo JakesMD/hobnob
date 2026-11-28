@@ -1,6 +1,6 @@
 package eval
 
-import "hobnob/internal/value"
+import "github.com/jakesmd/hobnob/internal/value"
 
 // sv wraps a plain string map as typed scope vars — a test convenience
 // shared across eval package tests, where the string-vs-Value distinction is

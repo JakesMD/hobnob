@@ -6,10 +6,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"hobnob/internal/cli"
-	"hobnob/internal/config"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/cli"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 // demoTaskfile is the taskfile hobnob runs when auto-discovery finds no
@@ -29,7 +29,13 @@ const demoFileName = "<built-in demo>"
 // discovered in invDir, so relative paths and HOBNOB_FILE_DIR behave the way
 // they would for a real file sitting in the directory the user ran from.
 func loadDemoConfig(ctx context.Context, cliVars map[string]string, invDir string) (*config.ConfigFile, *scope.Scope, scope.FileScopes, error) {
-	cfg, err := config.ParseConfigData(demoTaskfile, filepath.Join(invDir, demoFileName), invDir)
+	return loadBuiltinConfig(ctx, demoTaskfile, demoFileName, cliVars, invDir)
+}
+
+// loadBuiltinConfig parses a taskfile embedded in the binary, named name in
+// error messages, as though it sat in invDir.
+func loadBuiltinConfig(ctx context.Context, data []byte, name string, cliVars map[string]string, invDir string) (*config.ConfigFile, *scope.Scope, scope.FileScopes, error) {
+	cfg, err := config.ParseConfigData(data, filepath.Join(invDir, name), invDir)
 	if err != nil {
 		return nil, nil, nil, err
 	}

@@ -6,9 +6,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // FileScopes holds every module's file scope, keyed on the module's own

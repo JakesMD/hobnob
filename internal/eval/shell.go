@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // EvalCondition renders condTmpl then passes the result directly to sh -c.

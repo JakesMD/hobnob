@@ -9,13 +9,13 @@ import (
 	"sync"
 	"time"
 
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/literal"
-	"hobnob/internal/runevents"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/literal"
+	"github.com/jakesmd/hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // ErrInterrupted is returned (wrapped) when a run: step's command is cut short

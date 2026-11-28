@@ -79,6 +79,13 @@ steps, JSON stays data and tasks return values.
 curl -fsSL https://github.com/jakesmd/hobnob/releases/latest/download/install.sh | bash
 ```
 
+Or, with Go:
+
+```bash
+go install github.com/jakesmd/hobnob/cmd/hobnob@latest
+hobnob --setup   # PATH and tab completion
+```
+
 One static Go binary, nothing else to install.
 
 ## 🤖 GitHub Action
@@ -89,7 +96,7 @@ Add hobnob to any workflow:
 steps:
   - uses: jakesmd/hobnob@v0
     with: # Pin any released version, or omit `with:` for the latest
-      version: v0.8.0
+      version: v0.18.5
 
   - run: hobnob deploy
 ```

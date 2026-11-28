@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"hobnob/internal/runner"
+	"github.com/jakesmd/hobnob/internal/runner"
 )
 
 // skipWithoutProcessGroups skips tests that need a step's leftovers to be

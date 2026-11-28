@@ -7,8 +7,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/literal"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/literal"
 )
 
 // isExpandedSetForm reports whether the yaml mapping node m is the expanded

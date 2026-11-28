@@ -9,8 +9,8 @@ package literal
 import (
 	"gopkg.in/yaml.v3"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // Expr is what a templated single-value or literal slot holds: one template,

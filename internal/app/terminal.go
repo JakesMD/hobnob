@@ -6,11 +6,11 @@ import (
 	"os"
 	"slices"
 
-	"hobnob/internal/cli"
-	"hobnob/internal/config"
-	"hobnob/internal/runevents"
-	"hobnob/internal/runner"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/cli"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runner"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 // terminalFrontEnd prints the run on the terminal and asks on the keyboard.

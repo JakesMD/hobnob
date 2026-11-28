@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/ask"
 )
 
 func TestPickerStart_DirDefaultFailingMatchOpensThatFolder(t *testing.T) {

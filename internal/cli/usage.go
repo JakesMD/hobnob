@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"io"
 
-	"hobnob/internal/config"
-	"hobnob/internal/scope"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 // DisplayVersion returns version, or "dev" when version is empty (unset by
@@ -28,6 +28,9 @@ const GuideURL = docsBase + "guide/"
 // usage names both rather than making them click through.
 const ReferenceURL = docsBase + "reference/"
 
+// FeedbackURL is where people tell us what they make of hobnob.
+const FeedbackURL = "https://github.com/jakesmd/hobnob/discussions"
+
 const docsBase = "https://jakesmd.github.io/hobnob/docs/"
 
 func PrintUsage(out io.Writer, version string) {
@@ -39,7 +42,7 @@ func PrintUsage(out io.Writer, version string) {
 	fmt.Fprintln(out, "  hobnob [--file <path>] <task> [--no-input] [KEY=VALUE ...]")
 	fmt.Fprintln(out, "  hobnob [--file <path>] --browser [<task> | --port <number>] [KEY=VALUE ...]")
 	fmt.Fprintln(out, "  hobnob [--file <path>] --list | --select | --help")
-	fmt.Fprintln(out, "  hobnob --demo | --version | --upgrade")
+	fmt.Fprintln(out, "  hobnob --demo | --setup | --version | --upgrade")
 
 	fmt.Fprintf(out, "\n%s\n", heading("Flags"))
 	for _, flag := range [][2]string{
@@ -53,14 +56,18 @@ func PrintUsage(out io.Writer, version string) {
 		{"--port <number>", "Serve the --browser task picker on this port, with no token, and open no browser"},
 		{"--quiet, -q", "Print only each command and each task's end (or set HOBNOB_QUIET=1)"},
 		{"--version", "Print version and exit"},
-		{"--upgrade", "Upgrade hobnob to the latest release"},
+		{"--setup", "Put hobnob on your PATH and set up tab completion"},
+		{"--upgrade", "Replace hobnob with the latest release"},
 	} {
 		fmt.Fprintf(out, "  %-15s %s\n", flag[0], grey(flag[1]))
 	}
 
 	fmt.Fprintf(out, "\n%s\n", heading("Docs"))
 	fmt.Fprintf(out, "  Guide      %s\n", grey(GuideURL))
-	fmt.Fprintf(out, "  Reference  %s\n\n", grey(ReferenceURL))
+	fmt.Fprintf(out, "  Reference  %s\n", grey(ReferenceURL))
+
+	fmt.Fprintf(out, "\n%s\n", heading("Feedback"))
+	fmt.Fprintf(out, "  What do you make of hobnob? %s\n\n", grey(FeedbackURL))
 }
 
 func PrintHelp(cfg *config.ConfigFile, scope *scope.Scope, out io.Writer, version string) error {

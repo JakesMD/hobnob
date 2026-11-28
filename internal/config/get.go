@@ -5,7 +5,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"hobnob/internal/literal"
+	"github.com/jakesmd/hobnob/internal/literal"
 )
 
 func parseGetNode(node *yaml.Node) ([]GetEntry, error) {

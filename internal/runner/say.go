@@ -3,9 +3,9 @@ package runner
 import (
 	"fmt"
 
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/scope"
 )
 
 // execSay shows a say: step's message and waits for the person to go on.

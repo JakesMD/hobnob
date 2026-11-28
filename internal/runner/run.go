@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"hobnob/internal/config"
-	"hobnob/internal/scope"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // skippedRunText is the command a skipped run: step would have run, for the

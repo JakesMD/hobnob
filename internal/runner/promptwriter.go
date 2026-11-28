@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"io"
 
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 // promptWriter keeps a --quiet step's output in held but shows a trailing

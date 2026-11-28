@@ -1,6 +1,6 @@
 package config
 
-import "hobnob/internal/literal"
+import "github.com/jakesmd/hobnob/internal/literal"
 
 type Task struct {
 	Info   string

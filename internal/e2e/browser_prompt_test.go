@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"hobnob/internal/browser"
+	"github.com/jakesmd/hobnob/internal/browser"
 )
 
 func TestE2E_Browser_TextPromptShowsInfoAndDefaultAndTakesTheAnswer(t *testing.T) {

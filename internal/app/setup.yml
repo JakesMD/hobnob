@@ -1,0 +1,69 @@
+# The task `hobnob --setup` runs, and the installer runs straight after it
+# downloads hobnob. BIN_DIR is the directory hobnob is in.
+
+const:
+  - RC_FILES:
+      zsh: .zshrc
+      bash: .bashrc
+      fish: .config/fish/config.fish
+  - COMPLETION_LINES:
+      zsh: |-
+        type compdef &>/dev/null || { autoload -Uz compinit && compinit; }
+        eval "$(hobnob completion zsh)"
+      bash: eval "$(hobnob completion bash)"
+      fish: hobnob completion fish | source
+
+tasks:
+  setup:
+    info: Puts hobnob on your PATH and sets up tab completion.
+    steps:
+      - set:
+          - _DETECTED: '{{ (.SHELL | default "/bin/bash" | split "/")[-1] }}'
+      - set:
+          - _DETECTED: bash
+        if: '! {{ eq ._DETECTED "zsh" "bash" "fish" }}'
+      - get:
+          - SHELL_NAME:
+              info: Which shell should hobnob set up?
+              options: [zsh, bash, fish]
+              default: "{{ ._DETECTED }}"
+          - COMPLETION:
+              info: "Tab-complete task names in {{ .SHELL_NAME }}?"
+              options: ["yes", "no"]
+              default: "yes"
+
+      - set:
+          - RC: "{{ .HOME }}/{{ .RC_FILES[.SHELL_NAME] }}"
+          - INIT: "{{ .HOME }}/.config/hobnob/init.{{ .SHELL_NAME }}"
+          - SOURCE_LINE: 'source "$HOME/.config/hobnob/init.{{ .SHELL_NAME }}"'
+      - run: uname -s
+        quiet: true
+        into:
+          - _OS: stdout | trim
+      # macOS Terminal opens login shells, which read .bash_profile.
+      - set:
+          - RC: "{{ .HOME }}/.bash_profile"
+        if: '{{ and (eq .SHELL_NAME "bash") (eq ._OS "Darwin") }}'
+
+      - set:
+          - LINES: 'export PATH="{{ .BIN_DIR }}:$PATH"'
+        if: '{{ ne .SHELL_NAME "fish" }}'
+      - set:
+          - LINES: 'fish_add_path "{{ .BIN_DIR }}"'
+        if: '{{ eq .SHELL_NAME "fish" }}'
+      - set:
+          - LINES: |-
+              {{ .LINES }}
+              {{ .COMPLETION_LINES[.SHELL_NAME] }}
+        if: '{{ eq .COMPLETION "yes" }}'
+
+      # hobnob's lines live in a file of their own, rewritten every time, so
+      # the rc file only ever gains the one line that sources it.
+      - run: [mkdir, -p, "{{ .HOME }}/.config/hobnob"]
+      - run: printf '%s\n' {{ .LINES | quote }} > {{ .INIT | quote }}
+      - run: [mkdir, -p, "{{ .HOME }}/.config/fish"]
+        if: '{{ eq .SHELL_NAME "fish" }}'
+      - run: printf '\n%s\n' {{ .SOURCE_LINE | quote }} >> {{ .RC | quote }}
+        if: '! grep -sqxF {{ .SOURCE_LINE | quote }} {{ .RC | quote }}'
+
+      - say: "hobnob is set up. Open a new terminal, or run: source {{ .RC }}"

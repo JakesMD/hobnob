@@ -1,4 +1,4 @@
-module hobnob
+module github.com/jakesmd/hobnob
 
 go 1.24.5
 

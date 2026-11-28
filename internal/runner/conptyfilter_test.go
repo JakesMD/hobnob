@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"hobnob/internal/runevents"
-	"hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/tui"
 )
 
 func TestConPTYFilter_Write_DropsTerminalModeSequencesSplitAcrossWrites(t *testing.T) {

@@ -2,7 +2,7 @@ package tui
 
 import (
 	"bytes"
-	"hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runevents"
 	"strings"
 	"testing"
 	"time"
@@ -10,7 +10,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"hobnob/internal/termsim"
+	"github.com/jakesmd/hobnob/internal/termsim"
 )
 
 type liveRig struct {

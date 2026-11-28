@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // IntoSource resolves the head name of an into: leaf to its value: stdout,

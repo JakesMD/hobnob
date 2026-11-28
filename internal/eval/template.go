@@ -9,7 +9,7 @@ import (
 	"sync"
 	"text/template"
 
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // templateFuncs is computed once and reused across EvalTemplate calls —

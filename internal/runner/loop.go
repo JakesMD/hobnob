@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"sort"
 
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/scope"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/scope"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 func execFor(execState execCtx, step config.Step, scope *scope.Scope) error {

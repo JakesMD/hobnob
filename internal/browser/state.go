@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"hobnob/internal/runevents"
+	"github.com/jakesmd/hobnob/internal/runevents"
 )
 
 // state is what the run has shown so far. It is a runevents.Listener, and

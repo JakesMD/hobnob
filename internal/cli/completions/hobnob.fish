@@ -47,5 +47,6 @@ complete -c hobnob -f -s q -l quiet -d 'Print only commands and task ends'
 complete -c hobnob -f -l browser -d 'Run on a page in the browser'
 complete -c hobnob -x -l port -d 'Port for the --browser page'
 complete -c hobnob -f -l version -d 'Print version and exit'
+complete -c hobnob -f -l setup -d 'Set up PATH and tab completion'
 complete -c hobnob -f -l upgrade -d 'Upgrade to latest release'
 complete -c hobnob -f -n "__fish_hobnob_no_task_given" -a "(__fish_hobnob_tasks)"

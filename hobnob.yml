@@ -1,8 +1,16 @@
+modules:
+  - _setup: ./internal/app/setup.yml
+
 tasks:
   install:
-    info: Installs hobnob with tab completion
+    info: Builds hobnob from this checkout into ~/.local/bin and sets up your shell
     steps:
-      - run: ./install.sh
+      - set:
+          - BIN_DIR: "{{ .HOME }}/.local/bin"
+      - run: go build -o "{{ .BIN_DIR }}/hobnob" ./cmd/hobnob
+      - call: _setup:setup
+        with:
+          - BIN_DIR: "{{ .BIN_DIR }}"
 
   go:build:
     info: Builds the Go application

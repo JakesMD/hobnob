@@ -6,10 +6,10 @@ import (
 	"os"
 	"strings"
 
-	"hobnob/internal/config"
-	"hobnob/internal/eval"
-	"hobnob/internal/tui"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/config"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // loadEnvFiles resolves each entry against scope and taskfileDir, then loads

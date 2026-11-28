@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	"hobnob/internal/eval"
-	"hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // fakeSource is an into: source holding stdout (a captured JSON list), exit
