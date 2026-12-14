@@ -58,7 +58,7 @@ tasks:
       - call: go:test
 
   go:release:snapshot:
-    info: Builds every release archive and the Homebrew cask into dist/ without publishing
+    info: Builds the release archives, Linux packages and Homebrew cask into dist/ without publishing
     steps:
       - run: go run github.com/goreleaser/goreleaser/v2@v2.20.6 release --snapshot --clean
 

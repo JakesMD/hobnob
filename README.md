@@ -76,13 +76,13 @@ steps, JSON stays data and tasks return values.
 ## 📦 Install
 
 ```bash
-brew install jakesmd/tap/hobnob
+curl -fsSL https://github.com/jakesmd/hobnob/releases/latest/download/install.sh | bash
 ```
 
-Or, without Homebrew:
+On macOS, or anywhere else with Homebrew:
 
 ```bash
-curl -fsSL https://github.com/jakesmd/hobnob/releases/latest/download/install.sh | bash
+brew install jakesmd/tap/hobnob
 ```
 
 Or, with Go:
@@ -91,6 +91,9 @@ Or, with Go:
 go install github.com/jakesmd/hobnob/cmd/hobnob@latest
 hobnob --setup   # PATH and tab completion
 ```
+
+Each release also has `.deb`, `.rpm` and `.apk` packages; see
+[Installation](https://hobnob.jakesmd.dev/docs/installation#linux-packages).
 
 One static Go binary, nothing else to install.
 
