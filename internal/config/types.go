@@ -147,5 +147,5 @@ type Step struct {
 	GetEntries []GetEntry
 
 	// KindSay
-	Message string // the message as written; rendered when the step runs
+	Message literal.Expr // rendered when the step runs
 }

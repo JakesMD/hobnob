@@ -280,6 +280,7 @@
 // 255. drop the `if:` grep guard from setup.yml's rc step         -> setup_test.go (RerunKeepsTheUsersLinesAndAddsTheSourceLineOnce)
 // 256. drop the `if:` from setup.yml's completion-lines set:        -> setup_test.go (CompletionNoLeavesOnlyPATH)
 // 257. drop the unknown-shell fallback set: from setup.yml          -> setup_test.go (AnUnknownShellIsOfferedBash)
+// 258. store say: as written instead of literal.Single in config.parseStepNode -> say_test.go (BareReferenceShowsTheValue)
 package e2e
 
 import (

@@ -57,7 +57,11 @@ func parseStepNode(node *yaml.Node) (Step, error) {
 			if fieldVal.Kind != yaml.ScalarNode || fieldVal.Value == "" {
 				return Step{}, fmt.Errorf("say: expected a message")
 			}
-			step.Message = fieldVal.Value
+			msg, err := literal.Single(fieldVal.Value)
+			if err != nil {
+				return Step{}, fmt.Errorf("say: %w", err)
+			}
+			step.Message = msg
 		case "call":
 			step.CallTarget = fieldVal.Value
 		case "loop":

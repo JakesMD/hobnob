@@ -4,14 +4,13 @@ import (
 	"fmt"
 
 	"github.com/jakesmd/hobnob/internal/config"
-	"github.com/jakesmd/hobnob/internal/eval"
 	"github.com/jakesmd/hobnob/internal/scope"
 )
 
 // execSay shows a say: step's message and waits for the person to go on.
 // With prompts off nobody is there to wait for, so it only logs the message.
 func execSay(execState execCtx, step config.Step, scope *scope.Scope) error {
-	message, err := eval.EvalTemplate(step.Message, scope.Vars())
+	message, err := step.Message.Text(scope.Vars())
 	if err != nil {
 		return fmt.Errorf("say: %w", err)
 	}

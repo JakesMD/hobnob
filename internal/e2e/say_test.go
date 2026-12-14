@@ -33,6 +33,25 @@ func TestE2E_Say_ShowsTheFilledInMessageAndLogsIt(t *testing.T) {
 	res.Out(t, "t │ after")
 }
 
+func TestE2E_Say_BareReferenceShowsTheValue(t *testing.T) {
+	// given a say: that is a bare reference, when run, then it shows the
+	// variable's value (why: every templated field takes .NAME without braces)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - say: .WHO
+	`
+
+	// Act
+	res := Run(t, Case{Yml: yml, Args: []string{"t", "WHO=Ada", "--no-input"}})
+
+	// Assert
+	res.OK(t)
+	res.Out(t, "t » Ada")
+}
+
 func TestE2E_Say_WithoutPromptsOnlyLogsTheMessage(t *testing.T) {
 	// given a say:, when run with --no-input, then it logs the message and
 	// goes on without waiting (why: nobody is there to press Enter in a script)
