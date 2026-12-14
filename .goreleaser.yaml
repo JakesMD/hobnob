@@ -73,7 +73,7 @@ homebrew_casks:
   - repository:
       owner: JakesMD
       name: homebrew-tap
-      token: '{{ envOrDefault "HOMEBREW_TAP_TOKEN" "" }}'
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}" # GoReleaser renders tokens with .Env only
     homepage: https://hobnob.jakesmd.dev
     description: YAML task runner with prompts
     license: BSD-3-Clause
