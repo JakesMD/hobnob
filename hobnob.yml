@@ -57,27 +57,10 @@ tasks:
       - call: go:lint
       - call: go:test
 
-  go:build:release:
-    info: Builds release binary for a target OS, ARCH, and VERSION
+  go:release:snapshot:
+    info: Builds every release archive and the Homebrew cask into dist/ without publishing
     steps:
-      - call: _get_os_arch
-        into:
-          - OS: .OS
-          - ARCH: .ARCH
-      - get:
-          - VERSION:
-              info: Release version (e.g. v1.2.3)
-      - run: GOOS={{.OS}} GOARCH={{.ARCH}} CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version={{.VERSION}}" -o hobnob_release ./cmd/hobnob
-
-  go:package:
-    info: Packages release binary into a tarball
-    steps:
-      - call: _get_os_arch
-        into:
-          - OS: .OS
-          - ARCH: .ARCH
-      - run: mv hobnob_release hobnob
-      - run: tar -czf hobnob_{{.OS}}_{{.ARCH}}.tar.gz hobnob
+      - run: go run github.com/goreleaser/goreleaser/v2@v2.20.6 release --snapshot --clean
 
   go:verify:
     info: Verifies installed hobnob binary works
@@ -112,20 +95,6 @@ tasks:
               options: ["no", "yes"]
       - run: git tag {{.NEXT}} origin/main && git push origin {{.NEXT}}
         if: '{{ eq .CONFIRM "yes" }}'
-
-  _get_os_arch:
-    once: true
-    steps:
-      - get:
-          - OS:
-              info: Target OS
-              options: [darwin, linux]
-      - set: [{ARCH: arm64}]
-        if: '{{eq .OS "darwin"}}'
-      - get:
-          - ARCH:
-              info: Target architecture
-              options: [arm64, amd64]
 
   docs:dev:
     info: Serves the docs site locally with live reload

@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: hobnob
+
+builds:
+  - main: ./cmd/hobnob
+    binary: hobnob
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Tag }}
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+# `hobnob --upgrade`, install.sh and action.yml all fetch
+# hobnob_<os>_<arch>.tar.gz and expect the binary alone at its root.
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - none*
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github-native
+
+release:
+  extra_files:
+    - glob: '{{ envOrDefault "INSTALL_SH" "install.sh" }}'
+
+homebrew_casks:
+  - repository:
+      owner: JakesMD
+      name: homebrew-tap
+      token: '{{ envOrDefault "HOMEBREW_TAP_TOKEN" "" }}'
+    homepage: https://hobnob.jakesmd.dev
+    description: YAML task runner with prompts
+    license: BSD-3-Clause
+    generate_completions_from_executable:
+      shell_parameter_format: cobra
+      shells: [bash, zsh, fish]
+    # The binary isn't notarised, so Gatekeeper would kill it, first when the
+    # completions are generated during install.
+    hooks:
+      pre:
+        install_steps: |
+          run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/hobnob"]

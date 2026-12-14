@@ -76,6 +76,12 @@ steps, JSON stays data and tasks return values.
 ## 📦 Install
 
 ```bash
+brew install jakesmd/tap/hobnob
+```
+
+Or, without Homebrew:
+
+```bash
 curl -fsSL https://github.com/jakesmd/hobnob/releases/latest/download/install.sh | bash
 ```
 

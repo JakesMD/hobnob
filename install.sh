@@ -34,10 +34,6 @@ _download() {
     local os arch tag url tmp
     os="$(_detect_os)"
     arch="$(_detect_arch)"
-    if [[ "$os" == "darwin" && "$arch" == "amd64" ]]; then
-        echo "error: macOS amd64 is not supported; arm64 only" >&2
-        exit 1
-    fi
     tag="$(_resolve_version)"
     url="https://github.com/${GITHUB_REPO}/releases/download/${tag}/hobnob_${os}_${arch}.tar.gz"
     tmp="$(mktemp -d)"

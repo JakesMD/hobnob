@@ -1,8 +1,19 @@
 ---
-description: "Install hobnob with one command or with go install: a single static binary for macOS and Linux, with shell completion, upgrades and a GitHub Actions setup."
+description: "Install hobnob with Homebrew, the install script or go install: a single static binary for macOS and Linux, with shell completion, upgrades and a GitHub Actions setup."
 ---
 
 # Installation
+
+With [Homebrew](https://brew.sh), on macOS or Linux:
+
+```bash
+brew install jakesmd/tap/hobnob
+```
+
+Homebrew sets up tab completion for bash, zsh and fish, and `brew upgrade`
+keeps hobnob current.
+
+Without Homebrew:
 
 ```bash
 curl -fsSL https://github.com/jakesmd/hobnob/releases/latest/download/install.sh | bash
@@ -28,7 +39,9 @@ hobnob --upgrade
 ```
 
 Downloads the latest release and replaces the running binary with it. Your
-shell setup stays as it is. Works outside any taskfile.
+shell setup stays as it is. Works outside any taskfile. If you installed with
+Homebrew, run `brew upgrade hobnob` instead, so Homebrew keeps track of the
+version.
 
 ## GitHub Actions
 
