@@ -21,32 +21,28 @@ _detect_arch() {
     esac
 }
 
-_resolve_version() {
+# GitHub redirects latest/download/<file> to the newest release, so "latest"
+# needs no API call, whose anonymous rate limit CI runners often hit.
+_release_url() {
     if [[ "$VERSION" == "latest" ]]; then
-        curl -fsSL "https://api.github.com/repos/${GITHUB_REPO}/releases/latest" \
-            | grep '"tag_name"' | sed 's/.*: "//;s/".*//'
+        echo "https://github.com/${GITHUB_REPO}/releases/latest/download"
     else
-        echo "$VERSION"
+        echo "https://github.com/${GITHUB_REPO}/releases/download/${VERSION}"
     fi
 }
 
 _download() {
-    local os arch tag url tmp
+    local os arch url tmp
     os="$(_detect_os)"
     arch="$(_detect_arch)"
-    if [[ "$os" == "darwin" && "$arch" == "amd64" ]]; then
-        echo "error: macOS amd64 is not supported; arm64 only" >&2
-        exit 1
-    fi
-    tag="$(_resolve_version)"
-    url="https://github.com/${GITHUB_REPO}/releases/download/${tag}/hobnob_${os}_${arch}.tar.gz"
+    url="$(_release_url)/hobnob_${os}_${arch}.tar.gz"
     tmp="$(mktemp -d)"
 
-    echo "Downloading hobnob ${tag} (${os}/${arch})..."
+    echo "Downloading hobnob ${VERSION} (${os}/${arch})..."
     curl -fsSL "$url" | tar -xz -C "$tmp"
     install -m755 "$tmp/hobnob" "$INSTALL_DIR/hobnob"
     rm -rf "$tmp"
-    echo "Installed: $INSTALL_DIR/hobnob"
+    echo "Installed: $("$INSTALL_DIR/hobnob" --version) at $INSTALL_DIR/hobnob"
 }
 
 main() {

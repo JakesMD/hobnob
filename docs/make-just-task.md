@@ -133,7 +133,7 @@ tasks:
 curl -fsSL https://github.com/jakesmd/hobnob/releases/latest/download/install.sh | bash
 ```
 
-<p class="l-note">One static binary, or <a href="./docs/installation">go install</a> it. On CI, <a href="./docs/installation#github-actions">add it to GitHub Actions</a>.</p>
+<p class="l-note">One static binary for macOS and Linux. Or install it with <a href="./docs/installation#homebrew">Homebrew</a>, a <a href="./docs/installation#linux-packages">.deb, .rpm or .apk</a>, or <a href="./docs/installation#go">go install</a>. On CI, <a href="./docs/installation#github-actions">add it to GitHub Actions</a>.</p>
 
 </div>
 

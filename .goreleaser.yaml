@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: hobnob
+
+before:
+  hooks:
+    - mkdir -p completions
+    - sh -c 'go run ./cmd/hobnob completion bash > completions/hobnob.bash'
+    - sh -c 'go run ./cmd/hobnob completion zsh > completions/_hobnob'
+    - sh -c 'go run ./cmd/hobnob completion fish > completions/hobnob.fish'
+
+builds:
+  - main: ./cmd/hobnob
+    binary: hobnob
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Tag }}
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+# `hobnob --upgrade`, install.sh and action.yml all fetch
+# hobnob_<os>_<arch>.tar.gz and expect the binary alone at its root.
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - none*
+
+# Unversioned names, so the docs can link releases/latest/download/<name>.
+nfpms:
+  - file_name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    formats: [deb, rpm, apk]
+    homepage: https://hobnob.jakesmd.dev
+    description: YAML task runner with prompts
+    maintainer: JakesMD <71591438+JakesMD@users.noreply.github.com>
+    license: BSD-3-Clause
+    bindir: /usr/bin
+    contents:
+      - src: completions/hobnob.bash
+        dst: /usr/share/bash-completion/completions/hobnob
+      # Debian's zsh doesn't read site-functions.
+      - src: completions/_hobnob
+        dst: /usr/share/zsh/vendor-completions/_hobnob
+        packager: deb
+      - src: completions/_hobnob
+        dst: /usr/share/zsh/site-functions/_hobnob
+        packager: rpm
+      - src: completions/_hobnob
+        dst: /usr/share/zsh/site-functions/_hobnob
+        packager: apk
+      - src: completions/hobnob.fish
+        dst: /usr/share/fish/vendor_completions.d/hobnob.fish
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: github-native
+
+release:
+  extra_files:
+    - glob: '{{ envOrDefault "INSTALL_SH" "install.sh" }}'
+
+homebrew_casks:
+  - repository:
+      owner: JakesMD
+      name: homebrew-tap
+      token: '{{ envOrDefault "HOMEBREW_TAP_TOKEN" "" }}'
+    homepage: https://hobnob.jakesmd.dev
+    description: YAML task runner with prompts
+    license: BSD-3-Clause
+    generate_completions_from_executable:
+      shell_parameter_format: cobra
+      shells: [bash, zsh, fish]
+    # The binary isn't notarised, so Gatekeeper would kill it, first when the
+    # completions are generated during install.
+    hooks:
+      pre:
+        install_steps: |
+          run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/hobnob"]
