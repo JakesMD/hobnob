@@ -15,7 +15,7 @@ const:
 
 tasks:
   setup:
-    info: Puts hobnob on your PATH and sets up tab completion.
+    info: Put hobnob on your PATH and set up tab completion.
     steps:
       - set:
           - _DETECTED: '{{ (.SHELL | default "/bin/bash" | split "/")[-1] }}'

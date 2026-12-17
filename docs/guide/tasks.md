@@ -82,9 +82,9 @@ It's left out of `--list` and the picker, and only another task can
 - **Task names** are kebab-case: `ask-trivia`.
 - **Variable names** are `ALL_CAPS` with underscores: `CATEGORY`,
   `TIMEOUT_SECS`.
-- **`info:` is imperative**: "Build the docs site", not "Builds the docs site". It's
-  the tile title in [browser mode](./browser-mode.md) and the progress heading.
-  Prompt infos, the questions on `get:` entries, are not covered.
+- **A task's `info:` is imperative**: "Build the docs site", not "Builds the
+  docs site". [Browser mode](./browser-mode.md) shows it as the task's title.
+  The question a `get:` entry asks is not covered.
 - **`info:` comes first**, in tasks and in `get:` entries, so it's the first
   thing you read.
 
