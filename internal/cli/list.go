@@ -90,26 +90,32 @@ func listTasks(cfg *config.ConfigFile, scope *scope.Scope, out io.Writer, indent
 		return nil
 	}
 
-	groups, groupNames, ungrouped := groupTaskRows(rows)
+	groups := GroupByPrefix(rows, func(row taskRow) string { return row.name })
 	termWidth := listTermWidth()
 	heading := tui.SBold
 
+	named := groups
+	var ungrouped []taskRow
+	if last := len(groups) - 1; groups[last].Name == "" {
+		named, ungrouped = groups[:last], groups[last].Items
+	}
+
 	wroteBlock := false
-	for _, group := range groupNames {
+	for _, group := range named {
 		if wroteBlock {
 			fmt.Fprintln(out)
 		}
 		wroteBlock = true
-		fmt.Fprintln(out, indent+heading.Render(group))
-		for _, row := range groups[group] {
-			printListRow(out, indent+strings.Repeat(" ", groupIndent), row, maxTaskLen, termWidth, tui.TaskStyle(group))
+		fmt.Fprintln(out, indent+heading.Render(group.Name))
+		for _, row := range group.Items {
+			printListRow(out, indent+strings.Repeat(" ", groupIndent), row, maxTaskLen, termWidth, tui.TaskStyle(group.Name))
 		}
 	}
 	if len(ungrouped) > 0 && wroteBlock {
 		fmt.Fprintln(out)
 	}
 	ungroupedWidth := maxTaskLen
-	if len(groupNames) > 0 {
+	if len(named) > 0 {
 		ungroupedWidth += groupIndent
 	}
 	for _, row := range ungrouped {
@@ -118,22 +124,39 @@ func listTasks(cfg *config.ConfigFile, scope *scope.Scope, out io.Writer, indent
 	return nil
 }
 
-// groupTaskRows splits rows (already sorted) by the part of the name before
-// the first colon. Names without a colon are returned as ungrouped.
-func groupTaskRows(rows []taskRow) (groups map[string][]taskRow, groupNames []string, ungrouped []taskRow) {
-	groups = map[string][]taskRow{}
-	for _, row := range rows {
-		group, _, grouped := strings.Cut(row.name, ":")
-		if !grouped {
-			ungrouped = append(ungrouped, row)
+// TaskGroup is the items whose task names share the part before their first
+// colon. The group of tasks without a colon has an empty Name.
+type TaskGroup[T any] struct {
+	Name  string
+	Items []T
+}
+
+// GroupByPrefix splits items by the part of their task name before the first
+// colon, the rule --list and the browser picker share. Groups come in the
+// order of their first item, items keep their order inside a group, and the
+// items without a colon form one last group with an empty name.
+func GroupByPrefix[T any](items []T, name func(T) string) []TaskGroup[T] {
+	var groups []TaskGroup[T]
+	var ungrouped []T
+	index := map[string]int{}
+	for _, item := range items {
+		group, _, grouped := strings.Cut(name(item), ":")
+		if !grouped || group == "" {
+			ungrouped = append(ungrouped, item)
 			continue
 		}
-		if _, seen := groups[group]; !seen {
-			groupNames = append(groupNames, group)
+		at, seen := index[group]
+		if !seen {
+			at = len(groups)
+			index[group] = at
+			groups = append(groups, TaskGroup[T]{Name: group})
 		}
-		groups[group] = append(groups[group], row)
+		groups[at].Items = append(groups[at].Items, item)
 	}
-	return groups, groupNames, ungrouped
+	if len(ungrouped) > 0 {
+		groups = append(groups, TaskGroup[T]{Items: ungrouped})
+	}
+	return groups
 }
 
 // printListRow writes one "<indent><name><pad>  <info>" row to out in nameStyle,

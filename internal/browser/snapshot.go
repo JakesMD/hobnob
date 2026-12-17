@@ -29,7 +29,7 @@ const (
 // so a page that reconnects needs no replay.
 type Snapshot struct {
 	Screen   string    `json:"screen"`
-	Tasks    []Task    `json:"tasks,omitempty"`
+	Groups   []Group   `json:"groups,omitempty"`
 	Task     Task      `json:"task"`
 	Rail     Rail      `json:"rail"`
 	Prompt   *Prompt   `json:"prompt,omitempty"`
@@ -41,6 +41,13 @@ type Snapshot struct {
 type Task struct {
 	Name string `json:"name"`
 	Info string `json:"info"`
+}
+
+// Group is the tasks the picker offers under one name, in taskfile order. The
+// group of tasks that belong to no group has an empty Name.
+type Group struct {
+	Name  string `json:"name"`
+	Tasks []Task `json:"tasks"`
 }
 
 // Rail is the left-hand list: what has been answered, and the setup so far.
