@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/jakesmd/hobnob/internal/eval"
+	"github.com/jakesmd/hobnob/internal/glob"
 	"github.com/jakesmd/hobnob/internal/value"
 
 	"gopkg.in/yaml.v3"
@@ -83,11 +84,11 @@ func parseModulesNode(node *yaml.Node) ([]ModuleEntry, error) {
 // tasks and registers the survivors into cfg under their prefixed (and,
 // if flattened, bare) names.
 func RegisterModuleTasks(cfg *ConfigFile, module ModuleEntry, moduleCfg *ConfigFile, vars map[string]value.Value) error {
-	showSet, err := evalStringSet(module.ShowTmpls, vars)
+	show, err := evalShow(module.ShowTmpls, vars)
 	if err != nil {
 		return fmt.Errorf("module %q show: %w", module.Prefix, err)
 	}
-	hideSet, err := evalStringSet(module.HideTmpls, vars)
+	hide, err := evalHide(module.HideTmpls, vars)
 	if err != nil {
 		return fmt.Errorf("module %q hide: %w", module.Prefix, err)
 	}
@@ -104,12 +105,10 @@ func RegisterModuleTasks(cfg *ConfigFile, module ModuleEntry, moduleCfg *ConfigF
 	isInternal := strings.HasPrefix(module.Prefix, "_")
 
 	for _, taskName := range moduleCfg.TaskNames {
-		if len(showSet) > 0 {
-			if _, ok := showSet[taskName]; !ok {
-				continue
-			}
+		if !show.Text(taskName) {
+			continue
 		}
-		if _, ok := hideSet[taskName]; ok {
+		if hide.dropped(taskName) {
 			continue
 		}
 		if strings.HasPrefix(taskName, "_") {
@@ -147,17 +146,48 @@ func RegisterModuleTasks(cfg *ConfigFile, module ModuleEntry, moduleCfg *ConfigF
 	return nil
 }
 
-func evalStringSet(tmpls []string, scope map[string]value.Value) (map[string]struct{}, error) {
-	if len(tmpls) == 0 {
-		return nil, nil
-	}
-	set := make(map[string]struct{}, len(tmpls))
+// hideMatcher drops a name that matches a plain pattern and no "!" pattern.
+type hideMatcher struct {
+	glob     glob.Matcher
+	hasPlain bool
+}
+
+func (h hideMatcher) dropped(name string) bool { return h.hasPlain && h.glob.Text(name) }
+
+func renderPatterns(tmpls []string, scope map[string]value.Value) ([]string, error) {
+	patterns := make([]string, 0, len(tmpls))
 	for _, tmpl := range tmpls {
 		val, err := eval.EvalTemplate(tmpl, scope)
 		if err != nil {
 			return nil, err
 		}
-		set[val] = struct{}{}
+		patterns = append(patterns, val)
 	}
-	return set, nil
+	return patterns, nil
+}
+
+func evalShow(tmpls []string, scope map[string]value.Value) (glob.Matcher, error) {
+	patterns, err := renderPatterns(tmpls, scope)
+	if err != nil {
+		return glob.Matcher{}, err
+	}
+	return glob.New(patterns)
+}
+
+func evalHide(tmpls []string, scope map[string]value.Value) (hideMatcher, error) {
+	patterns, err := renderPatterns(tmpls, scope)
+	if err != nil {
+		return hideMatcher{}, err
+	}
+	matcher, err := glob.New(patterns)
+	if err != nil {
+		return hideMatcher{}, err
+	}
+	hasPlain := false
+	for _, pat := range patterns {
+		if !strings.HasPrefix(pat, "!") {
+			hasPlain = true
+		}
+	}
+	return hideMatcher{glob: matcher, hasPlain: hasPlain}, nil
 }

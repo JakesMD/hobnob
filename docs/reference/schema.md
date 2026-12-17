@@ -127,8 +127,8 @@ See [Loops](../guide/loops.md).
 | Key        | Meaning                                             |
 | ---------- | --------------------------------------------------- |
 | `path:`    | File to import, relative to the importing taskfile. |
-| `show:`    | Whitelist. Only these task names are imported.      |
-| `hide:`    | Blacklist. Everything else is imported.             |
+| `show:`    | Whitelist of task-name patterns. Only matches are imported. |
+| `hide:`    | Blacklist of task-name patterns. Everything else is imported. |
 | `flatten:` | Also register tasks under their bare name.          |
 
 The short form `- key: ./file.yml` sets only `path:`. See
