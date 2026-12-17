@@ -270,7 +270,7 @@ function tasks(s) {
       shown = all.filter(e => e.group === pickedGroup);
     }
     if (!shown.length) return list.replaceChildren(el('p', { class: 'empty' }, 'No tasks to show.'));
-    const names = [...new Set(shown.map(e => e.group))].sort((a, b) => (a === '') - (b === ''));
+    const names = groups.map(g => g.name).filter(name => shown.some(e => e.group === name));
     list.replaceChildren(...names.flatMap(name => [
       grouped ? el('div', { class: 'ghead' }, name || 'Other') : null,
       el('div', { class: 'tiles' }, shown.filter(e => e.group === name).map(tile)),
@@ -462,6 +462,8 @@ function render() {
   clearInterval(clock);
   running = null;
   if (s.screen === 'tasks') return tasks(s);
+  pickedGroup = null;
+  taskFilter = '';
   const screen = s.screen === 'prompt' ? (s.prompt.kind === 'path' ? picker(s) : ask(s)) : s.screen === 'progress' ? progress(s) : result(s);
   app.replaceChildren(el('div', { class: 'shell' }, rail(s),
     el('div', { class: 'main' }, el('main', { class: 'pagebody' }, screen.body), el('footer', { class: 'bar' }, screen.bar))));

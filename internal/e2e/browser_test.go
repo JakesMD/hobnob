@@ -779,13 +779,14 @@ func equalGroups(got, want []browser.Group) bool {
 }
 
 func TestE2E_Browser_PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast(t *testing.T) {
-	// given grouped and ungrouped tasks, a name with several colons, a helper
-	// and a hidden task, when the picker opens, then the groups come in order
-	// of their first task, each holds its tasks in taskfile order, a name
-	// with several colons belongs to the group before its first colon, the
-	// helper and the alias are in no group, and the ungrouped tasks
-	// come last in a group with no name (why: the page only draws groups, and
-	// --list's rule decides what a group is)
+	// given grouped and ungrouped tasks, a name with several colons, a helper,
+	// and a module task flattened to its bare name, whose prefixed alias is
+	// hidden, when the picker opens, then the groups come in order of their
+	// first task, each holds its tasks in taskfile order, a name with several
+	// colons belongs to the group before its first colon, the helper and the
+	// hidden alias are in no group, and the ungrouped tasks come last in a
+	// group with no name (why: the page only draws groups, and --list's rule
+	// decides what a group is)
 	// Arrange
 	yml := `
 		modules:

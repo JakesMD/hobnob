@@ -70,10 +70,9 @@ the task's name in small print under the title. Choosing one runs it, and the en
 screen offers **Home** to pick another. A task named on the command line ends with
 no Home.
 
-The picker groups tasks the way `--list` does, by the part of the name before the
-first `:` (see [Describing a task](./tasks.md#describing-a-task)). Groups follow the
-order of their first task in the taskfile, and the tasks in each follow the
-taskfile's order too:
+The picker groups tasks the way `--list` does; the rule is under
+[Describing a task](./tasks.md#describing-a-task). Groups and the tasks in them
+follow the order of the taskfile:
 
 - **The menu** on the left lists "All tasks", then each group, then "Other" for
   tasks with no group, each with its task count. Picking one shows only that
