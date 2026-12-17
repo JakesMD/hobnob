@@ -3,6 +3,7 @@ package e2e
 import (
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -759,22 +760,147 @@ func TestE2E_Browser_WithoutATaskThePickerListsTheVisibleTasksEvenWithADefault(t
 	// Assert
 	res.OK(t)
 	res.NotOut(t, "ran-default")
-	want := []browser.Task{{Name: "default", Info: "The default"}, {Name: "setup", Info: "Set up the laptop"}, {Name: "broken"}}
-	if !equalTasks(picker.Tasks, want) {
-		t.Errorf("picker tasks = %+v, want %+v", picker.Tasks, want)
+	want := []browser.Group{{Tasks: []browser.Task{{Name: "default", Info: "The default"}, {Name: "setup", Info: "Set up the laptop"}, {Name: "broken"}}}}
+	if !equalGroups(picker.Groups, want) {
+		t.Errorf("picker groups = %+v, want %+v", picker.Groups, want)
 	}
 }
 
-func equalTasks(got, want []browser.Task) bool {
+func equalGroups(got, want []browser.Group) bool {
 	if len(got) != len(want) {
 		return false
 	}
 	for i := range got {
-		if got[i] != want[i] {
+		if got[i].Name != want[i].Name || !slices.Equal(got[i].Tasks, want[i].Tasks) {
 			return false
 		}
 	}
 	return true
+}
+
+func TestE2E_Browser_PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast(t *testing.T) {
+	// given grouped and ungrouped tasks, a name with several colons, a helper,
+	// and a module task flattened to its bare name, whose prefixed alias is
+	// hidden, when the picker opens, then the groups come in order of their
+	// first task, each holds its tasks in taskfile order, a name with several
+	// colons belongs to the group before its first colon, the helper and the
+	// hidden alias are in no group, and the ungrouped tasks come last in a
+	// group with no name (why: the page only draws groups, and --list's rule
+	// decides what a group is)
+	// Arrange
+	yml := `
+		modules:
+		  - yard: yard.yml
+		    flatten: true
+		tasks:
+		  setup:
+		    info: Set up the laptop
+		    steps:
+		      - run: echo setup
+		  go:build:
+		    info: Build the Go application
+		    steps:
+		      - run: echo build
+		  docs:build:
+		    info: Build the docs site
+		    steps:
+		      - run: echo docs
+		  _go:helper:
+		    steps:
+		      - run: echo helper
+		  go:test:unit:
+		    info: Run the unit tests
+		    steps:
+		      - run: echo unit
+		  deploy:
+		    steps:
+		      - run: echo deploy
+	`
+	yard := `
+		tasks:
+		  clean:
+		    info: Clean the yard
+		    steps:
+		      - run: echo clean
+	`
+	var picker browser.Snapshot
+	c := Case{Files: Files{"hobnob.yml": yml, "yard.yml": yard}, Args: []string{"--browser"}, Browser: func(b *Browser) {
+		picker = b.Open().Screen(browser.ScreenTasks)
+		b.Interrupt()
+	}}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	want := []browser.Group{
+		{Name: "go", Tasks: []browser.Task{{Name: "go:build", Info: "Build the Go application"}, {Name: "go:test:unit", Info: "Run the unit tests"}}},
+		{Name: "docs", Tasks: []browser.Task{{Name: "docs:build", Info: "Build the docs site"}}},
+		{Tasks: []browser.Task{{Name: "setup", Info: "Set up the laptop"}, {Name: "deploy"}, {Name: "clean", Info: "Clean the yard"}}},
+	}
+	if !equalGroups(picker.Groups, want) {
+		t.Errorf("picker groups = %+v, want %+v", picker.Groups, want)
+	}
+}
+
+func TestE2E_Browser_PickerWithNoGroupedNamesHasOneUnnamedGroup(t *testing.T) {
+	// given a taskfile whose task names have no colon, when the picker opens,
+	// then it holds a single group with no name (why: the page shows no menu
+	// and no headings for it)
+	// Arrange
+	var picker browser.Snapshot
+	c := Case{Yml: pickerYml, Args: []string{"--browser"}, Browser: func(b *Browser) {
+		picker = b.Open().Screen(browser.ScreenTasks)
+		b.Interrupt()
+	}}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	if len(picker.Groups) != 1 || picker.Groups[0].Name != "" {
+		t.Errorf("picker groups = %+v, want one unnamed group", picker.Groups)
+	}
+}
+
+func TestE2E_Browser_ChoosingAGroupedTaskByItsFullNameRunsItAndOneNotOfferedIsRefused(t *testing.T) {
+	// given a picker with a grouped task, when the page chooses a task it was
+	// not offered, then that is refused, and when it chooses the grouped task
+	// by its full name, then that task runs (why: grouping changes what the
+	// page draws, not what the server accepts)
+	// Arrange
+	yml := `
+		tasks:
+		  go:build:
+		    info: Build the Go application
+		    steps:
+		      - run: echo ran-go-build
+		  _go:helper:
+		    steps:
+		      - run: echo ran-helper
+	`
+	var refused int
+	c := Case{Yml: yml, Args: []string{"--browser"}, Browser: func(b *Browser) {
+		tab := b.Open()
+		tab.Screen(browser.ScreenTasks)
+		refused = b.Post("choose", map[string]string{"task": "_go:helper"})
+		b.Post("choose", map[string]string{"task": "go:build"})
+		tab.Screen(browser.ScreenDone)
+		b.Interrupt()
+	}}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	res.Out(t, "ran-go-build")
+	res.NotOut(t, "ran-helper")
+	if refused != http.StatusBadRequest {
+		t.Errorf("choosing a task that was not offered: status = %d", refused)
+	}
 }
 
 func TestE2E_Browser_ChoosingATaskRunsItAndHomeLeadsToAFreshSecondRun(t *testing.T) {
@@ -905,8 +1031,8 @@ func TestE2E_Browser_DemoWithoutATaskOpensThePicker(t *testing.T) {
 
 	// Assert
 	res.OK(t)
-	if len(picker.Tasks) == 0 || picker.Tasks[0].Name != "ask-trivia" {
-		t.Errorf("picker tasks = %+v", picker.Tasks)
+	if len(picker.Groups) == 0 || len(picker.Groups[0].Tasks) == 0 || picker.Groups[0].Tasks[0].Name != "ask-trivia" {
+		t.Errorf("picker groups = %+v", picker.Groups)
 	}
 }
 

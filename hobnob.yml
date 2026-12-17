@@ -3,7 +3,7 @@ modules:
 
 tasks:
   install:
-    info: Builds hobnob from this checkout into ~/.local/bin and sets up your shell
+    info: Build hobnob from this checkout into ~/.local/bin and set up your shell
     steps:
       - set:
           - BIN_DIR: "{{ .HOME }}/.local/bin"
@@ -13,32 +13,32 @@ tasks:
           - BIN_DIR: "{{ .BIN_DIR }}"
 
   go:build:
-    info: Builds the Go application
+    info: Build the Go application
     steps:
       - run: go build -o hobnob ./cmd/hobnob
 
   go:test:
-    info: Runs Go tests
+    info: Run Go tests
     steps:
       - run: go test ./...
 
   go:test:unit:
-    info: Runs unit/integration tests only (fast inner loop, skips the e2e suite)
+    info: Run unit/integration tests only (fast inner loop, skips the e2e suite)
     steps:
       - run: go test $(go list ./... | grep -v /internal/e2e)
 
   go:test:e2e:
-    info: Runs the end-to-end CLI test suite
+    info: Run the end-to-end CLI test suite
     steps:
       - run: go test ./internal/e2e
 
   go:vet:
-    info: Vets Go code
+    info: Vet Go code
     steps:
       - run: go vet ./...
 
   go:lint:
-    info: Lints Go code with golangci-lint, including the test-convention plugin
+    info: Lint Go code with golangci-lint, including the test-convention plugin
     steps:
       - run: go test ./...
         dir: tools/testconventions
@@ -46,29 +46,29 @@ tasks:
       - run: ./bin/custom-gcl run ./...
 
   go:vuln:
-    info: Scans dependencies and the standard library for known vulnerabilities
+    info: Scan dependencies and the standard library for known vulnerabilities
     steps:
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   go:check:
-    info: Vets, lints and tests Go code
+    info: Vet, lint and test Go code
     steps:
       - call: go:vet
       - call: go:lint
       - call: go:test
 
   go:release:snapshot:
-    info: Builds the release archives, Linux packages and Homebrew cask into dist/ without publishing
+    info: Build the release archives, Linux packages and Homebrew cask into dist/ without publishing
     steps:
       - run: go run github.com/goreleaser/goreleaser/v2@v2.20.6 release --snapshot --clean
 
   go:verify:
-    info: Verifies installed hobnob binary works
+    info: Verify installed hobnob binary works
     steps:
       - run: hobnob --list
 
   release:
-    info: Tags origin/main with the next version; the Release workflow builds it and writes the notes
+    info: Tag origin/main with the next version; the Release workflow builds it and writes the notes
     steps:
       - run: git fetch --quiet --tags --force origin main
       - run: git tag --list 'v*.*.*' --sort=-v:refname | head -n1
@@ -97,14 +97,14 @@ tasks:
         if: '{{ eq .CONFIRM "yes" }}'
 
   docs:dev:
-    info: Serves the docs site locally with live reload
+    info: Serve the docs site locally with live reload
     dir: docs
     steps:
       - run: npm install
       - run: npm run dev
 
   docs:build:
-    info: Builds the docs site into docs/.vitepress/dist
+    info: Build the docs site into docs/.vitepress/dist
     dir: docs
     steps:
       - run: npm ci

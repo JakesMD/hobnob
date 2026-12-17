@@ -54,7 +54,7 @@ answer its prompts, so use `--port` only where that's fine.
 The page never shows a command. While a task runs it shows the task's
 [`info:`](./tasks.md) (or its name when it has none) and the last line of
 output, with [secrets](./secrets.md) masked. Variables in `info:` are filled in
-as the task starts, so `info: Installing {{.APP}}` reads as it would to the
+as the task starts, so `info: Install {{.APP}}` reads as it would to the
 person; one naming a variable that isn't set yet shows as written. A step with [`quiet:`](./commands.md) shows no output line.
 
 So write tasks for the person watching: give each task an `info:` that says
@@ -65,8 +65,10 @@ it printed nothing.
 ## Offering several tasks
 
 `--browser` with no task opens a picker listing every task `hobnob --list` shows,
-titled by its `info:`, in the order the taskfile declares them. Choosing one runs it, and the end screen offers **Home**
-to pick another. A task named on the command line ends with no Home.
+titled by its `info:`, in the order the taskfile declares them and in
+[the same groups](./tasks.md#describing-a-task). Choosing one runs it, and the end
+screen offers **Home** to pick another. A task named on the command line ends with
+no Home.
 
 ```bash
 hobnob --browser

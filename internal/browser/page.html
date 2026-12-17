@@ -94,6 +94,13 @@ mark { background: none; color: var(--brand-1); font-weight: 700; }
 .ent.empty { color: var(--t3); cursor: default; }
 .ent .chev { color: var(--t3); }
 .ent.sel .chev { color: var(--btn-text); }
+.ghead { margin: 28px 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--t2); font-weight: 600; }
+.ghead:first-child { margin-top: 8px; }
+.gnav { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+.gnav button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 8px; font-size: 14px; color: var(--t2); text-align: left; }
+.gnav button:hover { background: var(--bg-soft); color: var(--t1); }
+.gnav button.on { background: var(--brand-soft); color: var(--t1); }
+.gnav .n { color: var(--t3); font-size: 12px; }
 @media (max-width: 760px) {
   .shell { display: flex; flex-direction: column; }
   .rail { flex-direction: row; align-items: center; gap: 16px; padding: 12px 20px; border-right: none; border-bottom: 1px solid var(--divider); }
@@ -108,6 +115,8 @@ mark { background: none; color: var(--brand-1); font-weight: 700; }
   .col:last-child { min-width: 170px; }
   .btn { padding: 0 18px; }
   .search, .search.menu { max-width: none; }
+  .gnav { flex: 1; min-width: 0; flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+  .gnav button { width: auto; white-space: nowrap; gap: 6px; }
 }
 .solo { min-height: 100vh; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--t2); }
 </style>
@@ -231,20 +240,46 @@ function homeButton(s) {
   return s.result.home ? el('button', { class: 'btn brand', onclick: () => post('home') }, 'Home') : null;
 }
 
+// pickedGroup is the group the rail shows: null for every group, a group's
+// name, or '' for the tasks that belong to no group.
+let pickedGroup = null;
+let taskFilter = '';
+
 function tasks(s) {
-  const list = el('div', { class: 'tiles' });
+  const groups = s.groups || [];
+  const grouped = groups.some(g => g.name !== '');
+  const all = groups.flatMap(g => g.tasks.map(task => ({ task, group: g.name, short: g.name ? task.name.slice(g.name.length + 1) : task.name })));
+  if (pickedGroup !== null && !groups.some(g => g.name === pickedGroup)) pickedGroup = null;
+  const nav = el('ul', { class: 'gnav' });
+  const list = el('div');
   const search = el('input', { class: 'search', type: 'search', placeholder: 'Search tasks', 'aria-label': 'Search tasks' });
-  const fill = () => {
-    const needle = search.value.trim();
-    const shown = matchAll(s.tasks, needle, t => t.name).map(m => m.item);
-    for (const m of matchAll(s.tasks, needle, t => t.info)) if (!shown.includes(m.item)) shown.push(m.item);
-    list.replaceChildren(...(shown.length ? shown.map(t => el('button', { class: 'tile', onclick: () => post('choose', { task: t.name }) },
-      el('b', {}, t.info || t.name), t.info ? el('small', {}, t.name) : null)) : [el('p', { class: 'empty' }, 'No tasks to show.')]));
+  search.value = taskFilter;
+  const pickGroup = (group) => { pickedGroup = group; taskFilter = search.value = ''; draw(); };
+  const tile = (e) => el('button', { class: 'tile', onclick: () => post('choose', { task: e.task.name }) },
+    el('b', {}, e.task.info || e.short), e.task.info ? el('small', {}, e.short) : null);
+  const draw = () => {
+    const needle = taskFilter.trim();
+    const entries = [[null, 'All tasks', all.length], ...groups.map(g => [g.name, g.name || 'Other', g.tasks.length])];
+    nav.replaceChildren(...entries.map(([key, label, count]) => el('li', {},
+      el('button', { class: !needle && pickedGroup === key ? 'on' : '', onclick: () => pickGroup(key) }, label, el('span', { class: 'n' }, String(count))))));
+    let shown = all;
+    if (needle) {
+      shown = matchAll(all, needle, e => e.task.name).map(m => m.item);
+      for (const m of matchAll(all, needle, e => e.task.info)) if (!shown.includes(m.item)) shown.push(m.item);
+    } else if (pickedGroup !== null) {
+      shown = all.filter(e => e.group === pickedGroup);
+    }
+    if (!shown.length) return list.replaceChildren(el('p', { class: 'empty' }, 'No tasks to show.'));
+    const names = groups.map(g => g.name).filter(name => shown.some(e => e.group === name));
+    list.replaceChildren(...names.flatMap(name => [
+      grouped ? el('div', { class: 'ghead' }, name || 'Other') : null,
+      el('div', { class: 'tiles' }, shown.filter(e => e.group === name).map(tile)),
+    ].filter(Boolean)));
   };
-  search.addEventListener('input', fill);
-  fill();
+  search.addEventListener('input', () => { taskFilter = search.value; draw(); });
+  draw();
   app.replaceChildren(el('div', { class: 'shell' },
-    el('aside', { class: 'rail' }, logo(), el('div', { class: 'taskname' }, el('b', {}, 'Welcome'), 'Pick a task to run')),
+    el('aside', { class: 'rail' }, logo(), el('div', { class: 'taskname' }, el('b', {}, 'Welcome'), 'Pick a task to run'), grouped ? nav : null),
     el('div', { class: 'main' }, el('main', { class: 'pagebody' }, el('h1', {}, 'What would you like to do?'), search, list))));
   setTimeout(() => focusSearch(search));
 }
@@ -427,6 +462,8 @@ function render() {
   clearInterval(clock);
   running = null;
   if (s.screen === 'tasks') return tasks(s);
+  pickedGroup = null;
+  taskFilter = '';
   const screen = s.screen === 'prompt' ? (s.prompt.kind === 'path' ? picker(s) : ask(s)) : s.screen === 'progress' ? progress(s) : result(s);
   app.replaceChildren(el('div', { class: 'shell' }, rail(s),
     el('div', { class: 'main' }, el('main', { class: 'pagebody' }, screen.body), el('footer', { class: 'bar' }, screen.bar))));
