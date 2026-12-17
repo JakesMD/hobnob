@@ -132,7 +132,7 @@ See [Loops](../guide/loops.md).
 | `flatten:` | Also register tasks under their bare name.                    |
 
 The short form `- key: ./file.yml` sets only `path:`. See
-[Modules](../guide/modules.md).
+[Modules](../guide/modules.md) and [Patterns](../guide/patterns.md).
 
 ## Built-in variables
 
