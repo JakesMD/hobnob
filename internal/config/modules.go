@@ -84,11 +84,11 @@ func parseModulesNode(node *yaml.Node) ([]ModuleEntry, error) {
 // tasks and registers the survivors into cfg under their prefixed (and,
 // if flattened, bare) names.
 func RegisterModuleTasks(cfg *ConfigFile, module ModuleEntry, moduleCfg *ConfigFile, vars map[string]value.Value) error {
-	show, err := evalShow(module.ShowTmpls, vars)
+	show, err := evalGlob(module.ShowTmpls, vars)
 	if err != nil {
 		return fmt.Errorf("module %q show: %w", module.Prefix, err)
 	}
-	hide, err := evalHide(module.HideTmpls, vars)
+	hide, err := evalGlob(module.HideTmpls, vars)
 	if err != nil {
 		return fmt.Errorf("module %q hide: %w", module.Prefix, err)
 	}
@@ -108,7 +108,7 @@ func RegisterModuleTasks(cfg *ConfigFile, module ModuleEntry, moduleCfg *ConfigF
 		if !show.Text(taskName) {
 			continue
 		}
-		if hide.dropped(taskName) {
+		if hide.HasPlain() && hide.Text(taskName) {
 			continue
 		}
 		if strings.HasPrefix(taskName, "_") {
@@ -146,14 +146,6 @@ func RegisterModuleTasks(cfg *ConfigFile, module ModuleEntry, moduleCfg *ConfigF
 	return nil
 }
 
-// hideMatcher drops a name that matches a plain pattern and no "!" pattern.
-type hideMatcher struct {
-	glob     glob.Matcher
-	hasPlain bool
-}
-
-func (h hideMatcher) dropped(name string) bool { return h.hasPlain && h.glob.Text(name) }
-
 func renderPatterns(tmpls []string, scope map[string]value.Value) ([]string, error) {
 	patterns := make([]string, 0, len(tmpls))
 	for _, tmpl := range tmpls {
@@ -166,28 +158,10 @@ func renderPatterns(tmpls []string, scope map[string]value.Value) ([]string, err
 	return patterns, nil
 }
 
-func evalShow(tmpls []string, scope map[string]value.Value) (glob.Matcher, error) {
+func evalGlob(tmpls []string, scope map[string]value.Value) (glob.Matcher, error) {
 	patterns, err := renderPatterns(tmpls, scope)
 	if err != nil {
 		return glob.Matcher{}, err
 	}
 	return glob.New(patterns)
-}
-
-func evalHide(tmpls []string, scope map[string]value.Value) (hideMatcher, error) {
-	patterns, err := renderPatterns(tmpls, scope)
-	if err != nil {
-		return hideMatcher{}, err
-	}
-	matcher, err := glob.New(patterns)
-	if err != nil {
-		return hideMatcher{}, err
-	}
-	hasPlain := false
-	for _, pat := range patterns {
-		if !strings.HasPrefix(pat, "!") {
-			hasPlain = true
-		}
-	}
-	return hideMatcher{glob: matcher, hasPlain: hasPlain}, nil
 }

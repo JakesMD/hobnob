@@ -69,6 +69,9 @@ modules:
 | `hide:`    | Imports every task except those matching these patterns.     |
 | `flatten:` | Also makes each task available without its prefix: `daily`.  |
 
+`hide: ["get-*", "!get-user"]` hides every `get-` task of `fetching` except
+`get-user`.
+
 To hide a whole module from `--list` and the picker, start its key with `_`,
 as in `_drafts`. Other tasks can still call its tasks, but you can't run them
 directly.
@@ -94,8 +97,8 @@ When a module's task runs, it sees, from weakest to strongest:
   `get-*`, `report-{daily,weekly}`, `step-?` and `[ab]-task` work as in
   [`match:`](./prompts.md#narrowing-whats-offered), with `!` for an exception:
   `hide: ["get-*", "!get-user"]` hides every `get-` task but `get-user`.
-  Matching ignores case, `*` also crosses `:` in a nested task's name, and a
-  pattern that matches nothing imports or hides nothing. Each entry is a
+  `*` also crosses `:` in a nested task's name, and a pattern that matches
+  nothing imports or hides nothing. Each entry is a
   template, so `"{{.PREFIX}}-*"` works. A malformed pattern fails loading.
 - **`show:` and `hide:` can be combined.** `show:` picks the tasks, then
   `hide:` drops some of those.

@@ -1494,3 +1494,68 @@ func TestE2E_Modules_FlattenWorksOnPatternFilteredSet(t *testing.T) {
 	bare.Lines(t, "got-a")
 	other.Fails(t)
 }
+
+func TestE2E_Modules_PatternMatchingIgnoresCase(t *testing.T) {
+	// given hide: ["GET-*"], when get-a is called, then it fails as
+	// unregistered (why: matching is case-insensitive, as match: is)
+	// Arrange
+	files := globModule(`hide: ["GET-*"]`)
+
+	// Act
+	res := Run(t, Case{Files: files, Args: []string{"yard:get-a"}})
+
+	// Assert
+	res.Fails(t)
+	res.Err(t, `no task "yard:get-a"`)
+}
+
+func TestE2E_Modules_StarMatchesAcrossColonInNestedTaskName(t *testing.T) {
+	// given a module that imports its own module, when the outer import
+	// hides "inner:*", then the re-exported task is unregistered while the
+	// module's own task runs (why: * must cross : in nested names)
+	// Arrange
+	files := Files{
+		"hobnob.yml": `
+			modules:
+			  - outer: outer.yml
+			    hide: ["inner:*"]
+			tasks: {}
+		`,
+		"outer.yml": `
+			modules:
+			  - inner: inner.yml
+			tasks:
+			  own:
+			    steps:
+			      - run: echo own
+		`,
+		"inner.yml": `
+			tasks:
+			  deep:
+			    steps:
+			      - run: echo deep
+		`,
+	}
+
+	// Act
+	deep := Run(t, Case{Files: files, Args: []string{"outer:inner:deep"}})
+	own := Run(t, Case{Files: files, Args: []string{"outer:own"}})
+
+	// Assert
+	deep.Fails(t)
+	own.OK(t)
+}
+
+func TestE2E_Modules_ShowPatternMatchingNothingImportsNothing(t *testing.T) {
+	// given show: ["nope-*"], when --list runs, then it succeeds and lists no
+	// yard task (why: like naming a task the module lacks, it is no error)
+	// Arrange
+	files := globModule(`show: ["nope-*"]`)
+
+	// Act
+	list := Run(t, Case{Files: files, Args: []string{"--list"}})
+
+	// Assert
+	list.OK(t)
+	list.NotOut(t, "yard:")
+}
