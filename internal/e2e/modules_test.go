@@ -1279,3 +1279,283 @@ func TestE2E_Modules_GetAnsweredByOSEnvBeatsModuleVarsDefault(t *testing.T) {
 	res.OK(t)
 	res.Lines(t, "EDITOR=vim")
 }
+
+const globModuleFiles = `
+	tasks:
+	  get-a:
+	    steps:
+	      - run: echo got-a
+	  get-user:
+	    steps:
+	      - run: echo got-user
+	  get-wip:
+	    steps:
+	      - run: echo got-wip
+	  put-a:
+	    steps:
+	      - run: echo put-a
+	  _secret:
+	    steps:
+	      - run: echo secret
+`
+
+func globModule(options string) Files {
+	return Files{
+		"hobnob.yml": `
+			modules:
+			  - yard: yard.yml
+			    ` + options + `
+			tasks: {}
+		`,
+		"yard.yml": globModuleFiles,
+	}
+}
+
+func TestE2E_Modules_HidePatternDropsMatchingTasks(t *testing.T) {
+	// given a module imported with hide: ["get-*"], when a get- task and
+	// another task are called, then the get- task fails as unregistered and
+	// the other runs (why: a pattern removes a whole family outright)
+	// Arrange
+	files := globModule(`hide: ["get-*"]`)
+
+	// Act
+	hidden := Run(t, Case{Files: files, Args: []string{"yard:get-a"}})
+	kept := Run(t, Case{Files: files, Args: []string{"yard:put-a"}})
+
+	// Assert
+	hidden.Fails(t)
+	hidden.Err(t, `no task "yard:get-a"`)
+	kept.OK(t)
+}
+
+func TestE2E_Modules_ShowPatternImportsOnlyMatchingTasks(t *testing.T) {
+	// given a module imported with show: ["get-*"], when --list runs, then
+	// only get- tasks appear (why: show: picks a family by pattern)
+	// Arrange
+	files := globModule(`show: ["get-*"]`)
+
+	// Act
+	list := Run(t, Case{Files: files, Args: []string{"--list"}})
+	other := Run(t, Case{Files: files, Args: []string{"yard:put-a"}})
+
+	// Assert
+	list.OK(t)
+	list.Out(t, "yard:get-a")
+	list.NotOut(t, "yard:put-a")
+	other.Fails(t)
+}
+
+func TestE2E_Modules_ShowBangPatternExcludesName(t *testing.T) {
+	// given show: ["get-*", "!get-wip"], when get-wip and get-a are called,
+	// then get-wip fails and get-a runs (why: ! carves an exception)
+	// Arrange
+	files := globModule(`show: ["get-*", "!get-wip"]`)
+
+	// Act
+	wip := Run(t, Case{Files: files, Args: []string{"yard:get-wip"}})
+	got := Run(t, Case{Files: files, Args: []string{"yard:get-a"}})
+
+	// Assert
+	wip.Fails(t)
+	got.OK(t)
+}
+
+func TestE2E_Modules_HideBangPatternSparesName(t *testing.T) {
+	// given hide: ["get-*", "!get-user"], when get-user and get-a are called,
+	// then get-user runs and get-a fails (why: ! spares a name from hiding)
+	// Arrange
+	files := globModule(`hide: ["get-*", "!get-user"]`)
+
+	// Act
+	spared := Run(t, Case{Files: files, Args: []string{"yard:get-user"}})
+	hidden := Run(t, Case{Files: files, Args: []string{"yard:get-a"}})
+
+	// Assert
+	spared.OK(t)
+	hidden.Fails(t)
+}
+
+func TestE2E_Modules_HideWithOnlyBangPatternHidesNothing(t *testing.T) {
+	// given hide: ["!get-user"] alone, when get-a is called, then it runs
+	// (why: an exception with nothing to except from drops nothing)
+	// Arrange
+	files := globModule(`hide: ["!get-user"]`)
+
+	// Act
+	res := Run(t, Case{Files: files, Args: []string{"yard:get-a"}})
+
+	// Assert
+	res.OK(t)
+}
+
+func TestE2E_Modules_ShowAndHidePatternsCombine(t *testing.T) {
+	// given show: ["get-*"] and hide: ["*-wip"], when get-wip and get-a are
+	// called, then get-wip fails and get-a runs (why: show: picks, then
+	// hide: drops from those)
+	// Arrange
+	files := globModule(`show: ["get-*"]
+			    hide: ["*-wip"]`)
+
+	// Act
+	wip := Run(t, Case{Files: files, Args: []string{"yard:get-wip"}})
+	got := Run(t, Case{Files: files, Args: []string{"yard:get-a"}})
+
+	// Assert
+	wip.Fails(t)
+	got.OK(t)
+}
+
+func TestE2E_Modules_PatternIsTemplatedFirst(t *testing.T) {
+	// given hide: ["{{.PFX}}-*"] with PFX set to get, when a get- task is
+	// called, then it fails as unregistered (why: entries render before
+	// compiling, as match: patterns do)
+	// Arrange
+	files := Files{
+		"hobnob.yml": `
+			vars:
+			  - PFX: get
+			modules:
+			  - yard: yard.yml
+			    hide: ["{{.PFX}}-*"]
+			tasks: {}
+		`,
+		"yard.yml": globModuleFiles,
+	}
+
+	// Act
+	hidden := Run(t, Case{Files: files, Args: []string{"yard:get-a"}})
+	kept := Run(t, Case{Files: files, Args: []string{"yard:put-a"}})
+
+	// Assert
+	hidden.Fails(t)
+	kept.OK(t)
+}
+
+func TestE2E_Modules_MalformedPatternFailsLoadNamingModuleAndField(t *testing.T) {
+	// given hide: ["get-[a"], when anything runs, then loading fails naming
+	// the module and hide (why: a bad pattern must not import silently wrong)
+	// Arrange
+	files := globModule(`hide: ["get-[a"]`)
+
+	// Act
+	res := Run(t, Case{Files: files, Args: []string{"--list"}})
+
+	// Assert
+	res.Fails(t)
+	res.Err(t, `module "yard" hide:`)
+}
+
+func TestE2E_Modules_PrivateTaskStaysUnimportedUnderShowStar(t *testing.T) {
+	// given show: ["*"], when --list runs and _secret is called, then the
+	// public tasks import and _secret does not (why: private stays private)
+	// Arrange
+	files := globModule(`show: ["*"]`)
+
+	// Act
+	list := Run(t, Case{Files: files, Args: []string{"--list"}})
+	secret := Run(t, Case{Files: files, Args: []string{"yard:_secret"}})
+
+	// Assert
+	list.OK(t)
+	list.Out(t, "yard:put-a")
+	list.NotOut(t, "_secret")
+	secret.Fails(t)
+}
+
+func TestE2E_Modules_ExactNamesStillFilter(t *testing.T) {
+	// given show: [get-a], when get-a and get-user are called, then only
+	// get-a runs (why: plain names keep working as patterns)
+	// Arrange
+	files := globModule(`show: [get-a]`)
+
+	// Act
+	got := Run(t, Case{Files: files, Args: []string{"yard:get-a"}})
+	other := Run(t, Case{Files: files, Args: []string{"yard:get-user"}})
+
+	// Assert
+	got.OK(t)
+	other.Fails(t)
+}
+
+func TestE2E_Modules_FlattenWorksOnPatternFilteredSet(t *testing.T) {
+	// given show: ["get-*"] with flatten: true, when the bare get-a and
+	// put-a are called, then get-a runs and put-a is unregistered (why:
+	// patterns filter before flattening)
+	// Arrange
+	files := globModule(`show: ["get-*"]
+			    flatten: true`)
+
+	// Act
+	bare := Run(t, Case{Files: files, Args: []string{"get-a"}})
+	other := Run(t, Case{Files: files, Args: []string{"put-a"}})
+
+	// Assert
+	bare.OK(t)
+	bare.Lines(t, "got-a")
+	other.Fails(t)
+}
+
+func TestE2E_Modules_PatternMatchingIgnoresCase(t *testing.T) {
+	// given hide: ["GET-*"], when get-a is called, then it fails as
+	// unregistered (why: matching is case-insensitive, as match: is)
+	// Arrange
+	files := globModule(`hide: ["GET-*"]`)
+
+	// Act
+	res := Run(t, Case{Files: files, Args: []string{"yard:get-a"}})
+
+	// Assert
+	res.Fails(t)
+	res.Err(t, `no task "yard:get-a"`)
+}
+
+func TestE2E_Modules_StarMatchesAcrossColonInNestedTaskName(t *testing.T) {
+	// given a module that imports its own module, when the outer import
+	// hides "inner:*", then the re-exported task is unregistered while the
+	// module's own task runs (why: * must cross : in nested names)
+	// Arrange
+	files := Files{
+		"hobnob.yml": `
+			modules:
+			  - outer: outer.yml
+			    hide: ["inner:*"]
+			tasks: {}
+		`,
+		"outer.yml": `
+			modules:
+			  - inner: inner.yml
+			tasks:
+			  own:
+			    steps:
+			      - run: echo own
+		`,
+		"inner.yml": `
+			tasks:
+			  deep:
+			    steps:
+			      - run: echo deep
+		`,
+	}
+
+	// Act
+	deep := Run(t, Case{Files: files, Args: []string{"outer:inner:deep"}})
+	own := Run(t, Case{Files: files, Args: []string{"outer:own"}})
+
+	// Assert
+	deep.Fails(t)
+	own.OK(t)
+}
+
+func TestE2E_Modules_ShowPatternMatchingNothingImportsNothing(t *testing.T) {
+	// given show: ["nope-*"], when --list runs, then it succeeds and lists no
+	// yard task (why: like naming a task the module lacks, it is no error)
+	// Arrange
+	files := globModule(`show: ["nope-*"]`)
+
+	// Act
+	list := Run(t, Case{Files: files, Args: []string{"--list"}})
+
+	// Assert
+	list.OK(t)
+	list.NotOut(t, "yard:")
+}

@@ -111,6 +111,7 @@ export default defineConfig({
               items: [
                 { text: 'Variables', link: '/docs/guide/variables' },
                 { text: 'Templates', link: '/docs/guide/templates' },
+                { text: 'Patterns', link: '/docs/guide/patterns' },
                 { text: 'Structured data', link: '/docs/guide/structured-data' },
                 { text: 'Secrets', link: '/docs/guide/secrets' },
               ],

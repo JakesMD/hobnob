@@ -57,14 +57,20 @@ modules:
       path: ./reporting.yml
       show: [daily, weekly]
       flatten: true
+  - fetching:
+      path: ./fetching.yml
+      hide: ["get-*", "!get-user"]
 ```
 
 | Option     | Does                                                         |
 | ---------- | ------------------------------------------------------------ |
 | `path:`    | The file to import, relative to the file importing it.       |
-| `show:`    | Imports only these tasks.                                    |
-| `hide:`    | Imports every task except these.                             |
+| `show:`    | Imports only the tasks matching these patterns.              |
+| `hide:`    | Imports every task except those matching these patterns.     |
 | `flatten:` | Also makes each task available without its prefix: `daily`.  |
+
+`hide: ["get-*", "!get-user"]` hides every `get-` task of `fetching` except
+`get-user` (see [Patterns](./patterns.md)).
 
 To hide a whole module from `--list` and the picker, start its key with `_`,
 as in `_drafts`. Other tasks can still call its tasks, but you can't run them
@@ -87,6 +93,9 @@ When a module's task runs, it sees, from weakest to strongest:
 
 ### Importing
 
+- **`show:` and `hide:` take [patterns](./patterns.md).** A pattern that
+  matches no task imports or hides nothing. A pattern that isn't valid stops
+  the files loading.
 - **`show:` and `hide:` can be combined.** `show:` picks the tasks, then
   `hide:` drops some of those.
 - **A module's own `_` tasks are never imported.** Its other tasks can still

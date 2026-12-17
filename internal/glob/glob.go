@@ -1,4 +1,5 @@
-// Package glob is the matcher behind a get: entry's match:. It knows nothing
+// Package glob is the matcher behind a get: entry's match: and behind a
+// module's show: and hide:. It knows nothing
 // of prompts or the picker: a Matcher answers "does this text, or this path,
 // pass the patterns?". The runner wraps Included and Excluded as the
 // predicates it gives the picker, which never imports this package.
@@ -43,6 +44,9 @@ func New(patterns []string) (Matcher, error) {
 
 // Empty reports whether there are no patterns at all.
 func (m Matcher) Empty() bool { return len(m.plain)+len(m.neg) == 0 }
+
+// HasPlain reports whether there is at least one pattern without a "!".
+func (m Matcher) HasPlain() bool { return len(m.plain) > 0 }
 
 // Text matches the whole of text, for menu items and text answers.
 func (m Matcher) Text(text string) bool {

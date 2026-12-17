@@ -19,6 +19,7 @@ What a value is, and how to use one.
 
 - [Variables](./variables.md): `set:`, `const:`, `vars:`, env files and precedence.
 - [Templates](./templates.md): `{{ }}`, filters and bare references.
+- [Patterns](./patterns.md): match a family of values with `*`, `?` and `!`.
 - [Structured data](./structured-data.md): arrays and objects, accessors and spreading.
 - [Secrets](./secrets.md): mask a value wherever hobnob prints it.
 

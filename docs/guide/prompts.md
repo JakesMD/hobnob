@@ -246,7 +246,8 @@ tasks:
 ```
 
 `TAG` offers `v1.0` and `v1.5`. `BRANCH` accepts `feature/login` but not
-`main` or `feature/wip-login`.
+`main` or `feature/wip-login`. [Patterns](./patterns.md) has every wildcard
+and rule.
 
 In a picker, a pattern with no `/` matches the name, as in `"*.json"`. A
 pattern with a `/` matches the end of the path, as in `"lib/*"`. Start it with
@@ -256,7 +257,7 @@ working directory. A pattern starting with `!` hides directories too, so
 can still be opened but not picked.
 
 `match:` is one pattern, a list of them, or a variable holding a list
-(`match: .PATTERNS`). Each pattern can use `{{ }}`, like `"*.{{.EXT}}"`.
+(`match: .PATTERNS`).
 
 ## Prompt options
 
@@ -370,14 +371,3 @@ without waiting.
   clutter such as `.DS_Store` or `Thumbs.db`, whatever `match:` says. Such a
   name is refused as an answer too.
 
-### Patterns in `match:`
-
-- **A value is kept** if it matches any plain pattern (or there are none) and
-  no pattern starting with `!`. The order doesn't matter.
-- **Matching ignores case.** `*` and `?` stay within one `/`-separated part,
-  `**` crosses `/`, `[abc]` matches one of the letters, and `{yml,yaml}`
-  matches either word.
-- **Menu items and text answers are matched whole.** `feature/*` matches
-  `feature/login` but not `feature/a/b`, and `v1` doesn't match `v10`.
-- **A pattern that isn't valid**, such as `[abc`, stops the task naming the
-  variable.
