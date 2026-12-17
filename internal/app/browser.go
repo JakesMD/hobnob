@@ -8,6 +8,7 @@ import (
 	"runtime"
 
 	"github.com/jakesmd/hobnob/internal/browser"
+	"github.com/jakesmd/hobnob/internal/cli"
 	"github.com/jakesmd/hobnob/internal/config"
 	"github.com/jakesmd/hobnob/internal/runevents"
 	"github.com/jakesmd/hobnob/internal/runner"
@@ -49,12 +50,20 @@ func (b *browserFrontEnd) Pick(ctx context.Context, tasks []tui.TaskItem, _ bool
 	if err != nil {
 		return "", false, err
 	}
-	offered := make([]browser.Task, len(tasks))
-	for i, task := range tasks {
-		offered[i] = browser.Task{Name: task.Name, Info: task.Info}
+	var offered []browser.Group
+	for _, group := range cli.GroupByPrefix(tasks, func(task tui.TaskItem) string { return task.Name }) {
+		offered = append(offered, browser.Group{Name: group.Name, Tasks: browserTasks(group.Items)})
 	}
 	name, err := server.PickTask(ctx, offered, true)
 	return name, err == nil, nil
+}
+
+func browserTasks(items []tui.TaskItem) []browser.Task {
+	tasks := make([]browser.Task, len(items))
+	for i, item := range items {
+		tasks[i] = browser.Task{Name: item.Name, Info: item.Info}
+	}
+	return tasks
 }
 
 // Begin gives the run a context the page can interrupt, and waits after it:

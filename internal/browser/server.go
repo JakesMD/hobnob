@@ -146,11 +146,11 @@ func (s *Server) AwaitDelivery(ctx context.Context) {
 	}
 }
 
-// PickTask shows the task picker, with the last run cleared, and returns the
+// PickTask shows the task picker of groups, with the last run cleared, and returns the
 // name of the task the person chooses. offerHome is whether finished runs
 // show Home.
-func (s *Server) PickTask(ctx context.Context, tasks []Task, offerHome bool) (string, error) {
-	s.startPick(tasks, offerHome)
+func (s *Server) PickTask(ctx context.Context, groups []Group, offerHome bool) (string, error) {
+	s.startPick(groups, offerHome)
 	select {
 	case name := <-s.choice:
 		return name, nil

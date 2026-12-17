@@ -29,7 +29,7 @@ type state struct {
 	failureLogged bool
 
 	picking    bool
-	tasks      []Task
+	groups     []Group
 	home       bool
 	homed      bool
 	prompt     *openPrompt
@@ -228,12 +228,12 @@ func outcomeName(kind runevents.Kind) string {
 }
 
 // startPick clears the last run and shows the task picker.
-func (s *state) startPick(tasks []Task, offerHome bool) {
+func (s *state) startPick(groups []Group, offerHome bool) {
 	s.update(func() {
 		s.task, s.setup, s.running, s.step = Task{}, nil, nil, stepState{}
 		s.started, s.result, s.logLines, s.failureLogged = time.Time{}, nil, nil, false
 		s.prompt, s.answers, s.cancelling = nil, nil, false
-		s.picking, s.tasks, s.home, s.homed = true, tasks, offerHome, false
+		s.picking, s.groups, s.home, s.homed = true, groups, offerHome, false
 	})
 }
 
@@ -242,8 +242,10 @@ func (s *state) choose(name string) bool {
 	chosen := false
 	s.mu.Lock()
 	if s.picking {
-		for _, task := range s.tasks {
-			chosen = chosen || task.Name == name
+		for _, group := range s.groups {
+			for _, task := range group.Tasks {
+				chosen = chosen || task.Name == name
+			}
 		}
 	}
 	if chosen {
@@ -270,7 +272,7 @@ func (s *state) snapshot() (Snapshot, int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.picking {
-		return Snapshot{Screen: ScreenTasks, Tasks: s.tasks, Rail: Rail{Answers: []RailEntry{}, Setup: []RailEntry{}}}, s.version
+		return Snapshot{Screen: ScreenTasks, Groups: s.groups, Rail: Rail{Answers: []RailEntry{}, Setup: []RailEntry{}}}, s.version
 	}
 	snap := Snapshot{Screen: ScreenProgress, Task: s.task, Rail: Rail{Answers: []RailEntry{}, Setup: []RailEntry{}}}
 	snap.Rail.Answers = append(snap.Rail.Answers, s.answers...)

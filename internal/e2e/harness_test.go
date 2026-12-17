@@ -98,7 +98,7 @@
 // 78. drop the Included/Excluded assignments in runner.pathRules -> get_path_test.go (PickerGetsMatchAsPredicates)
 // 79. print a secret value in full in runner.logVar -> log_lines_test.go (VariableLinesNameTheValueAndWhereItCameFrom, secret cases)
 // 80. skip the allowed test on multi: defaults in ask.PathRules.Opening -> ask path_test.go (PathRules_OpeningStartsAtTheDefaultAndPicksWhatFits)
-// 81. list a colon-named task ungrouped, or a plain task under a heading, in cli.groupTaskRows -> cli_test.go (ListGroupsTasksByNamePrefix)
+// 81. list a colon-named task ungrouped, or a plain task under a heading, in cli.GroupByPrefix -> cli_test.go (ListGroupsTasksByNamePrefix)
 // 82. let esc skip a required text prompt in tui.textModel.Update    -> prompt_text_test.go (Update_Answers)
 // 83. drop the error line in tui.card.render                         -> prompt_text_test.go (Update_Answers)
 // 84. print no call line in runner.execCall                          -> log_lines_test.go (CallPrintsTheCallLine, CallToASkippedTaskPrintsTheCallThenTheSkip)
@@ -282,6 +282,9 @@
 // 257. drop the unknown-shell fallback set: from setup.yml          -> setup_test.go (AnUnknownShellIsOfferedBash)
 // 258. store say: as written instead of literal.Single in config.parseStepNode -> say_test.go (BareReferenceShowsTheValue)
 // 259. drop the HasPlain guard on the hide: matcher in config.RegisterModuleTasks -> modules_test.go (HideWithOnlyBangPatternHidesNothing)
+// 260. split a task name at the last colon, not the first, in cli.GroupByPrefix -> browser_test.go (PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast)
+// 261. put the ungrouped tasks first, not last, in cli.GroupByPrefix -> browser_test.go (PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast)
+// 262. skip the offered-task check across groups in browser.state.choose -> browser_test.go (ChoosingAGroupedTaskByItsFullNameRunsItAndOneNotOfferedIsRefused)
 package e2e
 
 import (
