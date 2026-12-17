@@ -64,27 +64,11 @@ it printed nothing.
 
 ## Offering several tasks
 
-`--browser` with no task opens a picker listing every task `hobnob --list` shows.
-Each task is a tile titled by its `info:`, or by its name when it has none, with
-the task's name in small print under the title. Choosing one runs it, and the end
+`--browser` with no task opens a picker listing every task `hobnob --list` shows,
+titled by its `info:`, in the order the taskfile declares them and in
+[the same groups](./tasks.md#describing-a-task). Choosing one runs it, and the end
 screen offers **Home** to pick another. A task named on the command line ends with
 no Home.
-
-The picker groups tasks the way `--list` does; the rule is under
-[Describing a task](./tasks.md#describing-a-task). Groups and the tasks in them
-follow the order of the taskfile:
-
-- **The menu** on the left lists "All tasks", then each group, then "Other" for
-  tasks with no group, each with its task count. Picking one shows only that
-  group's tiles. The picked entry is highlighted.
-- **Headings** name each group above its tiles, and the small name under a tile
-  leaves out the group. "Other" comes last.
-- **Search** looks across every group, whichever one the menu has picked, and
-  shows the matches under their headings. While you search, no menu entry is
-  highlighted; picking one clears the search.
-
-A taskfile with no grouped task names shows neither menu nor headings. On a narrow
-screen the menu becomes a row across the top that scrolls sideways.
 
 ```bash
 hobnob --browser
