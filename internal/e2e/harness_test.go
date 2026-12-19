@@ -354,6 +354,10 @@
 // 329. search a secret typed entry by its text in tui.promptModel.rows -> prompt_typing_test.go (SearchingASecretTypedEntryUsesItsDotsNotItsText)
 // 330. let the names column pass two thirds of the row in tui.promptModel.namesColumn -> prompt_typing_test.go (NamesColumnTakesAtMostTwoThirdsOfTheRow)
 // 331. keep the refusal when esc clears the text in tui.promptModel.Update -> prompt_typing_test.go (EscClearsARefusalAlongWithTheText)
+// 332. keep the options filtered by the text when the cursor moves down onto the row after a search in tui.promptModel.updateMenuWithTyping -> prompt_typing_test.go (MovingDownToTheRowAfterASearchMeansWritingAnAnswer)
+// 333. treat text that landed on the row because nothing matched as written in tui.promptModel.updateMenuWithTyping -> prompt_typing_test.go (TextThatLandedOnTheRowBecauseNothingMatchedKeepsSearching)
+// 334. drop the blank-default check in runner.getFromNoPrompts -> get_secret_text_test.go (BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff)
+// 335. treat a secret's or optional entry's blank default as no default in runner.getFromNoPrompts -> get_secret_text_test.go (BlankDefaultLeavesAnOptionalEntryEmptyAndASecretKeepsItsExactText)
 package e2e
 
 import (

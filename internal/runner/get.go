@@ -46,7 +46,7 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 		if getEntry.Optional {
 			return acceptAnswer(execState, getEntry, scope, value.Nil(), false)
 		}
-		return fmt.Errorf("--no-input: %s requires input; pass %s=VALUE on the command line (run 'hobnob --help' for details)", getEntry.VarName, getEntry.VarName)
+		return noInputRequired(getEntry)
 	}
 	val, err := getEntry.DefaultTmpl.Value(scope.Vars())
 	if err != nil {
@@ -78,6 +78,10 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 		}
 		val = value.Of(anyStrings(entries))
 	}
+	if !getEntry.Optional && (val.IsEmpty() || emptyList(val)) {
+		// A blank default is no default: the prompt refuses it too.
+		return noInputRequired(getEntry)
+	}
 	if isDirDefault(getEntry, val, execState.dir) {
 		// A directory only says where a picker would start: with prompts
 		// off there's no default.
@@ -91,6 +95,10 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 	}
 	logVar(execState, getEntry, scope, "default")
 	return nil
+}
+
+func noInputRequired(getEntry config.GetEntry) error {
+	return fmt.Errorf("--no-input: %s requires input; pass %s=VALUE on the command line (run 'hobnob --help' for details)", getEntry.VarName, getEntry.VarName)
 }
 
 // takesTypedText reports whether the entry's answer is one typed text: a text

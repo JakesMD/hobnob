@@ -159,8 +159,9 @@ tasks:
 Under the options sits a row that is always there, `other ›`, dim until the
 cursor reaches it. What you type searches the options and fills that row too.
 If nothing matches, the cursor lands on the row, so enter takes the text. To
-write an answer without searching, move down to the row first: the options
-then stay unfiltered. Clearing text written in the row keeps the cursor
+write an answer without searching, move down to the row, before or after a
+search: the options then stay unfiltered, and the text is the answer. If you
+reached the row only because nothing matched, the text is still a search. Clearing text written in the row keeps the cursor
 there; clearing a search puts the cursor back on the first option.
 
 `freeform:` also works with `options: .BRANCHES`. A typed answer still has to
@@ -424,7 +425,11 @@ hobnob ask-trivia CATEGORY=history --no-input    # uses history
 ```
 
 A prompt with no `default:` and no value already set stops the task, and
-tells you which variable to pass. A `say:` prints its message and goes on
+tells you which variable to pass. So does a required one whose `default:` is
+blank: only spaces, or with `multi:` a list with nothing left in it. The prompt
+refuses such a default too. With `optional: true` the variable is left empty,
+and a `secret: true` answer's spaces are its exact text, so only a truly empty
+one is blank. A `say:` prints its message and goes on
 without waiting.
 
 ## Rules

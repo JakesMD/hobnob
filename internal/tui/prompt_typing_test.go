@@ -291,3 +291,43 @@ func pressMsg(model promptModel, msg tea.Msg) promptModel {
 	next, _ := model.Update(msg)
 	return next.(promptModel)
 }
+
+func TestPromptModel_MovingDownToTheRowAfterASearchMeansWritingAnAnswer(t *testing.T) {
+	// given a freeform menu searched for "fix" and the cursor moved down onto the row, when "/e" is typed and enter pressed, then the options stay unfiltered, the cursor stays on the row and the text is the answer
+	// (why: moving to the row is choosing to write)
+	// Arrange
+	model := newPromptModel(freeformBranches())
+	model = typeInto(model, "fix")
+	for range 2 {
+		model = pressSel(model, key(tea.KeyDown))
+	}
+
+	// Act
+	model = typeInto(model, "/e")
+	view := model.View()
+	model = pressSel(model, key(tea.KeyEnter))
+
+	// Assert
+	if !strings.Contains(view, "▶ other › fix/e") || !strings.Contains(view, "main") {
+		t.Errorf("view %q, want the cursor on the row and every option listed", view)
+	}
+	if model.answer.String() != "fix/e" {
+		t.Errorf("answer %q, want fix/e", model.answer.String())
+	}
+}
+
+func TestPromptModel_TextThatLandedOnTheRowBecauseNothingMatchedKeepsSearching(t *testing.T) {
+	// given a freeform menu where "zz" matched nothing and the cursor landed on the row, when backspace removes a letter, then the options are searched again
+	// (why: the person never chose to write)
+	// Arrange
+	model := typeInto(newPromptModel(branchesFreeform()), "mz")
+
+	// Act
+	model = pressSel(model, key(tea.KeyBackspace))
+	view := model.View()
+
+	// Assert
+	if !strings.Contains(view, "▶ main") || !strings.Contains(view, "▏") {
+		t.Errorf("view %q, want the search on m with the cursor on main", view)
+	}
+}
