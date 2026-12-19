@@ -60,6 +60,9 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 		}
 		return fmt.Errorf("--no-input: %s requires input; its default is a directory and %s needs a file; pass %s=VALUE on the command line (run 'hobnob --help' for details)", getEntry.VarName, getEntry.VarName, getEntry.VarName)
 	}
+	if getEntry.Multi {
+		val = defaultList(val)
+	}
 	if err := takeAnswer(execState, getEntry, scope, val, false); err != nil {
 		return err
 	}
@@ -364,4 +367,22 @@ func multiList(name string, v value.Value) (value.Value, error) {
 		}
 	}
 	return value.Value{}, fmt.Errorf("get %s: multi: %s must be a JSON list, like %s='[\"a\",\"b\"]', got %q", name, name, name, v.String())
+}
+
+// defaultList reads a multi: default the way an author may write it: a list
+// as is, empty as no entries, text that is a JSON list as that list, and any
+// other value as one entry. Values nobody typed from outside don't get this
+// leniency (see multiList).
+func defaultList(v value.Value) value.Value {
+	switch {
+	case v.Kind() == value.KindArray:
+		return v
+	case v.IsEmpty():
+		return value.Of([]any{})
+	case v.Kind() == value.KindString:
+		if parsed, err := value.Parse(v.String()); err == nil && parsed.Kind() == value.KindArray {
+			return parsed
+		}
+	}
+	return value.Of([]any{v.Any()})
 }

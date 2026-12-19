@@ -808,7 +808,7 @@ func (s *promptState) ask(ctx context.Context, q ask.Question) (value.Value, err
 			continue
 		}
 		s.askIdx[q.VarName] = i + 1
-		call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Default, Items: q.Options, Multi: q.Multi, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
+		call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Default + strings.Join(q.Picks, ","), Items: q.Options, Multi: q.Multi, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
 		if q.Path != nil {
 			s.describePicker(&call, q.Path)
 		}
