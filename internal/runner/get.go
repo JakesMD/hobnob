@@ -136,15 +136,23 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 		VarName: getEntry.VarName, Info: info, Task: execState.task,
 		Multi: getEntry.Multi, Secret: getEntry.Secret, Optional: getEntry.Optional,
 	}
-	if len(fromItems) > 0 {
-		fromItems = filterMatching(fromItems, matcher)
+	if getEntry.HasOptions() {
+		noneOffered := fmt.Errorf("get %s: no options to choose from", getEntry.VarName)
+		if len(fromItems) > 0 {
+			fromItems = filterMatching(fromItems, matcher)
+			noneOffered = fmt.Errorf("get %s: no options match %s", getEntry.VarName, patterns)
+		}
 		if len(fromItems) == 0 {
 			if getEntry.Optional {
-				scope.Set(getEntry.VarName, value.Nil(), getEntry.Secret)
+				var empty value.Value
+				if getEntry.Multi {
+					empty = value.Of([]any{})
+				}
+				scope.Set(getEntry.VarName, empty, getEntry.Secret)
 				logVar(execState, getEntry, scope, "")
 				return nil
 			}
-			return fmt.Errorf("get %s: no options match %s", getEntry.VarName, patterns)
+			return noneOffered
 		}
 		question.Options = fromItems
 		question.Picks = menuPicks(fromItems, getEntry.Multi, defaultVal)
@@ -280,7 +288,7 @@ func menuPicks(items []string, multi bool, defaultVal string) []string {
 
 // validateGetValue validates check and (in noPrompts mode) options for a var already in scope.
 func validateGetValue(execState execCtx, getEntry config.GetEntry, vars map[string]value.Value) error {
-	if execState.noPrompts && (len(getEntry.FromList) > 0 || !getEntry.FromTmpl.IsZero()) {
+	if execState.noPrompts && getEntry.HasOptions() {
 		items, err := eval.ResolveItemStrings(getEntry.FromList, getEntry.FromTmpl.Value, vars, "get "+getEntry.VarName)
 		if err != nil {
 			return err

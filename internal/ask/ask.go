@@ -8,6 +8,7 @@ package ask
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/jakesmd/hobnob/internal/value"
 )
@@ -73,7 +74,7 @@ func (q Question) Judge(answer Answer) Verdict {
 }
 
 func (q Question) judgeText(answer Answer) Verdict {
-	text := answer.Text
+	text := q.trimmed(answer.Text)
 	if answer.Untouched {
 		text = q.Default
 	}
@@ -87,6 +88,15 @@ func (q Question) judgeText(answer Answer) Verdict {
 		return Verdict{Refusal: "an answer is required"}
 	}
 	return q.checked(value.Str(text))
+}
+
+// trimmed is typed text as an answer: without the spaces around it, unless
+// the question is a secret, whose exact text is kept.
+func (q Question) trimmed(typed string) string {
+	if q.Secret {
+		return typed
+	}
+	return strings.Trim(typed, " ")
 }
 
 func (q Question) judgeMenu(answer Answer) Verdict {

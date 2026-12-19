@@ -285,6 +285,9 @@
 // 260. split a task name at the last colon, not the first, in cli.GroupByPrefix -> browser_test.go (PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast)
 // 261. put the ungrouped tasks first, not last, in cli.GroupByPrefix -> browser_test.go (PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast)
 // 262. skip the offered-task check across groups in browser.state.choose -> browser_test.go (ChoosingAGroupedTaskByItsFullNameRunsItAndOneNotOfferedIsRefused)
+// 263. drop the trimming of typed text in ask.Question.trimmed -> get_answers_test.go (TextAnswerIsStoredWithoutTheSpacesAroundIt, OnlySpacesIsRefusedWhenRequiredAndNoAnswerWhenOptional), browser: get_answers_test.go (TextAnswerIsTrimmedAndASecretKeepsItsSpaces)
+// 264. trim a secret's text too in ask.Question.trimmed -> get_answers_test.go (SecretAnswerKeepsItsSpaces)
+// 265. let an empty options: list fall through to a text box in runner.getInteractive -> get_answers_test.go (EmptyOptionsListStopsTheTask, EmptyOptionsListOptionalIsEmptyWithoutAsking)
 package e2e
 
 import (

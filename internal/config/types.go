@@ -82,18 +82,26 @@ func (cfg *ConfigFile) DeclaresConst(name string) bool {
 }
 
 type GetEntry struct {
-	VarName     string
-	Info        string
-	Type        string // "file" or "dir"; empty is text. See IsPath
-	FromList    []string
-	FromTmpl    literal.Expr
-	MatchList   []string     // match: patterns, parsed like options:
-	MatchTmpl   literal.Expr // match: as one pattern or a bare reference to a list
-	Multi       bool
-	Check       string
-	DefaultTmpl literal.Expr
-	Secret      bool
-	Optional    bool
+	VarName  string
+	Info     string
+	Type     string // "file" or "dir"; empty is text. See IsPath
+	FromList []string
+	FromTmpl literal.Expr
+	// OptionsGiven is set when options: is written, even as an empty list.
+	OptionsGiven bool
+	MatchList    []string     // match: patterns, parsed like options:
+	MatchTmpl    literal.Expr // match: as one pattern or a bare reference to a list
+	Multi        bool
+	Check        string
+	DefaultTmpl  literal.Expr
+	Secret       bool
+	Optional     bool
+}
+
+// HasOptions reports whether the entry is a menu, however many options it
+// ends up with.
+func (entry GetEntry) HasOptions() bool {
+	return entry.OptionsGiven || len(entry.FromList) > 0 || !entry.FromTmpl.IsZero()
 }
 
 // IsPath reports whether the entry takes a file or directory path.

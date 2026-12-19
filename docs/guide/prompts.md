@@ -308,6 +308,9 @@ without waiting.
   With `optional: true`, enter on an empty field skips the prompt. Without it,
   enter on an empty field with no `default:` stays open with `✗ an answer is
   required`.
+- **Spaces around a typed answer are removed**, in the terminal and the
+  browser alike, and an answer of only spaces counts as empty. A
+  [`secret: true`](secrets.md) answer keeps its exact text.
 - **A menu starts with its `default:` chosen.** With `multi:` the default is a
   JSON list of options (`'["history","music"]'`) or one option, and text that
   isn't an option is ignored.
@@ -320,9 +323,10 @@ without waiting.
   `multi:` menu, enter with nothing toggled counts as no answer, like esc.
   Without `optional: true`, enter with nothing toggled stays open with
   `✗ pick at least one option`.
-- **A menu with nothing left after `match:`** stops the task, naming the
-  variable and the patterns. With `optional: true` the variable is set empty
-  instead, without asking.
+- **A menu with nothing to offer** stops the task, naming the variable. That is
+  an empty `options:` list, written out or from a variable, and a list that
+  `match:` left empty, which also names the patterns. With `optional: true`
+  the variable is set empty instead (`[]` with `multi:`), without asking.
 - **With `multi:`, each item must match on its own.**
 - **Put `get:` steps early**, so nobody waits on a slow command before
   they're asked anything.
