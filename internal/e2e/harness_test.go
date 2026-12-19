@@ -99,7 +99,7 @@
 // 79. print a secret value in full in runner.logVar -> log_lines_test.go (VariableLinesNameTheValueAndWhereItCameFrom, secret cases)
 // 80. skip the allowed test on multi: defaults in ask.PathRules.Opening -> ask path_test.go (PathRules_OpeningStartsAtTheDefaultAndPicksWhatFits)
 // 81. list a colon-named task ungrouped, or a plain task under a heading, in cli.GroupByPrefix -> cli_test.go (ListGroupsTasksByNamePrefix)
-// 82. let esc skip a required text prompt in tui.textModel.Update    -> prompt_text_test.go (Update_Answers)
+// 82. let esc skip a required text prompt in tui.promptModel.Update    -> prompt_text_test.go (Update_Answers)
 // 83. drop the error line in tui.card.render                         -> prompt_text_test.go (Update_Answers)
 // 84. print no call line in runner.execCall                          -> log_lines_test.go (CallPrintsTheCallLine, CallToASkippedTaskPrintsTheCallThenTheSkip)
 // 85. skip DoneEarlier on a once: cache hit                          -> log_lines_test.go (CallToAnAlreadyRunOnceTaskIsDoneEarlier)
@@ -146,7 +146,7 @@
 // 123. drop the terminal restore in runner.attachStdin's stop           -> runner/run_stdin_test.go (ForwardsKeysToTheCommand)
 //
 // 124. drop the "check failed:" prefix from a check's error in ask.Question.checked -> prompt_select_test.go (ErroringCheckShowsItsError)
-// 125. let enter with nothing toggled on an optional multi menu go through the check (tui.selectModel.confirm) -> prompt_select_test.go (OptionalMultiEnterWithNothingToggledSkips)
+// 125. let enter with nothing toggled on an optional multi menu go through the check (tui.promptModel.confirm) -> prompt_select_test.go (OptionalMultiEnterWithNothingToggledSkips)
 // 126. drop the check-error refusal in ask.Question.checked -> get_path_test.go (ErroringCheckRefusesThePickShowingItsError), prompt_path_test.go (RefusalFromTheJudgeShowsOnTheErrorLineAndKeepsThePickerOpen)
 // 127. stop dropping the win32-input and focus-reporting mode switches in runner.conPTYFilter.Write -> internal/runner/conptyfilter_test.go (DropsTerminalModeSequencesSplitAcrossWrites)
 // 128. write a held unfinished escape nowhere in runner.conPTYFilter.Flush -> internal/runner/conptyfilter_test.go (PassesOnAnUnfinishedEscape)
@@ -173,7 +173,7 @@
 // 149. drop the leading blank line in tui.card.render -> frame_test.go (OpensWithOneBlankLine)
 // 150. stop skipping the opening sequences in runner.conPTYFilter.Write -> runner/conptyfilter_test.go (OpeningSequencesLeaveTheOutputPrefixedOnBothStreams)
 // 151. drop the required-answer refusal in ask.Question.judgeText -> runner/get_test.go (TextJudge_AppliesDefaultRequiredAndSkipRules), tui/prompt_text_test.go (Update_Answers, required prompt on an empty field)
-// 152. drop the empty-picks refusal in tui.selectModel.confirm -> tui/prompt_select_test.go (MultiEnter_NoSelections)
+// 152. drop the empty-picks refusal in tui.promptModel.confirm -> tui/prompt_select_test.go (MultiEnter_NoSelections)
 //
 // 153. drop the token compare in browser.Server.guard                       -> browser_test.go (RequestsNeedTheToken)
 // 154. bind browser.Listen to all interfaces instead of 127.0.0.1           -> browser_test.go (TaskWithoutPromptsEndsOnDone)

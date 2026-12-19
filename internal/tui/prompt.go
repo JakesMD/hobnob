@@ -1,0 +1,276 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/value"
+
+	"github.com/charmbracelet/bubbles/textinput"
+	tea "github.com/charmbracelet/bubbletea"
+)
+
+// PromptAsk shows q in the terminal: a picker when it has path rules, else the
+// prompt model, which is a menu when q has options and a text box when it has
+// none. It returns what q's judge accepted, or the empty value for a skipped
+// optional question.
+func PromptAsk(ctx context.Context, q ask.Question) (value.Value, error) {
+	var model tea.Model = newPromptModel(q)
+	if q.Path != nil {
+		model = newPathModel(q)
+	}
+	result, err := tea.NewProgram(model, tea.WithContext(ctx)).Run()
+	if err != nil {
+		return value.Value{}, err
+	}
+	switch final := result.(type) {
+	case promptModel:
+		return final.answer, final.finished()
+	case pathModel:
+		return final.answer, final.finished()
+	}
+	return value.Value{}, fmt.Errorf("unexpected prompt model %T", result)
+}
+
+const secretDefaultMask = "••••"
+
+// promptModel is a list of options that may end in a typing row for the
+// person's own answer. A menu is the options alone and a text box is the
+// typing row alone.
+type promptModel struct {
+	question ask.Question
+	items    []string
+	listState
+	selected map[int]bool
+	// hasTyping says the prompt ends in a typing row.
+	hasTyping bool
+	typed     textinput.Model
+	// maskedDefault is set for a secret default, which shows as a fixed
+	// mask until edited so its length isn't revealed.
+	maskedDefault bool
+	answer        value.Value
+	errMsg        string
+	done          bool
+	quit          bool
+	termWidth     int
+}
+
+func newPromptModel(q ask.Question) promptModel {
+	cursor := 0
+	selected := make(map[int]bool)
+	for i, item := range q.Options {
+		if len(q.Picks) > 0 && item == q.Picks[0] {
+			cursor = i
+		}
+		if q.Multi && slices.Contains(q.Picks, item) {
+			selected[i] = true
+		}
+	}
+	model := promptModel{
+		question:  q,
+		items:     q.Options,
+		listState: listState{cursor: cursor, offset: scrollTo(cursor, 0, menuListHeight)},
+		selected:  selected,
+		hasTyping: !q.IsMenu(),
+	}
+	if model.hasTyping {
+		model.typed = newTypingInput(q)
+		model.maskedDefault = q.Secret && q.Default != ""
+	}
+	return model
+}
+
+func newTypingInput(q ask.Question) textinput.Model {
+	input := textinput.New()
+	input.Prompt = SArrow.Render("› ")
+	if q.Secret {
+		input.EchoMode = textinput.EchoPassword
+		input.EchoCharacter = '•'
+	}
+	input.SetValue(q.Default)
+	input.Focus()
+	return input
+}
+
+func (model promptModel) finished() error {
+	if model.quit {
+		return fmt.Errorf("aborted")
+	}
+	return nil
+}
+
+func (model promptModel) Init() tea.Cmd {
+	if model.hasTyping {
+		return textinput.Blink
+	}
+	return nil
+}
+
+// hasOptions says the prompt lists options above any typing row.
+func (model promptModel) hasOptions() bool { return model.question.IsMenu() }
+
+// onTypingRow says the cursor is on the typing row, so keys edit its text.
+func (model promptModel) onTypingRow() bool { return model.hasTyping && !model.hasOptions() }
+
+func (model promptModel) rows() []listRow { return matchRows(model.items, model.filter) }
+
+func (model promptModel) picks() []string {
+	picked := []string{}
+	for i, item := range model.items {
+		if model.selected[i] {
+			picked = append(picked, item)
+		}
+	}
+	return picked
+}
+
+func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if size, ok := msg.(tea.WindowSizeMsg); ok {
+		model.termWidth = size.Width
+		return model, nil
+	}
+	keyMsg, ok := msg.(tea.KeyMsg)
+	if !ok {
+		return model.editTyping(msg)
+	}
+	switch keyMsg.Type {
+	case tea.KeyCtrlC:
+		model.quit = true
+		return model, tea.Quit
+	case tea.KeyEsc:
+		switch {
+		case model.filter != "":
+			model.setFilter("")
+			model.errMsg = ""
+		case model.question.Optional:
+			return model.judge(ask.Answer{})
+		}
+		return model, nil
+	case tea.KeyEnter:
+		return model.confirm()
+	case tea.KeyTab:
+		if model.hasOptions() {
+			return model.toggleHighlighted(), nil
+		}
+	}
+	if model.onTypingRow() {
+		return model.editTyping(keyMsg)
+	}
+	if model.handleKey(keyMsg, func() int { return len(model.rows()) }) {
+		model.errMsg = ""
+	}
+	return model, nil
+}
+
+func (model promptModel) editTyping(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if !model.hasTyping {
+		return model, nil
+	}
+	var cmd tea.Cmd
+	model.typed, cmd = model.typed.Update(msg)
+	return model, cmd
+}
+
+func (model promptModel) toggleHighlighted() promptModel {
+	if rows := model.rows(); model.question.Multi && len(rows) > 0 {
+		idx := rows[model.cursor].index
+		model.selected[idx] = !model.selected[idx]
+		model.errMsg = ""
+	}
+	return model
+}
+
+func (model promptModel) confirm() (tea.Model, tea.Cmd) {
+	if model.onTypingRow() {
+		return model.judge(ask.Answer{Text: model.typed.Value()})
+	}
+	if model.question.Multi {
+		return model.judge(ask.Answer{Picks: model.picks()})
+	}
+	rows := model.rows()
+	if len(rows) == 0 {
+		return model, nil
+	}
+	return model.judge(ask.Answer{Picks: []string{model.items[rows[model.cursor].index]}})
+}
+
+// judge takes the verdict on answer: a refusal shows on the error line, an
+// acceptance or a skip ends the prompt.
+func (model promptModel) judge(answer ask.Answer) (tea.Model, tea.Cmd) {
+	verdict := model.question.Judge(answer)
+	if verdict.Refusal != "" {
+		model.errMsg = verdict.Refusal
+		return model, nil
+	}
+	model.answer = verdict.Value
+	model.done = true
+	return model, tea.Quit
+}
+
+func (model promptModel) View() string {
+	if model.done {
+		return ""
+	}
+	frame := card{
+		task:      model.question.Task,
+		varName:   model.question.VarName,
+		optional:  model.question.Optional,
+		info:      model.question.Info,
+		errMsg:    model.errMsg,
+		termWidth: model.termWidth,
+		hints:     model.keyHints(),
+	}
+	var body []string
+	if model.hasOptions() {
+		rows := model.rows()
+		body = append(body, model.body(frame.innerWidth(), len(rows), model.renderRow(rows)))
+	}
+	if model.hasTyping {
+		body = append(body, model.typingView())
+	}
+	frame.body = strings.Join(body, "\n")
+	return frame.render()
+}
+
+func (model promptModel) keyHints() []hint {
+	var hints []hint
+	switch {
+	case model.hasOptions() && model.question.Multi:
+		hints = []hint{{"", "type to filter"}, {"↑↓", "move"}, {"tab", "toggle"}, {"enter", "confirm"}}
+	case model.hasOptions():
+		hints = []hint{{"", "type to filter"}, {"↑↓", "move"}, {"enter", "select"}}
+	default:
+		hints = []hint{{"enter", "confirm"}}
+	}
+	if model.question.Optional {
+		hints = append(hints, hint{"esc", "skip"})
+	}
+	return hints
+}
+
+func (model promptModel) typingView() string {
+	if model.maskedDefault && model.typed.Value() == model.question.Default {
+		return model.typed.Prompt + secretDefaultMask
+	}
+	return model.typed.View()
+}
+
+func (model promptModel) renderRow(rows []listRow) func(i int) string {
+	return func(i int) string {
+		row := rows[i]
+		var b strings.Builder
+		b.WriteString(cursorPrefix(i == model.cursor))
+		if model.question.Multi {
+			if model.selected[row.index] {
+				b.WriteString(SChecked.Render("◉ "))
+			} else {
+				b.WriteString(SInfo.Render("○ "))
+			}
+		}
+		b.WriteString(highlightMatch(model.items[row.index], row.positions))
+		return b.String()
+	}
+}

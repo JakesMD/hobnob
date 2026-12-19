@@ -13,8 +13,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-func menu(varName, info string, items []string, multi bool, picks ...string) selectModel {
-	return newSelectModel(ask.Question{VarName: varName, Info: info, Options: items, Multi: multi, Picks: picks})
+func menu(varName, info string, items []string, multi bool, picks ...string) promptModel {
+	return newPromptModel(ask.Question{VarName: varName, Info: info, Options: items, Multi: multi, Picks: picks})
 }
 
 func TestNewSelectModel_MultiWithDefault_PreSelectsDefault(t *testing.T) {
@@ -64,12 +64,12 @@ func TestSelectModel_MultiEnter_NoSelections(t *testing.T) {
 	}
 }
 
-func pressSel(model selectModel, msg tea.KeyMsg) selectModel {
+func pressSel(model promptModel, msg tea.KeyMsg) promptModel {
 	next, _ := model.Update(msg)
-	return next.(selectModel)
+	return next.(promptModel)
 }
 
-func typeInto(model selectModel, text string) selectModel {
+func typeInto(model promptModel, text string) promptModel {
 	for _, r := range text {
 		key := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}}
 		if r == ' ' {
@@ -258,7 +258,7 @@ func TestSelectModel_View(t *testing.T) {
 	scrolled := menu("PICK", "", long, false, "item-15")
 	tests := []struct {
 		name     string
-		model    selectModel
+		model    promptModel
 		wantHas  []string
 		wantLack []string
 	}{
@@ -293,7 +293,7 @@ func TestSelectModel_View(t *testing.T) {
 		},
 		{
 			name: "given an optional menu, when rendered, then the title and hints say it can be skipped",
-			model: func() selectModel {
+			model: func() promptModel {
 				m := menu("ENV", "", []string{"a"}, false)
 				m.question.Optional = true
 				return m
