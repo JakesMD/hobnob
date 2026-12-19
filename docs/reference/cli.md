@@ -36,7 +36,7 @@ hobnob ask-trivia CATEGORY=science COUNT=3
 ## `--no-input`
 
 Skips every prompt: a `get:` uses its `default:`, or aborts the run without
-one. Implied when `CI` is set or stdin is not a terminal, so scripts and AI
+one, or with a blank one on a required entry. Implied when `CI` is set or stdin is not a terminal, so scripts and AI
 agents get it for free.
 
 ```bash

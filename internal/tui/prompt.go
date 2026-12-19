@@ -285,7 +285,8 @@ func (model promptModel) updateMenuWithTyping(key tea.KeyMsg) (tea.Model, tea.Cm
 		case model.onRow:
 		case model.cursor >= len(rows)-1:
 			model.onRow = true
-			model.writing = model.writing || model.typed.Value() == ""
+			model.writing = true
+			model.setFilter("")
 		default:
 			model.moveTo(model.cursor+1, len(rows))
 		}

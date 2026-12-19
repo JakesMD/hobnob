@@ -175,3 +175,60 @@ func TestE2E_Get_OptionInfoThatIsAMapOrAListFailsAtLoadNamingTheVariable(t *test
 		})
 	}
 }
+
+func TestE2E_Get_BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff(t *testing.T) {
+	// given required entries whose default: is only spaces, or with multi: a list with nothing left, when the prompt starts with it and when run --no-input, then the prompt refuses it and --no-input fails naming the variable
+	// (why: a blank default is no default, so both modes agree)
+	for name, c := range map[string]struct{ modifiers, first, refusal string }{
+		"text":       {`default: "  "`, "", "an answer is required"},
+		"multi text": {`multi: true, default: [""]`, startingAnswer, "add at least one entry"},
+		"multi list": {`multi: true, default: ["  ", " "]`, startingAnswer, "add at least one entry"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			yml := `
+				tasks:
+				  t:
+				    steps:
+				      - get:
+				          - V: { ` + c.modifiers + ` }
+				      - run: echo done
+			`
+			answers := map[string][]string{"V": {c.first, "ada"}}
+
+			// Act
+			on := Run(t, Case{Yml: yml, Args: []string{"t"}, Answers: answers, TTY: true})
+			off := Yml(t, yml, "t", "--no-input")
+
+			// Assert
+			on.OK(t)
+			if got := on.Prompts[0].Refusals; len(got) != 1 || got[0] != c.refusal {
+				t.Errorf("refusals = %q, want %q", got, c.refusal)
+			}
+			off.Fails(t)
+			off.Err(t, "--no-input: V requires input")
+		})
+	}
+}
+
+func TestE2E_Get_BlankDefaultLeavesAnOptionalEntryEmptyAndASecretKeepsItsExactText(t *testing.T) {
+	// given an optional entry with a blank default: and a secret one whose default: is spaces, when run --no-input, then the optional one is empty and the secret one is stored exactly
+	// (why: only a required entry has no answer to give, and a secret's spaces are its text)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - OPT: { optional: true, default: "  " }
+		          - PW: { secret: true, default: "  " }
+		      - run: '[ -z "{{.OPT}}" ] && [ "{{.PW}}" = "  " ] && echo ok'
+	`
+
+	// Act
+	res := Yml(t, yml, "t", "--no-input")
+
+	// Assert
+	res.OK(t)
+	res.Out(t, "t │ ok")
+}
