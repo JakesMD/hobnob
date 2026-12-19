@@ -91,7 +91,7 @@ func (c card) render() string {
 	lines := strings.Split(box, "\n")
 	title := ansi.Truncate(c.title(), outer-topEdgeFrame-1, "…")
 	fill := outer - lipgloss.Width(title) - topEdgeFrame
-	lines[0] = borderStyle.Render("╭─ ") + title + " " + borderStyle.Render(strings.Repeat("─", fill)+"╮")
+	lines[0] = borderStyle.Render("╭─ ") + title + " " + borderStyle.Render(strings.Repeat("─", max(0, fill))+"╮")
 	return "\n" + strings.Join(lines, "\n") + "\n " + renderHints(c.hints)
 }
 

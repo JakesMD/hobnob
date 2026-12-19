@@ -165,12 +165,14 @@ there; clearing a search puts the cursor back on the first option.
 
 `freeform:` also works with `options: .BRANCHES`. A typed answer still has to
 pass `match:` and `check:`: a refusal shows its reason and keeps the text.
+Text equal to an option picks that option.
 
 ## Letting people type several answers
 
-With `multi: true`, `freeform: true` adds the same row, now labelled `+`. Enter
+With `multi: true`, `freeform: true` adds the same `other ›` row. Enter
 on it adds what you typed as a ticked row and keeps the cursor there, ready for
-the next one. A second enter, with the row empty, confirms:
+the next one. A second enter, with the row empty, confirms. The card shows
+`urgent` after it was added:
 
 ```yaml
 tasks:
@@ -189,16 +191,16 @@ tasks:
 │                                                                          │
 │  Which labels?                                                           │
 │                                                                          │
-│    ◉ bug                                                                 │
+│    ○ bug                                                                 │
 │    ○ chore                                                               │
 │    ◉ urgent                                                              │
-│  ▶ + ▏                                                                   │
+│  ▶ other › type your own                                                 │
 │                                                                          │
 ╰──────────────────────────────────────────────────────────────────────────╯
- type to filter • ↑↓ move • enter add • esc clear
+ ↑↓ move • enter confirm
 ```
 
-Leave out `options:` and `freeform:` and the prompt is the `+` row alone, a
+Leave out `options:` and `freeform:` and the prompt is a `+` row alone, a
 list you build by typing. `multi: true` is all it takes:
 
 ```yaml
@@ -438,15 +440,14 @@ without waiting.
 - **A choice that fails `check:` stays in the menu**, like a text answer.
 - **Esc clears the text first**, on a text box and in a menu's filter. With no
   text left and `optional: true`, esc skips the prompt. The key hints under the
-  card name what enter does now: select, add, tick or confirm. On a `freeform:`
+  card name what enter does now: select, add, tick or confirm, and leave it
+  out when a closed menu's search matches nothing. On a `freeform:`
   menu's typing row it confirms, or with `multi:` adds the text.
 - **In a `multi:` menu, enter with filter text ticks the highlighted match**,
   clears the filter and leaves the cursor on that row in the full list, so a
   second enter confirms. With no text, enter confirms and space ticks or
   unticks the highlighted item. With text, space is part of the filter. Tab
   does nothing in a menu.
-- **Clearing a filter with esc or backspace** puts the cursor on the first
-  option.
 - **A text prompt starts filled in with its `default:`**, so enter keeps it.
   With `optional: true`, enter on an empty field skips the prompt. Without it,
   enter on an empty field with no `default:` stays open with `✗ an answer is
@@ -461,17 +462,14 @@ without waiting.
   equals an option once its spaces are removed (`" x "` for `x`) is that
   option, also in a `multi:` list and in a list from a variable.
 - **A `freeform:` menu takes text that isn't an option.** The text is trimmed
-  and judged by `match:` and `check:`. Text equal to an option is that option,
-  and empty text is never an answer. A value that's already set, or a
+  and judged by `match:` and `check:`, and empty text is never an answer. A value that's already set, or a
   `default:` used when prompts are off, needn't be an option either.
 - **`freeform:` is never an error.** Without `options:` it does nothing,
   whether `true` or `false`, also with `type: file` or `dir`. `options:` with
   `type: file` or `dir` is still a load error.
 - **With `multi:`, adding an entry is judged on its own.** The text is trimmed,
-  empty text is refused, and `match:` applies to it; a refusal shows its reason
-  and keeps the text. Confirming judges `match:` on every typed entry, then
-  `check:` on the whole list. Text equal to an option or an earlier entry ticks
-  that one. A closed `multi:` menu has no typing row.
+  empty text is refused, and `match:` applies to it. Confirming judges `match:`
+  on every typed entry, then `check:` on the whole list. A closed `multi:` menu has no typing row.
 - **With `multi:`, a `default:` entry that isn't an option** starts as an extra
   ticked row. Typed entries from `default:` are trimmed and none twice, with
   prompts on or off, so both give the same list. A value that's already set,

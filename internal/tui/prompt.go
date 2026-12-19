@@ -10,6 +10,7 @@ import (
 	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/value"
 
+	"github.com/atotto/clipboard"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
@@ -165,9 +166,9 @@ func (model promptModel) hasText() bool {
 	return model.filter != ""
 }
 
-// clearText empties the text. The cursor stays on the typing row only if the
+// clearTextStayOnWrittenRow empties the text. The cursor stays on the typing row only if the
 // text was written there, else it goes back to the first option.
-func (model *promptModel) clearText() {
+func (model *promptModel) clearTextStayOnWrittenRow() {
 	if !model.hasTyping {
 		model.setFilter("")
 		return
@@ -215,6 +216,9 @@ func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		model.termWidth = size.Width
 		return model, nil
 	}
+	if text, ok := msg.(pastedMsg); ok {
+		msg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(text), Paste: true}
+	}
 	keyMsg, ok := msg.(tea.KeyMsg)
 	if !ok {
 		return model.editTyping(msg)
@@ -226,7 +230,7 @@ func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyEsc:
 		switch {
 		case model.hasText():
-			model.clearText()
+			model.clearTextStayOnWrittenRow()
 			model.errMsg = ""
 		case model.question.Optional:
 			return model.judge(ask.Answer{})
@@ -234,6 +238,10 @@ func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return model, nil
 	case tea.KeyEnter:
 		return model.confirm()
+	case tea.KeyCtrlV:
+		if model.hasTyping {
+			return model, readClipboard
+		}
 	case tea.KeyTab:
 		if model.hasOptions() {
 			return model, nil
@@ -265,6 +273,7 @@ func (model promptModel) updateMenuWithTyping(key tea.KeyMsg) (tea.Model, tea.Cm
 		model.errMsg = ""
 		if model.onRow && len(rows) > 0 {
 			model.onRow = false
+			model.writing = model.writing && model.typed.Value() != ""
 			model.moveTo(len(rows)-1, len(rows))
 		} else if !model.onRow {
 			model.moveTo(model.cursor-1, len(rows))
@@ -276,7 +285,7 @@ func (model promptModel) updateMenuWithTyping(key tea.KeyMsg) (tea.Model, tea.Cm
 		case model.onRow:
 		case model.cursor >= len(rows)-1:
 			model.onRow = true
-			model.writing = model.typed.Value() == ""
+			model.writing = model.writing || model.typed.Value() == ""
 		default:
 			model.moveTo(model.cursor+1, len(rows))
 		}
@@ -290,7 +299,8 @@ func (model promptModel) updateMenuWithTyping(key tea.KeyMsg) (tea.Model, tea.Cm
 		return model, cmd
 	}
 	model.errMsg = ""
-	if model.onRow && model.writing {
+	if model.writing {
+		model.onRow = true
 		return model, cmd
 	}
 	model.writing = false
@@ -328,15 +338,15 @@ func (model promptModel) tickHighlighted() promptModel {
 	idx := rows[model.cursor].index
 	model.selected = maps.Clone(model.selected)
 	model.selected[idx] = true
-	model.clearTyped()
+	model.clearTextAndLeaveRow()
 	model.moveTo(idx, len(model.items))
 	model.errMsg = ""
 	return model
 }
 
-// clearTyped empties the text and the search and takes the cursor off the
+// clearTextAndLeaveRow empties the text and the search and takes the cursor off the
 // typing row.
-func (model *promptModel) clearTyped() {
+func (model *promptModel) clearTextAndLeaveRow() {
 	if model.hasTyping {
 		model.typed.SetValue("")
 	}
@@ -361,7 +371,7 @@ func (model promptModel) addTyped() promptModel {
 	}
 	model.selected = maps.Clone(model.selected)
 	model.selected[idx] = true
-	model.clearTyped()
+	model.clearTextAndLeaveRow()
 	model.onRow, model.writing = true, true
 	model.errMsg = ""
 	return model
@@ -459,7 +469,9 @@ func (model promptModel) keyHints() []hint {
 			hints = append(hints, hint{"space", model.spaceVerb()})
 		}
 	}
-	hints = append(hints, hint{"enter", model.enterVerb()})
+	if model.onTypingRow() || len(model.rows()) > 0 {
+		hints = append(hints, hint{"enter", model.enterVerb()})
+	}
 	switch {
 	case model.hasText():
 		hints = append(hints, hint{"esc", "clear"})
@@ -492,26 +504,25 @@ func (model promptModel) spaceVerb() string {
 
 func (model promptModel) typingView(innerWidth int) string {
 	maskedDefault := model.maskedDefault && model.typed.Value() == model.question.Default
+	label := model.typingLabel()
 	if !model.hasOptions() {
 		if model.question.Multi {
-			return cursorPrefix(true) + SArrow.Render("+ ") + model.typed.View()
+			return cursorPrefix(true) + SArrow.Render(label) + model.typed.View()
 		}
 		if maskedDefault {
 			return model.typed.Prompt + secretDefaultMask
 		}
 		return model.typed.View()
 	}
-	lead := cursorPrefix(model.onRow) + SInfo.Render(model.typingLabel())
-	if model.onRow && model.question.IsMenu() {
-		lead = cursorPrefix(true) + SLabel.Render("other") + SArrow.Render(" › ")
-	} else if model.onRow {
-		lead = cursorPrefix(true) + SArrow.Render(model.typingLabel())
+	lead := cursorPrefix(model.onRow) + SInfo.Render(label)
+	if model.onRow {
+		lead = cursorPrefix(true) + SArrow.Render(label)
 	}
 	room := innerWidth - lipgloss.Width(lead)
 	input := model.typed
 	input.Width = room - 1
 	switch {
-	case model.onRow && maskedDefault:
+	case maskedDefault:
 		return lead + secretDefaultMask
 	case model.onRow:
 		return lead + input.View()
@@ -528,6 +539,17 @@ func (model promptModel) typingLabel() string {
 		return "other › "
 	}
 	return "+ "
+}
+
+// oneLine is text with each line break and tab as one space, so a row stays
+// on one line and the match positions still line up.
+func oneLine(text string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\n' || r == '\r' || r == '\t' {
+			return ' '
+		}
+		return r
+	}, text)
 }
 
 // hintGap is the space between the names column and the hints column.
@@ -563,9 +585,9 @@ func (model promptModel) renderRow(rows []listRow, innerWidth int) func(i int) s
 		}
 		shown = ansi.Truncate(shown, namesWidth, "…")
 		b.WriteString(shown + strings.Repeat(" ", namesWidth-lipgloss.Width(shown)))
-		hint := model.question.Hints[model.items[row.index]]
+		hint := oneLine(model.question.Hints[model.items[row.index]])
 		if hintWidth := innerWidth - lipgloss.Width(b.String()) - hintGap; hint != "" && hintWidth > 0 {
-			b.WriteString(strings.Repeat(" ", hintGap) + ansi.Truncate(dimHighlight(hint, hintPositions), hintWidth, "…"))
+			b.WriteString(strings.Repeat(" ", hintGap) + ansi.Truncate(highlightWith(hint, hintPositions, func(r string) string { return SInfo.Render(r) }), hintWidth, "…"))
 		}
 		return strings.TrimRight(b.String(), " ")
 	}
@@ -578,28 +600,23 @@ func (model promptModel) namesColumn(innerWidth int) (width int, hasHints bool) 
 		return 0, false
 	}
 	for i := range model.items {
-		width = max(width, len([]rune(model.shownItem(i))))
+		width = max(width, lipgloss.Width(model.shownItem(i)))
 	}
 	prefix := 2
 	if model.question.Multi {
 		prefix += 2
 	}
-	return min(width, (innerWidth-prefix)*2/3), true
+	return max(0, min(width, (innerWidth-prefix)*2/3)), true
 }
 
-// dimHighlight is a hint in the dim style with its matched runes highlighted.
-func dimHighlight(text string, positions []int) string {
-	set := map[int]bool{}
-	for _, p := range positions {
-		set[p] = true
+// pastedMsg is the clipboard's text, read after ctrl+v. The prompt reads it
+// itself so that it takes the same path as typing the text.
+type pastedMsg string
+
+func readClipboard() tea.Msg {
+	text, err := clipboard.ReadAll()
+	if err != nil {
+		return nil
 	}
-	var b strings.Builder
-	for i, r := range []rune(text) {
-		if set[i] {
-			b.WriteString(sPathMatch.Render(string(r)))
-		} else {
-			b.WriteString(SInfo.Render(string(r)))
-		}
-	}
-	return b.String()
+	return pastedMsg(text)
 }
