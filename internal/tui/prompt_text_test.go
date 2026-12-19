@@ -151,10 +151,15 @@ func TestPromptModel_Update_Answers(t *testing.T) {
 			wantInView: "✗ an answer is required",
 		},
 		{
-			name:     "given an optional prompt with a default, when esc is pressed, then it ends with no answer",
+			name:     "given an optional prompt with a default, when esc is pressed twice, then the first clears the field and the second skips",
 			model:    newPromptModel(ask.Question{Task: "t", VarName: "N", Optional: true, Default: "keep"}),
-			keys:     []tea.KeyMsg{esc},
+			keys:     []tea.KeyMsg{esc, esc},
 			wantDone: true,
+		},
+		{
+			name:  "given an optional prompt with a default, when esc is pressed once, then the field is cleared and the prompt stays open",
+			model: newPromptModel(ask.Question{Task: "t", VarName: "N", Optional: true, Default: "keep"}),
+			keys:  []tea.KeyMsg{esc},
 		},
 		{
 			name:  "given a required prompt, when esc is pressed, then nothing happens",
