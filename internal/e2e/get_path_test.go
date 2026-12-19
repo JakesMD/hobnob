@@ -794,3 +794,62 @@ func TestE2E_GetPath_MultiDefaultTakesAListAPlainValueAndJSONText(t *testing.T) 
 		t.Errorf("pickers started with %q, want [a.txt,b.txt a.txt a.txt,b.txt]", got)
 	}
 }
+
+func TestE2E_GetPath_MultiFileDefaultNamingTheSamePathTwiceIsOneEntryWithPromptsOff(t *testing.T) {
+	// given a multi: type: file default: naming one file twice, when run
+	// --no-input, then it is picked once (why: the picker never gives a path
+	// twice)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - SRCS: { type: file, multi: true, default: [a.txt, ./a.txt] }
+		      - run: echo n={{.SRCS | len}}
+	`
+	files := pathFiles(yml)
+	files["a.txt"] = "a"
+
+	// Act
+	res := Run(t, Case{Files: files, Args: []string{"t", "--no-input"}})
+
+	// Assert
+	res.OK(t)
+	res.Lines(t, "n=1")
+}
+
+func TestE2E_GetPath_MultiDirectoryDefaultIsNoAnswerInEveryFormWithPromptsOff(t *testing.T) {
+	// given a multi: type: file default: naming one directory as text, as a
+	// list and as JSON text, when run --no-input, then each counts as no
+	// default, failing when required and empty when optional (why: a
+	// directory means the same in every form)
+	// Arrange
+	for _, form := range []string{"sub", "[sub]", `'["sub"]'`} {
+		required := `
+			tasks:
+			  t:
+			    steps:
+			      - get:
+			          - CONF: { type: file, multi: true, default: ` + form + ` }
+		`
+		optional := `
+			tasks:
+			  t:
+			    steps:
+			      - get:
+			          - CONF: { type: file, multi: true, optional: true, default: ` + form + ` }
+			      - run: echo conf={{.CONF}}
+		`
+
+		// Act
+		failed := Run(t, Case{Files: pathFiles(required), Args: []string{"t", "--no-input"}})
+		empty := Run(t, Case{Files: pathFiles(optional), Args: []string{"t", "--no-input"}})
+
+		// Assert
+		failed.Fails(t)
+		failed.Err(t, "CONF requires input", "its default is a directory")
+		empty.OK(t)
+		empty.Lines(t, "conf=[]")
+	}
+}

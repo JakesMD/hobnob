@@ -311,13 +311,13 @@ without waiting.
 - **Spaces around a typed answer are removed**, in the terminal and the
   browser alike, and an answer of only spaces counts as empty. A
   [`secret: true`](secrets.md) answer keeps its exact text.
-- **A menu starts with its `default:` chosen.** With `multi:` the default is a
-  list of options, one option, or text that's a JSON list, and text that isn't
-  an option is ignored.
+- **A menu starts with its `default:` chosen.** Text that isn't an option is
+  ignored.
 - **With `multi:`, `default:` can be written three ways**: a list
   (`default: [history, music]`), one value (`default: history`, which is one
-  entry), or text that's a JSON list (`'["history","music"]'`). A list may
-  hold templates and spread, like `[.BASE..., extra]`. A variable it refers
+  entry), or text that's a JSON list (`'["history","music"]'`). Each entry
+  is stored as text, and a menu's come in the options' own order, none twice.
+  A list may hold templates and spread, like `[.BASE..., extra]`. A variable it refers
   to can hold any of these. All three work with prompts on or off, and for
   `type: file` and `dir` too. A list `default:` without `multi:` stops the
   file from loading, naming the variable.

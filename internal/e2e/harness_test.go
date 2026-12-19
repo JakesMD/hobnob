@@ -291,6 +291,11 @@
 // 266. drop the trimming of typed text in ask.Question.trimmed -> get_answers_test.go (TextAnswerIsStoredWithoutTheSpacesAroundIt, OnlySpacesIsRefusedWhenRequiredAndNoAnswerWhenOptional), browser: get_answers_test.go (TextAnswerIsTrimmedAndASecretKeepsItsSpaces)
 // 267. trim a secret's text too in ask.Question.trimmed -> get_answers_test.go (SecretAnswerKeepsItsSpaces)
 // 268. let an empty options: list fall through to a text box in runner.getInteractive -> get_answers_test.go (EmptyOptionsListStopsTheTask, EmptyOptionsListOptionalIsEmptyWithoutAsking)
+// 269. skip the options-order and no-duplicates step in runner.defaultEntries -> get_test.go (MultiDefaultStoresTextOptionsInOrderAndNoDuplicatesWithPromptsOff)
+// 270. keep a multi: default's entries as their own kinds, not text, in runner.defaultEntriesOf/entriesOf -> get_test.go (MultiDefaultStoresTextOptionsInOrderAndNoDuplicatesWithPromptsOff)
+// 271. drop the closed-menu option check on a multi: default under --no-input -> get_test.go (MultiDefaultOutsideAClosedMenuStillFailsWithPromptsOff)
+// 272. drop the resolved-path dedupe in runner.defaultEntries -> get_path_test.go (MultiFileDefaultNamingTheSamePathTwiceIsOneEntryWithPromptsOff)
+// 273. read only a text default as a directory in runner.isDirDefault, not a one-entry list -> get_path_test.go (MultiDirectoryDefaultIsNoAnswerInEveryFormWithPromptsOff)
 package e2e
 
 import (

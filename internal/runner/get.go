@@ -52,6 +52,13 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 	if err != nil {
 		return fmt.Errorf("get %s default: %w", getEntry.VarName, err)
 	}
+	var entries []string
+	if getEntry.Multi {
+		if entries, err = defaultEntries(getEntry, val, scope.Vars(), execState.dir); err != nil {
+			return err
+		}
+		val = value.Of(anyStrings(entries))
+	}
 	if isDirDefault(getEntry, val, execState.dir) {
 		// A directory only says where a picker would start: with prompts
 		// off there's no default.
@@ -59,9 +66,6 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 			return acceptAnswer(execState, getEntry, scope, value.Nil(), false)
 		}
 		return fmt.Errorf("--no-input: %s requires input; its default is a directory and %s needs a file; pass %s=VALUE on the command line (run 'hobnob --help' for details)", getEntry.VarName, getEntry.VarName, getEntry.VarName)
-	}
-	if getEntry.Multi {
-		val = defaultList(val)
 	}
 	if err := takeAnswer(execState, getEntry, scope, val, false); err != nil {
 		return err
@@ -118,10 +122,16 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 	}
 
 	defaultVal := ""
+	var defaults []string
 	if !getEntry.DefaultTmpl.IsZero() {
 		defaultVal, err = getEntry.DefaultTmpl.Text(scope.Vars())
 		if err != nil {
 			return fmt.Errorf("get %s default: %w", getEntry.VarName, err)
+		}
+		if getEntry.Multi {
+			if defaults, err = defaultEntriesOf(getEntry, scope.Vars()); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -158,7 +168,7 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 			return noneOffered
 		}
 		question.Options = fromItems
-		question.Picks = menuPicks(fromItems, getEntry.Multi, defaultVal)
+		question.Picks = menuPicks(fromItems, getEntry.Multi, defaultVal, defaults)
 		if getEntry.Check != "" {
 			question.Check = checkCandidate(execState.ctx, getEntry, scope.Vars(), glob.Matcher{})
 			question.CheckDesc = getEntry.Check
@@ -261,25 +271,17 @@ func checkCandidate(ctx context.Context, getEntry config.GetEntry, vars map[stri
 	}
 }
 
-// menuPicks is the options a menu starts ticked or chosen: under multi a
-// JSON list of options or one option, otherwise the one option defaultVal
-// names. Anything that isn't an option is dropped.
-func menuPicks(items []string, multi bool, defaultVal string) []string {
-	if defaultVal == "" {
-		return nil
-	}
-	wanted := []string{defaultVal}
-	if multi {
-		if parsed, err := value.Parse(defaultVal); err == nil && parsed.Kind() == value.KindArray {
-			wanted = nil
-			for _, item := range parsed.Any().([]any) {
-				wanted = append(wanted, value.Of(item).String())
-			}
-		}
+// menuPicks is the options a menu starts ticked or chosen: under multi the
+// options among defaults, otherwise the one option defaultVal names. Anything
+// that isn't an option is dropped.
+func menuPicks(items []string, multi bool, defaultVal string, defaults []string) []string {
+	wanted := defaults
+	if !multi {
+		wanted = []string{defaultVal}
 	}
 	var picks []string
 	for _, item := range items {
-		if slices.Contains(wanted, item) {
+		if item != "" && slices.Contains(wanted, item) {
 			picks = append(picks, item)
 		}
 	}
@@ -358,39 +360,111 @@ func validateMatch(getEntry config.GetEntry, vars map[string]value.Value) error 
 	return nil
 }
 
-// multiList returns a multi: answer that nobody picked at a prompt as a
-// list. A list is taken as is, empty is no picks, and text must parse
-// strictly as a JSON list: env files and the shell's environment only give
-// text, and multi: already declares a list, so this is no guess. Any other
-// value is an error rather than quietly becoming a list of one.
-func multiList(name string, v value.Value) (value.Value, error) {
+// listOf reads v as a list when it can be one without guessing: a list as
+// is, empty as no entries, and text that is a JSON list as that list.
+func listOf(v value.Value) (value.Value, bool) {
 	switch {
 	case v.Kind() == value.KindArray:
-		return v, nil
+		return v, true
 	case v.IsEmpty():
-		return value.Of([]any{}), nil
+		return value.Of([]any{}), true
 	case v.Kind() == value.KindString:
 		if parsed, err := value.Parse(v.String()); err == nil && parsed.Kind() == value.KindArray {
-			return parsed, nil
+			return parsed, true
 		}
+	}
+	return value.Value{}, false
+}
+
+// multiList returns a multi: answer that nobody picked at a prompt as a
+// list. Text must parse strictly as a JSON list: env files and the shell's
+// environment only give text, and multi: already declares a list, so this is
+// no guess. Any other value is an error rather than quietly becoming a list
+// of one.
+func multiList(name string, v value.Value) (value.Value, error) {
+	if list, ok := listOf(v); ok {
+		return list, nil
 	}
 	return value.Value{}, fmt.Errorf("get %s: multi: %s must be a JSON list, like %s='[\"a\",\"b\"]', got %q", name, name, name, v.String())
 }
 
-// defaultList reads a multi: default the way an author may write it: a list
-// as is, empty as no entries, text that is a JSON list as that list, and any
-// other value as one entry. Values nobody typed from outside don't get this
-// leniency (see multiList).
+// defaultList reads a multi: default the way an author may write it: as
+// listOf does, and any other value as one entry. The stricter rule is for
+// values that are already set (see multiList).
 func defaultList(v value.Value) value.Value {
-	switch {
-	case v.Kind() == value.KindArray:
-		return v
-	case v.IsEmpty():
-		return value.Of([]any{})
-	case v.Kind() == value.KindString:
-		if parsed, err := value.Parse(v.String()); err == nil && parsed.Kind() == value.KindArray {
-			return parsed
-		}
+	if list, ok := listOf(v); ok {
+		return list
 	}
 	return value.Of([]any{v.Any()})
+}
+
+func anyStrings(items []string) []any {
+	out := make([]any, len(items))
+	for i, item := range items {
+		out[i] = item
+	}
+	return out
+}
+
+// defaultEntriesOf is a multi: entry's default as the entries the prompt
+// would start with: each as text, none twice.
+func defaultEntriesOf(getEntry config.GetEntry, vars map[string]value.Value) ([]string, error) {
+	val, err := getEntry.DefaultTmpl.Value(vars)
+	if err != nil {
+		return nil, fmt.Errorf("get %s default: %w", getEntry.VarName, err)
+	}
+	return entriesOf(defaultList(val)), nil
+}
+
+func entriesOf(list value.Value) []string {
+	var entries []string
+	items, _ := list.Any().([]any)
+	for _, item := range items {
+		entry := value.Of(item).String()
+		if !slices.Contains(entries, entry) {
+			entries = append(entries, entry)
+		}
+	}
+	return entries
+}
+
+// defaultEntries is defaultEntriesOf for prompts off, where val is the
+// rendered default: a menu's entries sit in the options' own order with any
+// others after them, and a path's entries are the same only once resolved.
+func defaultEntries(getEntry config.GetEntry, val value.Value, vars map[string]value.Value, base string) ([]string, error) {
+	entries := entriesOf(defaultList(val))
+	if getEntry.IsPath() {
+		var unique []string
+		var seen []string
+		for _, entry := range entries {
+			abs, err := ask.PathRules{}.Resolve(entry, base)
+			if err != nil {
+				abs = entry
+			}
+			if !slices.Contains(seen, abs) {
+				seen = append(seen, abs)
+				unique = append(unique, entry)
+			}
+		}
+		return unique, nil
+	}
+	if !getEntry.HasOptions() {
+		return entries, nil
+	}
+	options, err := eval.ResolveItemStrings(getEntry.FromList, getEntry.FromTmpl.Value, vars, "get "+getEntry.VarName)
+	if err != nil {
+		return nil, err
+	}
+	var ordered []string
+	for _, option := range options {
+		if slices.Contains(entries, option) && !slices.Contains(ordered, option) {
+			ordered = append(ordered, option)
+		}
+	}
+	for _, entry := range entries {
+		if !slices.Contains(ordered, entry) {
+			ordered = append(ordered, entry)
+		}
+	}
+	return ordered, nil
 }

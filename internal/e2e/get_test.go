@@ -815,3 +815,53 @@ func TestE2E_Get_ListDefaultWithoutMultiFailsAtLoadNamingTheVariable(t *testing.
 	res.Fails(t)
 	res.Err(t, `"TAGS"`, "multi: true")
 }
+
+func TestE2E_Get_MultiDefaultStoresTextOptionsInOrderAndNoDuplicatesWithPromptsOff(t *testing.T) {
+	// given multi: menus whose default: holds numbers, booleans, options out
+	// of order, repeats and a variable, when run --no-input, then each stores
+	// the list a prompt would (why: a default mustn't change meaning with
+	// prompts off)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - NUMS: { multi: true, options: [1, 2], default: [1, 2] }
+		          - NUMS_JSON: { multi: true, options: [1, 2], default: '[1, 2]' }
+		          - NUMS_VAR: { multi: true, options: [1, 2], default: .SRC }
+		          - BOOLS: { multi: true, options: [true, false], default: [true] }
+		          - ORDER: { multi: true, options: [a, b], default: [b, a] }
+		          - REPEAT: { multi: true, options: [a, b], default: [a, a] }
+		          - TYPED: { multi: true, default: [x, y, x] }
+		      - run: echo '{{.NUMS}} {{.NUMS_JSON}} {{.NUMS_VAR}} {{.BOOLS}} {{.ORDER}} {{.REPEAT}} {{.TYPED}}'
+	`
+
+	// Act
+	res := Yml(t, yml, "t", "--no-input", "SRC=[1,2]")
+
+	// Assert
+	res.OK(t)
+	res.Lines(t, `["1","2"] ["1","2"] ["1","2"] ["true"] ["a","b"] ["a"] ["x","y"]`)
+}
+
+func TestE2E_Get_MultiDefaultOutsideAClosedMenuStillFailsWithPromptsOff(t *testing.T) {
+	// given a multi: closed menu whose default: has an entry that isn't an
+	// option, when run --no-input, then it fails naming the variable (why:
+	// closed menus keep their guarantee)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - PICKED: { multi: true, options: [a, b], default: [a, c] }
+	`
+
+	// Act
+	res := Yml(t, yml, "t", "--no-input")
+
+	// Assert
+	res.Fails(t)
+	res.Err(t, "PICKED", `"c" not in options`)
+}
