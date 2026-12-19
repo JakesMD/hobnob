@@ -358,6 +358,9 @@
 // 333. treat text that landed on the row because nothing matched as written in tui.promptModel.updateMenuWithTyping -> prompt_typing_test.go (TextThatLandedOnTheRowBecauseNothingMatchedKeepsSearching)
 // 334. drop the blank-default check in runner.getFromNoPrompts -> get_secret_text_test.go (BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff)
 // 335. treat a secret's or optional entry's blank default as no default in runner.getFromNoPrompts -> get_secret_text_test.go (BlankDefaultLeavesAnOptionalEntryEmptyAndASecretKeepsItsExactText)
+// 336. drop the typed-text branch from browser.readPicks -> browser_freeform_test.go (FreeformMenuSaysItTakesTypedAnswersAndStartsOnATypedDefault)
+// 337. send a secret freeform menu's default or picks to the page in browser.startMenu -> browser_freeform_test.go (SecretFreeformDefaultNeverReachesThePageAndContinuingUntouchedStoresIt)
+// 338. leave Freeform out of the browser.Prompt a menu sends -> browser_freeform_test.go (FreeformMenuSaysItTakesTypedAnswersAndStartsOnATypedDefault)
 package e2e
 
 import (
