@@ -67,6 +67,7 @@ h1 { font-size: clamp(24px, 4vw, 32px); overflow-wrap: anywhere; line-height: 1.
 .search:focus { border-color: var(--brand-3); }
 .search::-webkit-search-cancel-button { display: none; }
 .empty { color: var(--t3); }
+.cards .empty { grid-column: 1 / -1; }
 mark { background: none; color: var(--brand-1); font-weight: 700; }
 .ent.sel mark { color: inherit; }
 .field { width: 100%; max-width: 560px; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--t1); }
@@ -303,8 +304,10 @@ let draft = { id: null, text: '', touched: false };
 
 // menuDraft is what the person has done at the open menu. text is the typing
 // row's text and own says it is the answer, which a freeform menu's single
-// choice uses. touched says the starting answer has changed, which a secret
-// default the page never saw needs to know.
+// choice uses. typed says the person typed in the row, which a secret default
+// the page never saw needs to know. moved says they typed in the search box or
+// moved the highlight. A single choice's search is never stored: while it
+// matches nothing the search text is the answer, and otherwise the draft is.
 // For a multi menu, picks are the ticked options and entries the typed entries
 // in the order added: {id, text, on}, where id is hobnob's handle for it and
 // text is empty for a secret, whose text the page never has.
@@ -324,7 +327,7 @@ function menu(s) {
   const refocus = typingRow && menuDraft.id === p.id;
   if (menuDraft.id !== p.id) {
     const typedStart = typing && p.hasDefault && (p.secret || !names.includes(p.default));
-    menuDraft = { id: p.id, filter: '', at: -1, touched: false, auto: false, before: [],
+    menuDraft = { id: p.id, filter: '', at: -1, typed: false, moved: false,
       picks: p.multi ? [...(p.defaults || [])] : (p.hasDefault && !typedStart ? [p.default] : []),
       entries: (p.entries || []).map(e => ({ id: e.id, text: e.text || '', on: true })),
       own: typedStart, text: typedStart && !p.secret ? p.default : '' };
@@ -335,18 +338,31 @@ function menu(s) {
   // leftover is text in the field that no one has added: Continue adds it. Text
   // a search filled in isn't one while options still match it.
   const leftover = () => adding && d.text !== '' && !(d.filter && matchAll(options, d.filter, optionText).length) ? d.text : '';
-  const answered = () => (hiddenDefault && !d.touched) || d.picks.length > 0 || d.entries.some(e => e.on) || leftover() !== '' || (d.own && d.text !== '');
+  // A single choice's answer: the search text once nothing matches it, else
+  // what the person had chosen or typed, including the hidden secret default.
+  const nothingMatches = () => typing && d.filter.trim() !== '' && !matchAll(options, d.filter, optionText).length;
+  const answer = () => {
+    if (nothingMatches()) return { own: true, text: d.filter, picks: [], hidden: false };
+    return { own: d.own, text: d.text, picks: d.picks, hidden: hiddenDefault && d.own && !d.typed };
+  };
+  const answered = () => {
+    if (!typing) return d.picks.length > 0 || d.entries.some(e => e.on) || leftover() !== '';
+    const a = answer();
+    return a.hidden || a.picks.length > 0 || (a.own && a.text !== '');
+  };
   const send = () => {
-    if (hiddenDefault && !d.touched) return post('answer', { id: p.id, value: null });
     if (p.multi) return post('answer', { id: p.id, value: { picks: d.picks, entries: d.entries.filter(e => e.on).map(e => e.id), text: leftover() } });
-    return post('answer', { id: p.id, value: d.own ? { text: d.text } : (d.picks[0] || '') });
+    const a = answer();
+    if (a.hidden) return post('answer', { id: p.id, value: null });
+    return post('answer', { id: p.id, value: a.own ? { text: a.text } : (a.picks[0] || '') });
   };
   const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
   // add asks hobnob to rule on the text in the field. An accepted text becomes
   // a ticked entry or ticks the option it names; a refusal comes back in the
   // next snapshot and the text stays.
   const add = async () => {
-    const res = await fetch('/actions/add' + tokenQuery, { method: 'POST', body: JSON.stringify({ id: p.id, text: d.text }) });
+    const sent = d.text;
+    const res = await fetch('/actions/add' + tokenQuery, { method: 'POST', body: JSON.stringify({ id: p.id, text: sent }) });
     if (!res.ok) return;
     const reply = await res.json();
     if (reply.refusal) return;
@@ -357,14 +373,14 @@ function menu(s) {
       if (known) known.on = true;
       else d.entries.push({ id: reply.id, text: reply.text || '', on: true });
     }
-    d.text = '';
-    d.filter = '';
-    d.at = -1;
+    if (d.text === sent) {
+      d.text = '';
+      d.filter = '';
+      d.at = -1;
+    }
     render();
   };
   const choose = (name) => {
-    d.touched = true;
-    d.auto = false;
     if (!p.multi) { d.picks = [name]; d.own = false; return; }
     d.picks = d.picks.includes(name) ? d.picks.filter(x => x !== name) : [...d.picks, name];
   };
@@ -386,35 +402,31 @@ function menu(s) {
           m.item.hint ? el('small', {}, highlight(m.item.hint, m.positions.filter(i => i > nameLength).map(i => i - nameLength - 1))) : null));
     }) : (options.length ? [el('div', { class: 'empty' }, 'No options match.')] : [])), ...entryCards);
     if (typing) {
-      other.className = 'card other' + (d.own ? ' on' : '');
-      other.setAttribute('aria-checked', String(d.own));
-      field.placeholder = hiddenDefault && !d.touched ? '••••' : 'type your own';
+      const a = answer();
+      other.className = 'card other' + (a.own ? ' on' : '');
+      other.setAttribute('aria-checked', String(a.own));
+      field.placeholder = a.hidden && !d.filter ? '••••' : 'type your own';
+      const shownText = d.filter !== '' ? d.filter : d.text;
+      if (field.value !== shownText) field.value = shownText;
     }
     next.disabled = !p.optional && !answered();
     cards.style.display = cards.children.length ? '' : 'none';
-    cards.querySelector('.at')?.scrollIntoView({ block: 'nearest' });
-  };
-  // follow is the search box filling in the typing row. While options match,
-  // the text isn't an answer; once none does, it is.
-  const follow = (text) => {
-    d.text = field.value = text;
-    if (adding) return;
-    d.touched = true;
-    if (text.trim() !== '' && !matchAll(options, text, optionText).length) {
-      if (!d.auto) d.before = d.picks;
-      d.auto = d.own = true;
-      d.picks = [];
-    } else if (d.auto) {
-      d.auto = d.own = false;
-      d.picks = d.before;
+    const at = cards.querySelector('.at');
+    if (at) {
+      const bar = document.querySelector('.bar');
+      at.style.scrollMarginBottom = (bar ? bar.offsetHeight : 0) + 12 + 'px';
+      at.scrollIntoView({ block: 'nearest' });
     }
+  };
+  // follow is the search box filling in a multi menu's field.
+  const follow = (text) => {
+    if (adding) d.text = field.value = text;
   };
   // write is the person typing in the typing row, which doesn't filter.
   const write = (text) => {
     d.text = field.value = text;
-    d.touched = true;
+    d.typed = true;
     if (!adding) {
-      d.auto = false;
       d.own = true;
       d.picks = [];
     }
@@ -425,6 +437,7 @@ function menu(s) {
     const top = shown[d.at]?.item.name;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
+      d.moved = true;
       d.at = Math.max(0, Math.min(shown.length - 1, d.at + (event.key === 'ArrowDown' ? 1 : -1)));
       fill();
     } else if (event.key === 'Escape') {
@@ -442,13 +455,13 @@ function menu(s) {
     } else if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
       if (p.multi && !search.value) { if (!next.disabled) send(); return; }
+      if (typing && !d.moved && d.own && !next.disabled) return send();
       if (top === undefined) {
         if (adding && d.text !== '') add();
-        else if (typing && d.own && d.text !== '') send();
+        else if (typing && !next.disabled) send();
         return;
       }
       if (!p.multi) { choose(top); return send(); }
-      d.touched = true;
       d.picks = [...new Set([...d.picks, top])];
       search.value = d.filter = '';
       if (adding) d.text = field.value = '';
@@ -472,7 +485,8 @@ function menu(s) {
   }
   if (typing) {
     other = el('div', { role: 'radio', onclick: () => {
-      if (!d.own) { d.own = true; d.touched = true; d.auto = false; d.picks = []; fill(); }
+      if (d.filter) { d.text = d.filter; d.typed = true; d.own = true; d.picks = []; fill(); }
+      else if (!d.own) { d.own = true; d.picks = []; fill(); }
       field.focus();
     } }, el('span', { class: 'dot' }), el('span', {}, 'Other'), field);
   } else if (adding) {
@@ -484,7 +498,7 @@ function menu(s) {
   if (names.length > 6) {
     search = el('input', { class: 'search menu', type: p.secret && hasField ? 'password' : 'search', placeholder: hasField ? 'Search or type your own' : 'Search', 'aria-label': 'Search options', autocomplete: 'off' });
     search.value = d.filter;
-    search.addEventListener('input', () => { d.filter = search.value; d.at = 0; if (hasField) follow(search.value); fill(); });
+    search.addEventListener('input', () => { d.filter = search.value; d.at = 0; d.moved = true; follow(search.value); fill(); });
     search.addEventListener('keydown', keys);
     fill();
     body.push(search);
