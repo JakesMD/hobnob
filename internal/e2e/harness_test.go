@@ -305,11 +305,14 @@
 // 280. drop the map check on default: in config.parseGetNode -> get_answers_test.go (MapDefaultFailsAtLoadNamingTheVariable)
 // 281. leave a text prompt's default untrimmed in runner.getInteractive -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
 // 282. leave a text default untrimmed in runner.getFromNoPrompts, or trim a secret's -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
-// 283. drop the one-pair check on an options: item in config.parseOption -> get_hints_test.go (OptionItemWithNoPairOrSeveralFailsAtLoadNamingTheVariable)
-// 284. skip scope.Mask on a hint in runner.renderHints -> get_hints_test.go (HintUsesAnEarlierValueAndMasksASecret), browser: get_hints_test.go (MenuSnapshotCarriesHintsMaskedAndTheAnswerIsTheName)
-// 285. store the hint with the name instead of the name alone in config.parseOption -> get_hints_test.go (OptionsMixHintsAndPlainStringsAndTheAnswerIsTheName, MatchDefaultAndPresetSeeTheNameAlone)
-// 286. leave the hint out of the joined text in tui.promptModel.rows or the page's optionText -> internal/testdata/search_cases.json (hint-only and across-name-and-hint cases), tui/prompt_hints_test.go (SearchMatchesTheHintAndAcrossNameAndHint)
-// 287. stop cutting a hint off with … in tui.promptModel.renderRow -> prompt_hints_test.go (LongHintIsCutOffWithAnEllipsisSoTheRowStaysOnOneLine)
+// 283. let tab tick a row in tui.promptModel.Update -> prompt_select_test.go (TabDoesNothingInAMenu)
+// 284. confirm instead of ticking when a multi menu has search text in tui.promptModel.confirm -> prompt_select_test.go (MultiEnterWithTextTicksClearsTheSearchAndLandsOnTheRow)
+// 285. skip an optional prompt before clearing its text in tui.promptModel.Update -> prompt_text_test.go (Update_Answers)
+// 286. drop the one-pair check on an options: item in config.parseOption -> get_hints_test.go (OptionItemWithNoPairOrSeveralFailsAtLoadNamingTheVariable)
+// 287. skip scope.Mask on a hint in runner.renderHints -> get_hints_test.go (HintUsesAnEarlierValueAndMasksASecret), browser: get_hints_test.go (MenuSnapshotCarriesHintsMaskedAndTheAnswerIsTheName)
+// 288. store the hint with the name instead of the name alone in config.parseOption -> get_hints_test.go (OptionsMixHintsAndPlainStringsAndTheAnswerIsTheName, MatchDefaultAndPresetSeeTheNameAlone)
+// 289. leave the hint out of the joined text in tui.promptModel.rows or the page's optionText -> internal/testdata/search_cases.json (hint-only and across-name-and-hint cases), tui/prompt_hints_test.go (SearchMatchesTheHintAndAcrossNameAndHint)
+// 290. stop cutting a hint off with … in tui.promptModel.renderRow -> prompt_hints_test.go (LongHintIsCutOffWithAnEllipsisSoTheRowStaysOnOneLine)
 package e2e
 
 import (

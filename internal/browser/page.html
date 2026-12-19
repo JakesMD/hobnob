@@ -77,6 +77,7 @@ mark { background: none; color: var(--brand-1); font-weight: 700; }
 .card { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--divider); background: var(--bg-alt); text-align: left; transition: border-color .15s, background .15s; }
 .card:hover { border-color: var(--border); background: var(--bg-soft); }
 .card.on { border-color: var(--brand-2); background: var(--brand-soft); }
+.card.at { outline: 2px dashed var(--t2); outline-offset: 2px; }
 .card .dot, .card .box { width: 18px; height: 18px; border: 2px solid var(--border); flex: none; display: grid; place-items: center; }
 .card .dot { border-radius: 50%; }
 .card .box { border-radius: 5px; }
@@ -302,18 +303,22 @@ let menuDraft = { id: null, picks: [], filter: '' };
 
 function menu(s) {
   const p = s.prompt;
-  if (menuDraft.id !== p.id) menuDraft = { id: p.id, picks: p.multi ? [...(p.defaults || [])] : (p.hasDefault ? [p.default] : []), filter: '' };
   const options = p.options.map((name, i) => ({ name, hint: (p.hints || [])[i] || '' }));
+  if (menuDraft.id !== p.id) menuDraft = { id: p.id, picks: p.multi ? [...(p.defaults || [])] : (p.hasDefault ? [p.default] : []), filter: '', at: -1 };
+  let shown = [], search = null;
   const cards = el('div', { class: 'cards', role: p.multi ? 'group' : 'radiogroup' });
   const send = () => post('answer', { id: p.id, value: p.multi ? menuDraft.picks : (menuDraft.picks[0] || '') });
   const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
   const fill = () => {
-    const shown = matchAll(options, menuDraft.filter, optionText);
+    shown = matchAll(options, menuDraft.filter, optionText);
+    if (menuDraft.at < 0) menuDraft.at = Math.max(0, shown.findIndex(m => menuDraft.picks.includes(m.item.name)));
+    menuDraft.at = Math.min(menuDraft.at, shown.length - 1);
     cards.replaceChildren(...(shown.length ? shown.map(m => {
       const o = m.item.name;
       const nameLength = [...o].length;
       const on = menuDraft.picks.includes(o);
-      return el('button', { class: 'card' + (on ? ' on' : ''), role: p.multi ? 'checkbox' : 'radio', 'aria-checked': String(on),
+      const here = search && shown[menuDraft.at] === m;
+      return el('button', { class: 'card' + (on ? ' on' : '') + (here ? ' at' : ''), role: p.multi ? 'checkbox' : 'radio', 'aria-checked': String(on),
         onclick: () => {
           if (!p.multi) menuDraft.picks = [o];
           else menuDraft.picks = menuDraft.picks.includes(o) ? menuDraft.picks.filter(x => x !== o) : [...menuDraft.picks, o];
@@ -323,13 +328,44 @@ function menu(s) {
           m.item.hint ? el('small', {}, highlight(m.item.hint, m.positions.filter(i => i > nameLength).map(i => i - nameLength - 1))) : null));
     }) : [el('div', { class: 'empty' }, 'No options match.')]));
     next.disabled = !p.optional && !menuDraft.picks.length;
+    cards.querySelector('.at')?.scrollIntoView({ block: 'nearest' });
+  };
+  const keys = (event) => {
+    const top = shown[menuDraft.at]?.item.name;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      menuDraft.at = Math.max(0, Math.min(shown.length - 1, menuDraft.at + (event.key === 'ArrowDown' ? 1 : -1)));
+      fill();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      if (!search.value) return;
+      search.value = menuDraft.filter = '';
+      menuDraft.at = -1;
+      fill();
+    } else if (event.key === ' ' && p.multi && !search.value) {
+      event.preventDefault();
+      if (top === undefined) return;
+      menuDraft.picks = menuDraft.picks.includes(top) ? menuDraft.picks.filter(x => x !== top) : [...menuDraft.picks, top];
+      fill();
+    } else if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      if (p.multi && !search.value) { if (!next.disabled) send(); return; }
+      if (top === undefined) return;
+      if (!p.multi) { menuDraft.picks = [top]; return send(); }
+      menuDraft.picks = [...new Set([...menuDraft.picks, top])];
+      search.value = menuDraft.filter = '';
+      menuDraft.at = p.options.indexOf(top);
+      fill();
+    }
   };
   fill();
   const body = [el('h1', {}, p.info || p.varName)];
   if (p.options.length > 6) {
-    const search = el('input', { class: 'search menu', type: 'search', placeholder: 'Search', 'aria-label': 'Search options', autocomplete: 'off' });
+    search = el('input', { class: 'search menu', type: 'search', placeholder: 'Search', 'aria-label': 'Search options', autocomplete: 'off' });
     search.value = menuDraft.filter;
-    search.addEventListener('input', () => { menuDraft.filter = search.value; fill(); });
+    search.addEventListener('input', () => { menuDraft.filter = search.value; menuDraft.at = 0; fill(); });
+    search.addEventListener('keydown', keys);
+    fill();
     body.push(search);
     setTimeout(() => focusSearch(search), 0);
   }

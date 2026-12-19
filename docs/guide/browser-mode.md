@@ -86,6 +86,19 @@ headed by the entry's `info:`, or by the message for a `say:`. They follow the s
 a refused answer shows its reason on the page. Prompts settled by a `KEY=VALUE`
 preset are skipped. The page never receives a `secret:` prompt's default.
 
+A menu with more than six options shows a search box, and it works from the keyboard:
+
+| Key | Does |
+| --- | --- |
+| up, down | moves a highlight over the cards |
+| esc | clears the text |
+| enter | takes the highlighted option and submits |
+| enter, with `multi: true` and text | ticks the highlighted option, then clears the search |
+| enter, with `multi: true` and no text | submits |
+| space, with `multi: true` and no text | ticks or unticks the highlighted option |
+
+The highlight is a dashed outline, apart from the filled card of a ticked or chosen option.
+
 A web address starting `http://` or `https://` in a `say:` message is a link
 that opens in a new tab, so a message can send the person somewhere and keep
 the run's page open behind it:

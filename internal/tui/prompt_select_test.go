@@ -105,7 +105,7 @@ func TestPromptModel_TypingFiltersAndPutsBestMatchFirst(t *testing.T) {
 }
 
 func TestPromptModel_SpaceFirstDoesNotStartAFilter(t *testing.T) {
-	// given an empty filter, when space is pressed, then no filter line appears and every item still lists
+	// given a single menu with an empty filter, when space is pressed, then no filter line appears and every item still lists
 	// (why: a leading space is not a filter, so a stray space cannot hide the menu)
 	// Arrange
 	model := menu("ENV", "", []string{"a", "b"}, false)
@@ -122,7 +122,7 @@ func TestPromptModel_SpaceFirstDoesNotStartAFilter(t *testing.T) {
 
 func TestPromptModel_SpaceAfterFirstCharacterIsAFilterCharacter(t *testing.T) {
 	// given a filter that already has a letter, when space then more letters are typed, then the filter holds the space
-	// (why: tab toggles in multi, so the filter is free to contain spaces)
+	// (why: space is only a key while there is no text, so a filter can contain spaces)
 	// Arrange
 	model := menu("ENV", "", []string{"ab", "a b"}, false)
 
@@ -207,16 +207,15 @@ func TestPromptModel_EscDoesNothingWhenRequired(t *testing.T) {
 	}
 }
 
-func TestPromptModel_MultiTabTogglesAndSelectionSurvivesFiltering(t *testing.T) {
-	// given a multi menu, when an item is toggled, the filter changed and another toggled, then enter returns both in list order
-	// (why: a pick made under one filter must not vanish when the filter changes)
+func TestPromptModel_MultiEnterWithTextTicksAndSelectionSurvivesFiltering(t *testing.T) {
+	// given a multi menu, when a match is ticked with enter, the search changed and another match ticked, then enter returns both in list order
+	// (why: a pick made under one search must not vanish when the search changes)
 	// Arrange
 	model := menu("TAGS", "", []string{"alpha", "beta", "gamma"}, true)
 	model = typeInto(model, "gam")
-	model = pressSel(model, tea.KeyMsg{Type: tea.KeyTab})
-	model = pressSel(model, tea.KeyMsg{Type: tea.KeyEsc})
+	model = pressSel(model, tea.KeyMsg{Type: tea.KeyEnter})
 	model = typeInto(model, "alp")
-	model = pressSel(model, tea.KeyMsg{Type: tea.KeyTab})
+	model = pressSel(model, tea.KeyMsg{Type: tea.KeyEnter})
 
 	// Act
 	model = pressSel(model, tea.KeyMsg{Type: tea.KeyEnter})
@@ -266,7 +265,7 @@ func TestPromptModel_View(t *testing.T) {
 			name:     "given a short menu with no filter text, when rendered, then there is no filter line and the hints offer filtering",
 			model:    menu("ENV", "Where to?", []string{"staging", "production"}, false),
 			wantHas:  []string{"╭─ ", "ENV", "│  Where to?", "▶ staging", "  production", "type to filter • ↑↓ move • enter select"},
-			wantLack: []string{"▏", "more", "esc skip", "tab toggle"},
+			wantLack: []string{"▏", "more", "esc skip", "space"},
 		},
 		{
 			name:     "given a long menu, when rendered, then ten rows show with a down-more line",
@@ -287,9 +286,25 @@ func TestPromptModel_View(t *testing.T) {
 			wantLack: []string{"item-01"},
 		},
 		{
-			name:    "given a multi menu, when rendered, then the hints name tab and enter confirm",
+			name:    "given a multi menu with no text, when rendered, then the hints name space tick and enter confirm",
 			model:   menu("TAGS", "", []string{"a", "b"}, true),
-			wantHas: []string{"type to filter • ↑↓ move • tab toggle • enter confirm", "○ a"},
+			wantHas: []string{"type to filter • ↑↓ move • space tick • enter confirm", "○ a"},
+		},
+		{
+			name:    "given a multi menu with the highlighted row ticked, when rendered, then the hints name space untick",
+			model:   pressSel(menu("TAGS", "", []string{"a", "b"}, true), tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}}),
+			wantHas: []string{"space untick • enter confirm", "◉ a"},
+		},
+		{
+			name:     "given a multi menu with search text, when rendered, then enter ticks and esc clears",
+			model:    typeInto(menu("TAGS", "", []string{"a", "b"}, true), "b"),
+			wantHas:  []string{"type to filter • ↑↓ move • enter tick • esc clear"},
+			wantLack: []string{"space", "confirm"},
+		},
+		{
+			name:    "given a single menu with search text, when rendered, then enter selects and esc clears",
+			model:   typeInto(menu("TAGS", "", []string{"a", "b"}, false), "b"),
+			wantHas: []string{"enter select • esc clear"},
 		},
 		{
 			name: "given an optional menu, when rendered, then the title and hints say it can be skipped",
@@ -355,5 +370,82 @@ func TestPromptModel_OptionalMultiEnterWithNothingToggledSkips(t *testing.T) {
 	// Assert
 	if !model.done || !reflect.DeepEqual(model.answer.Any(), []any{}) {
 		t.Errorf("done %v answer %v, want done with no answer", model.done, model.answer.Any())
+	}
+}
+
+func TestPromptModel_MultiSpaceWithNoTextTicksAndUnticksTheHighlightedRow(t *testing.T) {
+	// given a multi menu, when space is pressed twice on a row, then the first ticks it and the second unticks it
+	// (why: space is the key for a row while there is no text)
+	// Arrange
+	model := menu("TAGS", "", []string{"a", "b"}, true)
+	space := tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}}
+
+	// Act
+	ticked := pressSel(model, space)
+	tickedView := ticked.View()
+	unticked := pressSel(ticked, space)
+
+	// Assert
+	if !strings.Contains(tickedView, "◉ a") || strings.Contains(tickedView, "▏") || strings.Contains(unticked.View(), "◉") {
+		t.Errorf("ticked %q unticked %q, want a ticked then unticked with no search", tickedView, unticked.View())
+	}
+}
+
+func TestPromptModel_MultiEnterWithTextTicksClearsTheSearchAndLandsOnTheRow(t *testing.T) {
+	// given a multi menu, when a match is typed and enter pressed, then the row is ticked, the search is gone and the cursor is on it in the full list, so a second enter confirms
+	// (why: the person sees what they ticked and can confirm straight away)
+	// Arrange
+	model := menu("TAGS", "", []string{"alpha", "beta", "gamma"}, true)
+	model = typeInto(model, "gam")
+
+	// Act
+	model = pressSel(model, tea.KeyMsg{Type: tea.KeyEnter})
+	view := model.View()
+	model = pressSel(model, tea.KeyMsg{Type: tea.KeyEnter})
+
+	// Assert
+	if !strings.Contains(view, "▶ ◉ gamma") || !strings.Contains(view, "○ alpha") || strings.Contains(view, "▏") {
+		t.Errorf("view %q, want the full list with the cursor on a ticked gamma and no search", view)
+	}
+	if want := []any{"gamma"}; !reflect.DeepEqual(model.answer.Any(), want) {
+		t.Errorf("answer: got %v, want %v", model.answer.Any(), want)
+	}
+}
+
+func TestPromptModel_TabDoesNothingInAMenu(t *testing.T) {
+	// given a multi menu, when tab is pressed, then nothing is ticked
+	// (why: tab belongs to the pickers; menus use space and enter)
+	// Arrange
+	model := menu("TAGS", "", []string{"a", "b"}, true)
+
+	// Act
+	model = pressSel(model, tea.KeyMsg{Type: tea.KeyTab})
+
+	// Assert
+	if strings.Contains(model.View(), "◉") {
+		t.Errorf("got %q, want nothing ticked", model.View())
+	}
+}
+
+func TestPromptModel_EscOrBackspaceClearingASearchMovesTheCursorToTheFirstOption(t *testing.T) {
+	// given a menu searched down to its last option, when the search is cleared by backspace or esc, then the cursor is on the first option
+	// (why: the list is whole again, so the person starts from its top)
+	tests := map[string]tea.KeyMsg{
+		"backspace": {Type: tea.KeyBackspace},
+		"esc":       {Type: tea.KeyEsc},
+	}
+	for name, key := range tests {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			model := typeInto(menu("ENV", "", []string{"alpha", "beta"}, false), "b")
+
+			// Act
+			model = pressSel(model, key)
+
+			// Assert
+			if !strings.Contains(model.View(), "▶ alpha") {
+				t.Errorf("got %q, want the cursor on alpha", model.View())
+			}
+		})
 	}
 }
