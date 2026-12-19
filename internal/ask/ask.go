@@ -112,14 +112,40 @@ func (q Question) judgeText(answer Answer) Verdict {
 	return q.checked(value.Str(text))
 }
 
-// trimmed is typed text as an answer: without the white space around it, unless
-// the question is a secret, whose exact text is kept.
-func (q Question) trimmed(typed string) string {
-	if q.Secret {
+// Trim is typed text as an answer: without the white space around it, unless
+// secret, whose exact text is kept. It is the one place that rule is written.
+func Trim(typed string, secret bool) string {
+	if secret {
 		return typed
 	}
 	return strings.TrimSpace(typed)
 }
+
+// Entries is typed entries as they count: each trimmed as Trim does, the
+// empty ones dropped and none twice, in the order given.
+func Entries(entries []string, secret bool) []string {
+	var counted []string
+	for _, entry := range entries {
+		entry = Trim(entry, secret)
+		if entry != "" && !slices.Contains(counted, entry) {
+			counted = append(counted, entry)
+		}
+	}
+	return counted
+}
+
+func (q Question) trimmed(typed string) string { return Trim(typed, q.Secret) }
+
+// Masked is what a refusal or error quotes of text the person gave: the text,
+// or **** for a secret.
+func Masked(text string, secret bool) string {
+	if secret {
+		return "****"
+	}
+	return fmt.Sprintf("%q", text)
+}
+
+func (q Question) quoted(text string) string { return Masked(text, q.Secret) }
 
 // judgeMenu rules on a menu's answer, and on multi text, which is a menu with
 // no options. The picks keep the options' own order, then come the typed
@@ -141,24 +167,21 @@ func (q Question) judgeMenu(answer Answer) Verdict {
 		entries = []string{typed}
 	}
 	var typedEntries []string
-	for _, entry := range entries {
-		entry = q.trimmed(entry)
-		switch {
-		case entry == "":
-		case slices.Contains(q.Options, entry):
+	for _, entry := range Entries(entries, q.Secret) {
+		if slices.Contains(q.Options, entry) {
 			chosen = append(slices.Clone(chosen), entry)
-		case !slices.Contains(typedEntries, entry):
+		} else {
 			typedEntries = append(typedEntries, entry)
 		}
 	}
 	for _, pick := range chosen {
 		if !slices.Contains(q.Options, pick) {
-			return Verdict{Refusal: fmt.Sprintf("%q is not one of the options", pick)}
+			return Verdict{Refusal: q.quoted(pick) + " is not one of the options"}
 		}
 	}
 	for _, entry := range typedEntries {
 		if !q.TakesText() {
-			return Verdict{Refusal: fmt.Sprintf("%q is not one of the options", entry)}
+			return Verdict{Refusal: q.quoted(entry) + " is not one of the options"}
 		}
 		if q.Match != nil && !q.Match(entry) {
 			return Verdict{Refusal: q.refusedEntry(entry)}
@@ -199,7 +222,7 @@ func (q Question) Add(entries []string, text string) Addition {
 	case slices.Contains(q.Options, entry):
 		return Addition{Entry: entry, Option: true}
 	case !q.TakesText():
-		return Addition{Entry: entry, Refusal: fmt.Sprintf("%q is not one of the options", entry)}
+		return Addition{Entry: entry, Refusal: q.quoted(entry) + " is not one of the options"}
 	case slices.Contains(entries, entry):
 		return Addition{Entry: entry, Existing: true}
 	case q.Match != nil && !q.Match(entry):
@@ -209,7 +232,7 @@ func (q Question) Add(entries []string, text string) Addition {
 }
 
 func (q Question) refusedEntry(entry string) string {
-	return fmt.Sprintf("%q %s", entry, q.MatchDesc)
+	return q.quoted(entry) + " " + q.MatchDesc
 }
 
 // judgePath rules on a picker's answer: the picked paths, each verified by

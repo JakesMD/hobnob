@@ -327,8 +327,8 @@
 // 302. skip the typed-entry duplicate check in ask.Question.judgeMenu -> ask freeform_test.go (Judge_MultiListsOptionsInTheirOrderThenEntriesAsAddedEachOnce), get_entries_test.go (MultiFreeformStoresOptionsInTheirOrderThenTypedEntriesInTheOrderAddedEachOnce)
 // 303. skip match: on typed entries when confirming in ask.Question.judgeMenu -> ask freeform_test.go (Judge_MultiAppliesMatchToEveryTypedEntryOnConfirm), get_entries_test.go (MatchRefusesADefaultEntryOnConfirmAndWithPromptsOff)
 // 304. skip match: when adding an entry in ask.Question.Add -> ask freeform_test.go (Add_RulesOnTextBeforeItJoinsTheEntries), prompt_entries_test.go (MultiEntryRefusedByMatchShowsTheReasonAndKeepsTheText)
-// 305. keep default entries untrimmed in runner.trimmedEntries -> get_entries_test.go (MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff)
-// 306. keep default entries untrimmed under --no-input in runner.defaultEntries -> get_entries_test.go (MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff)
+// 305. keep default entries untrimmed in ask.Entries -> get_entries_test.go (MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff)
+// 306. skip ask.Entries on default entries under --no-input in runner.defaultEntries -> get_entries_test.go (MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff)
 // 307. let the cursor leave the typing row after adding in tui.promptModel.addTyped -> prompt_entries_test.go (MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere)
 // 308. skip ticking an option or earlier entry that the added text equals in tui.promptModel.addTyped -> prompt_entries_test.go (MultiTextEqualToAnOptionOrAnEarlierEntryTicksThatOneInstead)
 // 309. show a secret typed entry as typed in tui.promptModel.shownItem -> prompt_entries_test.go (MultiTypedEntriesOfASecretShowAsDotsWhateverTheirLengthAndAreStoredExactly)
@@ -337,6 +337,11 @@
 // 312. drop the default entries of multi text in runner.getInteractive -> get_entries_test.go (MultiTextDefaultTakesAListAPlainValueOrJSONTextWithPromptsOnAndOff)
 // 313. use the menu's empty-multi refusal for multi text in ask.Question.judgeMenu -> get_entries_test.go (MultiTextWithNothingAddedIsRefusedOrSkippedWhenOptional), prompt_entries_test.go (MultiTextStartsWithItsDefaultEntriesTickedAndRefusesNothingTicked)
 // 314. name enter "tick" instead of "add" on the typing row in tui.promptModel.enterVerb -> prompt_entries_test.go (MultiKeyHintsNameWhatEnterDoesNow)
+// 315. quote a secret's text in a refusal in ask.Question.refusedEntry or the "is not one of the options" refusals -> get_secret_text_test.go (RefusalsAtThePromptNeverQuoteASecret)
+// 316. quote a secret's text in runner.validateMatch, runner.validateGetValue or runner.multiList -> get_secret_text_test.go (ErrorsWithPromptsOffNeverQuoteASecret)
+// 317. compare a freeform default with the options before trimming it in runner.getInteractive -> get_secret_text_test.go (MultiFreeformDefaultEqualToAnOptionAfterTrimmingStartsTicked)
+// 318. trim a secret freeform menu's default in runner.getInteractive -> get_secret_text_test.go (SecretFreeformDefaultKeepsItsSpacesAtThePromptAndWithPromptsOff)
+// 319. drop the nested-info check in config.parseOption -> get_secret_text_test.go (OptionInfoThatIsAMapOrAListFailsAtLoadNamingTheVariable)
 package e2e
 
 import (

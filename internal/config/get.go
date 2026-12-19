@@ -118,5 +118,8 @@ func parseOption(item *yaml.Node) (name, hint string, err error) {
 	if len(item.Content) != 2 {
 		return "", "", fmt.Errorf("an item written name: info must have exactly one pair, got %d", len(item.Content)/2)
 	}
+	if item.Content[1].Kind != yaml.ScalarNode {
+		return "", "", fmt.Errorf("the info of option %q must be text", item.Content[0].Value)
+	}
 	return item.Content[0].Value, item.Content[1].Value, nil
 }

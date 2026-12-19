@@ -457,7 +457,9 @@ without waiting.
   `default:` is trimmed the same way, whether enter keeps it or prompts are off.
 - **A menu starts with its `default:` chosen.** Text that isn't an option is
   ignored, unless the menu is `freeform:`: then it is filled in on the typing
-  row with the options unfiltered, and enter takes it.
+  row with the options unfiltered, and enter takes it. A `default:` that
+  equals an option once its spaces are removed (`" x "` for `x`) is that
+  option, also in a `multi:` list and in a list from a variable.
 - **A `freeform:` menu takes text that isn't an option.** The text is trimmed
   and judged by `match:` and `check:`. Text equal to an option is that option,
   and empty text is never an answer. A value that's already set, or a
@@ -505,11 +507,14 @@ without waiting.
 - **With `multi:`, each item must match on its own.**
 - **With `secret: true`, a `freeform:` menu's options stay readable.** Typed
   text shows as dots, also while it searches, and a `default:` that isn't an
-  option shows as `••••`. With `multi:`, so does each typed entry.
+  option shows as `••••`. With `multi:`, so does each typed entry. A refusal
+  or an error about a secret's text, at the prompt or with `--no-input`,
+  gives `****` in its place and still names the patterns.
 - **An option's info is only shown.** `match:`, `default:`, a value that's
   already set and the stored answer all see the name alone.
 - **An option with no pair or more than one**, such as `- {a: one, b: two}`,
-  stops the file from loading, naming the variable. Options from a variable
+  or whose info is a map or a list, stops the file from loading, naming the
+  variable. Options from a variable
   are plain strings only.
 - **Put `get:` steps early**, so nobody waits on a slow command before
   they're asked anything.

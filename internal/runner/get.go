@@ -68,8 +68,8 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 			return fmt.Errorf("--no-input: %w", noneOffered)
 		}
 	}
-	if takesTypedText(getEntry) && val.Kind() == value.KindString && !getEntry.Secret {
-		val = value.Str(strings.TrimSpace(val.String()))
+	if takesTypedText(getEntry) && val.Kind() == value.KindString {
+		val = value.Str(ask.Trim(val.String(), getEntry.Secret))
 	}
 	if getEntry.Multi {
 		entries, err := defaultEntries(getEntry, val, scope.Vars(), execState.dir)
@@ -120,7 +120,7 @@ func acceptAnswer(execState execCtx, getEntry config.GetEntry, scope *scope.Scop
 
 func takeAnswer(execState execCtx, getEntry config.GetEntry, scope *scope.Scope, val value.Value, fromInvocation bool) error {
 	if getEntry.Multi {
-		list, err := multiList(getEntry.VarName, val)
+		list, err := multiList(getEntry.VarName, val, getEntry.Secret)
 		if err != nil {
 			return err
 		}
@@ -190,13 +190,17 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 		if question.Hints, err = renderHints(hintTemplates, scope); err != nil {
 			return fmt.Errorf("get %s options: %w", getEntry.VarName, err)
 		}
-		question.Picks = menuPicks(fromItems, getEntry.Multi, defaultVal, defaults)
 		question.Freeform = getEntry.IsFreeform()
+		if question.Freeform {
+			defaultVal = ask.Trim(defaultVal, getEntry.Secret)
+			defaults = ask.Entries(defaults, getEntry.Secret)
+		}
+		question.Picks = menuPicks(fromItems, getEntry.Multi, defaultVal, defaults)
 		switch {
 		case question.Freeform && getEntry.Multi:
-			question.Entries = typedDefaults(fromItems, defaults, getEntry.Secret)
+			question.Entries = typedDefaults(fromItems, defaults)
 		case question.Freeform:
-			question.Picks, question.Default = freeformStart(fromItems, question.Picks, defaultVal, getEntry.Secret)
+			question.Picks, question.Default = freeformStart(question.Picks, defaultVal)
 		}
 		switch {
 		case getEntry.Multi:
@@ -209,13 +213,10 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 			question.CheckDesc = getEntry.Check
 		}
 	} else if getEntry.Multi {
-		question.Entries = typedDefaults(nil, defaults, getEntry.Secret)
+		question.Entries = ask.Entries(defaults, getEntry.Secret)
 		setEntryRules(&question, getEntry, execState.ctx, scope.Vars(), matcher, patterns, true)
 	} else {
-		question.Default = defaultVal
-		if takesTypedText(getEntry) && !getEntry.Secret {
-			question.Default = strings.TrimSpace(defaultVal)
-		}
+		question.Default = ask.Trim(defaultVal, getEntry.Secret)
 		if getEntry.Check != "" || !matcher.Empty() {
 			question.Check = checkCandidate(execState.ctx, getEntry, scope.Vars(), matcher)
 			question.CheckDesc = validatorDesc(getEntry, matcher, patterns)
@@ -386,47 +387,26 @@ func menuPicks(items []string, multi bool, defaultVal string, defaults []string)
 	return picks
 }
 
-// freeformStart is where a freeform menu opens: a default naming an option
-// picks it, and any other default is text on the typing row, trimmed unless
-// secret.
-func freeformStart(items, picks []string, defaultVal string, secret bool) (start []string, typed string) {
-	if len(picks) > 0 || defaultVal == "" {
+// freeformStart is where a freeform menu opens, given its default already
+// trimmed: a default naming an option picked it, and any other default is
+// text on the typing row.
+func freeformStart(picks []string, defaultVal string) (start []string, typed string) {
+	if len(picks) > 0 {
 		return picks, ""
-	}
-	if !secret {
-		defaultVal = strings.TrimSpace(defaultVal)
-	}
-	if slices.Contains(items, defaultVal) {
-		return []string{defaultVal}, ""
 	}
 	return nil, defaultVal
 }
 
-// typedDefaults is the entries of a multi default that aren't options: the
-// typed entries a prompt starts with, trimmed unless secret and none twice.
-func typedDefaults(options, defaults []string, secret bool) []string {
+// typedDefaults is the entries of a multi default, already counted by
+// ask.Entries, that aren't options: the typed entries a prompt starts with.
+func typedDefaults(options, defaults []string) []string {
 	var typed []string
-	for _, entry := range trimmedEntries(defaults, secret) {
-		if !slices.Contains(options, entry) && !slices.Contains(typed, entry) {
+	for _, entry := range defaults {
+		if !slices.Contains(options, entry) {
 			typed = append(typed, entry)
 		}
 	}
 	return typed
-}
-
-// trimmedEntries is entries as typed text counts: without the spaces around
-// each, unless secret, and without the empty ones.
-func trimmedEntries(entries []string, secret bool) []string {
-	var trimmed []string
-	for _, entry := range entries {
-		if !secret {
-			entry = strings.TrimSpace(entry)
-		}
-		if entry != "" {
-			trimmed = append(trimmed, entry)
-		}
-	}
-	return trimmed
 }
 
 // validateGetValue validates check and (in noPrompts mode) options for a var already in scope.
@@ -445,13 +425,13 @@ func validateGetValue(execState execCtx, getEntry config.GetEntry, vars map[stri
 			for _, sel := range selected {
 				sel := value.Of(sel).String()
 				if !optSet[sel] {
-					return fmt.Errorf("--no-input: %s value %q not in options", getEntry.VarName, sel)
+					return fmt.Errorf("--no-input: %s value %s not in options", getEntry.VarName, ask.Masked(sel, getEntry.Secret))
 				}
 			}
 		} else {
 			val := vars[getEntry.VarName].String()
 			if !optSet[val] {
-				return fmt.Errorf("--no-input: %s value %q not in options", getEntry.VarName, val)
+				return fmt.Errorf("--no-input: %s value %s not in options", getEntry.VarName, ask.Masked(val, getEntry.Secret))
 			}
 		}
 	}
@@ -492,7 +472,7 @@ func validateMatch(getEntry config.GetEntry, vars map[string]value.Value) error 
 	}
 	for _, item := range items {
 		if !matcher.Text(item) {
-			return fmt.Errorf("get %s: %q doesn't match %s", getEntry.VarName, item, patterns)
+			return fmt.Errorf("get %s: %s doesn't match %s", getEntry.VarName, ask.Masked(item, getEntry.Secret), patterns)
 		}
 	}
 	return nil
@@ -519,11 +499,11 @@ func listOf(v value.Value) (value.Value, bool) {
 // environment only give text, and multi: already declares a list, so this is
 // no guess. Any other value is an error rather than quietly becoming a list
 // of one.
-func multiList(name string, v value.Value) (value.Value, error) {
+func multiList(name string, v value.Value, secret bool) (value.Value, error) {
 	if list, ok := listOf(v); ok {
 		return list, nil
 	}
-	return value.Value{}, fmt.Errorf("get %s: multi: %s must be a JSON list, like %s='[\"a\",\"b\"]', got %q", name, name, name, v.String())
+	return value.Value{}, fmt.Errorf("get %s: multi: %s must be a JSON list, like %s='[\"a\",\"b\"]', got %s", name, name, name, ask.Masked(v.String(), secret))
 }
 
 // defaultList reads a multi: default the way an author may write it: as
@@ -572,7 +552,7 @@ func entriesOf(list value.Value) []string {
 func defaultEntries(getEntry config.GetEntry, val value.Value, vars map[string]value.Value, base string) ([]string, error) {
 	entries := entriesOf(defaultList(val))
 	if !getEntry.IsPath() && (!getEntry.HasOptions() || getEntry.IsFreeform()) {
-		entries = entriesOf(value.Of(anyStrings(trimmedEntries(entries, getEntry.Secret))))
+		entries = ask.Entries(entries, getEntry.Secret)
 	}
 	if getEntry.IsPath() {
 		var unique []string
