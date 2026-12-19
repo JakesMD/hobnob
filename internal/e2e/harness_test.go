@@ -302,6 +302,9 @@
 // 277. drop the no-options check from runner.getFromNoPrompts -> get_answers_test.go (OptionalMenuWithNoOptionsAndADefaultIsEmptyWithPromptsOff, RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithPromptsOff)
 // 278. drop the trimming of the search text in tui.matchRows or the page's matchAll -> internal/testdata/search_cases.json (spaces around the search are ignored), run by tui/search_cases_test.go and browser/search_cases_test.go
 // 279. lowercase a whole word in the page's search, or count bytes or UTF-16 units in either search -> internal/testdata/search_cases.json (sigma, dotted I, length cases)
+// 280. drop the map check on default: in config.parseGetNode -> get_answers_test.go (MapDefaultFailsAtLoadNamingTheVariable)
+// 281. leave a text prompt's default untrimmed in runner.getInteractive -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
+// 282. leave a text default untrimmed in runner.getFromNoPrompts, or trim a secret's -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
 package e2e
 
 import (

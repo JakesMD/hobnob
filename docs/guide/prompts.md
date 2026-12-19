@@ -310,7 +310,8 @@ without waiting.
   required`.
 - **White space around a typed answer is removed**, in the terminal and the
   browser alike, and an answer of only white space counts as empty. A
-  [`secret: true`](secrets.md) answer keeps its exact text.
+  [`secret: true`](secrets.md) answer keeps its exact text. A text prompt's
+  `default:` is trimmed the same way, whether enter keeps it or prompts are off.
 - **A menu starts with its `default:` chosen.** Text that isn't an option is
   ignored.
 - **With `multi:`, `default:` can be written three ways**: a list
@@ -320,7 +321,7 @@ without waiting.
   A list may hold templates and spread, like `[.BASE..., extra]`. A variable it refers
   to can hold any of these. All three work with prompts on or off, and for
   `type: file` and `dir` too. A list `default:` without `multi:` stops the
-  file from loading, naming the variable.
+  file from loading, naming the variable, and so does a map `default:`.
 - **A `multi:` value that's already set must be a list**, or text that's a
   JSON list, such as `CATEGORIES='["history","music"]'` on the command line or
   in your shell. Other text, like `CATEGORIES=history`, stops the task. An

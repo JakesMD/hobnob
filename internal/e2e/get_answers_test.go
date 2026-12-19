@@ -365,3 +365,58 @@ func TestE2E_Get_RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithP
 		})
 	}
 }
+
+func TestE2E_Get_TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret(t *testing.T) {
+	// given a text get: whose default: has spaces around it, and a secret one,
+	// when run with prompts off and when enter keeps the default, then the
+	// text default is stored trimmed both ways and the secret's exact (why:
+	// a default is judged like a typed answer)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - NAME: { default: "  ada " }
+		          - PW: { secret: true, default: " pw " }
+		      - run: '[ "{{.NAME}}" = "ada" ] && [ "{{.PW}}" = " pw " ] && echo ok'
+	`
+
+	// Act
+	off := Yml(t, yml, "t", "--no-input")
+	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true, Answers: map[string][]string{"NAME": {""}, "PW": {""}}})
+
+	// Assert
+	off.OK(t)
+	off.Out(t, "t │ ok")
+	on.OK(t)
+	on.Out(t, "t │ ok")
+	if got := on.Prompts[0].Default; got != "ada" {
+		t.Errorf("text prompt started with %q, want %q", got, "ada")
+	}
+}
+
+func TestE2E_Get_MapDefaultFailsAtLoadNamingTheVariable(t *testing.T) {
+	// given a default: written as a map, with and without multi:, when the
+	// file loads, then it fails naming the variable (why: a map was silently
+	// ignored before, and a prompt can't start from one)
+	for name, modifiers := range map[string]string{"single": "default: {k: v}", "multi": "multi: true, default: {k: v}"} {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			yml := `
+				tasks:
+				  t:
+				    steps:
+				      - get:
+				          - OPTS: { ` + modifiers + ` }
+			`
+
+			// Act
+			res := Yml(t, yml, "t", "--no-input")
+
+			// Assert
+			res.Fails(t)
+			res.Err(t, `get entry "OPTS": default: can't be a map`)
+		})
+	}
+}

@@ -68,6 +68,9 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 			return fmt.Errorf("--no-input: %w", noneOffered)
 		}
 	}
+	if isTextBox(getEntry) && val.Kind() == value.KindString && !getEntry.Secret {
+		val = value.Str(strings.TrimSpace(val.String()))
+	}
 	var entries []string
 	if getEntry.Multi {
 		if entries, err = defaultEntries(getEntry, val, scope.Vars(), execState.dir); err != nil {
@@ -88,6 +91,12 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 	}
 	logVar(execState, getEntry, scope, "default")
 	return nil
+}
+
+// isTextBox reports whether the entry asks for one typed text: no options,
+// no list, no path.
+func isTextBox(getEntry config.GetEntry) bool {
+	return !getEntry.HasOptions() && !getEntry.Multi && !getEntry.IsPath()
 }
 
 // acceptAnswer takes an answer nobody typed at a prompt (a value already in
@@ -185,6 +194,9 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 		}
 	} else {
 		question.Default = defaultVal
+		if isTextBox(getEntry) && !getEntry.Secret {
+			question.Default = strings.TrimSpace(defaultVal)
+		}
 		if getEntry.Check != "" || !matcher.Empty() {
 			question.Check = checkCandidate(execState.ctx, getEntry, scope.Vars(), matcher)
 			question.CheckDesc = validatorDesc(getEntry, matcher, patterns)

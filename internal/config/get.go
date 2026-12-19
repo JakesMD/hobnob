@@ -76,6 +76,9 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 			case "check":
 				entry.Check = fieldVal.Value
 			case "default":
+				if fieldVal.Kind == yaml.MappingNode {
+					return nil, fmt.Errorf("get entry %q: default: can't be a map", entry.VarName)
+				}
 				tmpl, err := literal.Parse(entry.VarName+" default", fieldVal)
 				if err != nil {
 					return nil, fmt.Errorf("get entry %q default: %w", entry.VarName, err)
