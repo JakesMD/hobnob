@@ -107,6 +107,9 @@ func getPathInteractive(execState execCtx, getEntry config.GetEntry, scope *scop
 		if err != nil {
 			return fmt.Errorf("get %s default: %w", name, err)
 		}
+		if getEntry.Multi {
+			val = defaultList(val)
+		}
 		if !val.IsEmpty() {
 			if items, ok := val.Any().([]any); ok {
 				for _, item := range items {

@@ -698,3 +698,120 @@ func TestE2E_Get_OptionalWithDefaultUsesDefaultWithPromptsOff(t *testing.T) {
 	res.OK(t)
 	res.Lines(t, "count=3 color=green note=none")
 }
+
+func TestE2E_Get_MultiDefaultFormsGiveTheSameListAtThePromptAndWithPromptsOff(t *testing.T) {
+	// given multi: true menus whose default: is a YAML list, a plain value
+	// and JSON text, when run with and without prompts, then each form
+	// starts the same entries at the prompt and stores them with --no-input
+	// (why: the simplest spelling must work wherever the task runs)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - AS_LIST:
+		              multi: true
+		              options: [alpha, beta, gamma]
+		              default: [alpha, gamma]
+		          - AS_PLAIN:
+		              multi: true
+		              options: [alpha, beta, gamma]
+		              default: beta
+		          - AS_JSON:
+		              multi: true
+		              options: [alpha, beta, gamma]
+		              default: '["alpha","gamma"]'
+		      - run: echo list={{.AS_LIST}} plain={{.AS_PLAIN}} json={{.AS_JSON}}
+	`
+
+	// Act
+	off := Yml(t, yml, "t", "--no-input")
+	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true, Answers: map[string][]string{
+		"AS_LIST": {"alpha,gamma"}, "AS_PLAIN": {"beta"}, "AS_JSON": {"alpha,gamma"},
+	}})
+
+	// Assert
+	off.OK(t)
+	off.Lines(t, "list=[alpha,gamma] plain=[beta] json=[alpha,gamma]")
+	on.OK(t)
+	on.Lines(t, "list=[alpha,gamma] plain=[beta] json=[alpha,gamma]")
+	if got := []string{on.Prompts[0].Default, on.Prompts[1].Default, on.Prompts[2].Default}; got[0] != "alpha,gamma" || got[1] != "beta" || got[2] != "alpha,gamma" {
+		t.Errorf("menus started ticked with %q, want [alpha,gamma beta alpha,gamma]", got)
+	}
+}
+
+func TestE2E_Get_MultiListDefaultTakesTemplatesAndSpread(t *testing.T) {
+	// given a multi: default: list with a template and a spread of another
+	// variable, when run --no-input, then the list holds the rendered entry
+	// and the spliced ones (why: ADR 0004 spread works in every list literal)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - set:
+		          - TAGS: [a, b]
+		      - get:
+		          - PICKED:
+		              multi: true
+		              default: [.TAGS..., "x-{{ .SUFFIX }}"]
+		      - run: echo picked={{.PICKED}}
+	`
+
+	// Act
+	res := Yml(t, yml, "t", "--no-input", "SUFFIX=1")
+
+	// Assert
+	res.OK(t)
+	res.Lines(t, "picked=[a,b,x-1]")
+}
+
+func TestE2E_Get_MultiDefaultReferringToAPlainValueOrAListWorks(t *testing.T) {
+	// given a multi: default: that is a bare reference, when the variable
+	// holds a plain value and when it holds a list, then both give a list
+	// (why: the author can't know which form a variable holds)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - PICKED:
+		              multi: true
+		              default: .SRC
+		      - run: echo picked={{.PICKED}}
+	`
+
+	// Act
+	plain := Yml(t, yml, "t", "--no-input", "SRC=bug")
+	list := Yml(t, yml, "t", "--no-input", `SRC=["bug","ui"]`)
+
+	// Assert
+	plain.OK(t)
+	plain.Lines(t, "picked=[bug]")
+	list.OK(t)
+	list.Lines(t, "picked=[bug,ui]")
+}
+
+func TestE2E_Get_ListDefaultWithoutMultiFailsAtLoadNamingTheVariable(t *testing.T) {
+	// given a default: written as a list on an entry without multi:, when
+	// the file loads, then it fails naming the variable (why: it was
+	// silently ignored before, hiding the missing multi:)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - TAGS:
+		              default: [a, b]
+	`
+
+	// Act
+	res := Yml(t, yml, "t", "--no-input")
+
+	// Assert
+	res.Fails(t)
+	res.Err(t, `"TAGS"`, "multi: true")
+}

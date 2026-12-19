@@ -30,6 +30,7 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 		}
 		entry := GetEntry{VarName: varName}
 		modifiers := item.Content[1]
+		defaultIsList := false
 		if modifiers.Kind != yaml.MappingNode {
 			return nil, fmt.Errorf("get entry %q modifiers must be a mapping", entry.VarName)
 		}
@@ -74,16 +75,20 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 			case "check":
 				entry.Check = fieldVal.Value
 			case "default":
-				tmpl, err := literal.Single(fieldVal.Value)
+				tmpl, err := literal.Parse(entry.VarName+" default", fieldVal)
 				if err != nil {
 					return nil, fmt.Errorf("get entry %q default: %w", entry.VarName, err)
 				}
 				entry.DefaultTmpl = tmpl
+				defaultIsList = fieldVal.Kind == yaml.SequenceNode
 			case "secret":
 				entry.Secret = parseBool(fieldVal)
 			case "optional":
 				entry.Optional = parseBool(fieldVal)
 			}
+		}
+		if defaultIsList && !entry.Multi {
+			return nil, fmt.Errorf("get entry %q: default: is a list but the entry has no multi: true", entry.VarName)
 		}
 		if entry.IsPath() && (len(entry.FromList) > 0 || !entry.FromTmpl.IsZero()) {
 			return nil, fmt.Errorf("get entry %q: options: can't be used with type: %s; leave out type: for a menu of paths", entry.VarName, entry.Type)

@@ -751,3 +751,46 @@ func TestE2E_GetPath_ErroringCheckRefusesThePickShowingItsError(t *testing.T) {
 		t.Errorf("prompts %+v, want the pick refused with a check failed error", res.Prompts)
 	}
 }
+
+func TestE2E_GetPath_MultiDefaultTakesAListAPlainValueAndJSONText(t *testing.T) {
+	// given multi: type: file entries whose default: is a list, a plain path
+	// and JSON text, when run --no-input and at the prompt, then each
+	// resolves its relative paths as today and starts the same picks (why: a
+	// multi picker reads defaults like a multi menu)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - AS_LIST:
+		              type: file
+		              multi: true
+		              default: [a.txt, b.txt]
+		          - AS_PLAIN:
+		              type: file
+		              multi: true
+		              default: a.txt
+		          - AS_JSON:
+		              type: file
+		              multi: true
+		              default: '["a.txt","b.txt"]'
+		      - run: echo list={{.AS_LIST | len}} plain={{.AS_PLAIN | len}} json={{.AS_JSON | len}}
+	`
+	files := pathFiles(yml)
+	files["a.txt"], files["b.txt"] = "a", "b"
+
+	// Act
+	off := Run(t, Case{Files: files, Args: []string{"t", "--no-input"}})
+	on := Run(t, Case{Files: files, Args: []string{"t"}, TTY: true, Answers: map[string][]string{
+		"AS_LIST": {"a.txt,b.txt"}, "AS_PLAIN": {"a.txt"}, "AS_JSON": {"a.txt,b.txt"},
+	}})
+
+	// Assert
+	off.OK(t)
+	off.Lines(t, "list=2 plain=1 json=2")
+	on.OK(t)
+	if got := []string{on.Prompts[0].Default, on.Prompts[1].Default, on.Prompts[2].Default}; got[0] != "a.txt,b.txt" || got[1] != "a.txt" || got[2] != "a.txt,b.txt" {
+		t.Errorf("pickers started with %q, want [a.txt,b.txt a.txt a.txt,b.txt]", got)
+	}
+}
