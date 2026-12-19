@@ -1,0 +1,80 @@
+[
+  {
+    "name": "empty search keeps every option in its own order",
+    "query": "",
+    "options": [{"name": "zeta"}, {"name": "alpha"}, {"name": "mid"}],
+    "want": ["zeta", "alpha", "mid"]
+  },
+  {
+    "name": "no match returns nothing",
+    "query": "xyz",
+    "options": [{"name": "main"}, {"name": "develop"}],
+    "want": []
+  },
+  {
+    "name": "letters must appear in order",
+    "query": "ain",
+    "options": [{"name": "main"}, {"name": "nail"}],
+    "want": ["main"]
+  },
+  {
+    "name": "better score ranks first, not own order",
+    "query": "fix",
+    "options": [{"name": "prefix-thing"}, {"name": "fix"}, {"name": "xif-f-i-x"}],
+    "want": ["fix", "prefix-thing", "xif-f-i-x"]
+  },
+  {
+    "name": "consecutive letters beat scattered ones",
+    "query": "bug",
+    "options": [{"name": "b-u-g"}, {"name": "debug"}],
+    "want": ["debug", "b-u-g"]
+  },
+  {
+    "name": "a word start beats the middle of a word",
+    "query": "c",
+    "options": [{"name": "abcd"}, {"name": "x-cd"}],
+    "want": ["x-cd", "abcd"]
+  },
+  {
+    "name": "ties keep the options' own order",
+    "query": "a",
+    "options": [{"name": "ba"}, {"name": "ca"}, {"name": "da"}],
+    "want": ["ba", "ca", "da"]
+  },
+  {
+    "name": "a shorter option wins an otherwise equal score",
+    "query": "ab",
+    "options": [{"name": "abxx"}, {"name": "ab"}],
+    "want": ["ab", "abxx"]
+  },
+  {
+    "name": "case is ignored in the query",
+    "query": "MAIN",
+    "options": [{"name": "main"}, {"name": "domain"}],
+    "want": ["main", "domain"]
+  },
+  {
+    "name": "case is ignored in the option",
+    "query": "dev",
+    "options": [{"name": "Develop"}, {"name": "STAGING"}],
+    "want": ["Develop"]
+  },
+  {
+    "name": "non-ASCII letters match regardless of case",
+    "query": "école",
+    "options": [{"name": "École-normale"}, {"name": "ecole"}],
+    "want": ["École-normale"]
+  },
+  {
+    "name": "non-ASCII letters count as one character each",
+    "query": "ñ",
+    "options": [{"name": "año"}, {"name": "ano"}],
+    "want": ["año"]
+  },
+  {
+    "name": "characters outside the basic plane count as one character",
+    "query": "ab",
+    "options": [{"name": "😀ab"}, {"name": "a😀b"}],
+    "want": ["😀ab", "a😀b"]
+  }
+]
