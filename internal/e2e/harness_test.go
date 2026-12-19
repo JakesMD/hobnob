@@ -313,6 +313,16 @@
 // 288. store the hint with the name instead of the name alone in config.parseOption -> get_hints_test.go (OptionsMixHintsAndPlainStringsAndTheAnswerIsTheName, MatchDefaultAndPresetSeeTheNameAlone)
 // 289. leave the hint out of the joined text in tui.promptModel.rows or the page's optionText -> internal/testdata/search_cases.json (hint-only and across-name-and-hint cases), tui/prompt_hints_test.go (SearchMatchesTheHintAndAcrossNameAndHint)
 // 290. stop cutting a hint off with … in tui.promptModel.renderRow -> prompt_hints_test.go (LongHintIsCutOffWithAnEllipsisSoTheRowStaysOnOneLine)
+// 291. refuse typed text that isn't an option on a freeform menu in ask.Question.judgeMenu -> get_freeform_test.go (FreeformMenuStoresAnOptionOrTypedText)
+// 292. leave a closed menu open to typed text in ask.Question.judgeMenu -> get_freeform_test.go (ClosedMenuStillRefusesTypedText), ask freeform_test.go (Judge_TypedTextOnAMenu)
+// 293. drop match: from a freeform menu's Check in runner.getInteractive -> get_freeform_test.go (FreeformTypedAnswerMustPassMatchAndCheck)
+// 294. keep checking a freeform default against the options under --no-input in runner.validateGetValue -> get_freeform_test.go (FreeformDefaultOutsideTheOptionsIsAcceptedWithPromptsOff)
+// 295. fill a freeform default that isn't an option in as a pick, not typed text, in runner.freeformStart -> get_freeform_test.go (FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow)
+// 296. stop a freeform menu with no options falling back to the typing row in runner.getInteractive -> get_freeform_test.go (FreeformWithNoOptionsIsTheTypingRowAlone)
+// 297. let the cursor stay on an option when a search matches nothing on a freeform menu, in tui.promptModel.updateMenuWithTyping -> prompt_freeform_test.go (FreeformSearchFillsTheTypingRowAndTheCursorLandsOnItWhenNothingMatches)
+// 298. filter the options while writing on the typing row in tui.promptModel.updateMenuWithTyping -> prompt_freeform_test.go (FreeformWritingOnTheRowDoesNotFilterTheOptions)
+// 299. send the cursor to the first option after clearing written text in tui.promptModel.clearText -> prompt_freeform_test.go (FreeformEscAndBackspaceClearASearchBackToTheFirstOptionButKeepTheCursorOnWrittenText)
+// 300. show a freeform secret's search text in tui.promptModel.shownText -> prompt_freeform_test.go (FreeformSecretKeepsOptionsReadableAndHidesTypedTextAlsoWhileSearching)
 package e2e
 
 import (

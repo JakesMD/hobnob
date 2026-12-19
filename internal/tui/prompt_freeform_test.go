@@ -103,6 +103,7 @@ func TestPromptModel_FreeformEscAndBackspaceClearASearchBackToTheFirstOptionButK
 	// Act
 	searched = pressSel(searched, key(tea.KeyEsc))
 	written = pressSel(written, key(tea.KeyBackspace))
+	escaped := pressSel(typeInto(written, "b"), key(tea.KeyEsc))
 
 	// Assert
 	if view := searched.View(); !strings.Contains(view, "▶ main") || !strings.Contains(view, "type your own") {
@@ -110,6 +111,9 @@ func TestPromptModel_FreeformEscAndBackspaceClearASearchBackToTheFirstOptionButK
 	}
 	if view := written.View(); !strings.Contains(view, "▶ other › ") || strings.Contains(view, "▶ main") {
 		t.Errorf("written view %q, want the cursor still on the row", view)
+	}
+	if view := escaped.View(); !strings.Contains(view, "▶ other › ") || strings.Contains(view, "▶ main") {
+		t.Errorf("escaped view %q, want the cursor still on the row", view)
 	}
 }
 
