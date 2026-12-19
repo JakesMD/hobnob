@@ -47,6 +47,7 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 					return nil, fmt.Errorf("get entry %q: type: must be text, file or dir, got %q", entry.VarName, fieldVal.Value)
 				}
 			case "options":
+				entry.OptionsGiven = true
 				if fieldVal.Kind == yaml.SequenceNode {
 					for _, option := range fieldVal.Content {
 						entry.FromList = append(entry.FromList, option.Value)
