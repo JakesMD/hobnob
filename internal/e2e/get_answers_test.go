@@ -192,3 +192,176 @@ func TestE2E_Browser_TextAnswerIsTrimmedAndASecretKeepsItsSpaces(t *testing.T) {
 	res.OK(t)
 	res.Out(t, "t │ exact")
 }
+
+func TestE2E_Get_EmptyOptionsWithAPathTypeFailsAtLoadNamingTheVariable(t *testing.T) {
+	// given options: [] on a type: file and a type: dir entry, when the file
+	// loads, then each fails naming the variable (why: options: with a path
+	// type is an error, however empty the list)
+	for _, kind := range []string{"file", "dir"} {
+		t.Run(kind, func(t *testing.T) {
+			// Arrange
+			yml := `
+				tasks:
+				  t:
+				    steps:
+				      - get:
+				          - PATH_VAR:
+				              type: ` + kind + `
+				              options: []
+				              default: a.txt
+			`
+
+			// Act
+			res := Yml(t, yml, "t", "--no-input")
+
+			// Assert
+			res.Fails(t)
+			res.Err(t, `get entry "PATH_VAR": options: can't be used with type: `+kind)
+		})
+	}
+}
+
+func TestE2E_Get_TabsAroundATextAnswerAreRemovedAndALoneTabIsEmpty(t *testing.T) {
+	// given a required text get: and an optional one, when the answers have
+	// tabs around them or are only a tab, then the text is stored without
+	// them and the lone tab is refused or skips (why: the browser posts tabs
+	// the terminal turns into spaces)
+	// Arrange
+	c := Case{
+		Yml: `
+			tasks:
+			  t:
+			    steps:
+			      - get:
+			          - NAME: {}
+			          - NOTE: { optional: true }
+			      - run: echo "name=[{{.NAME}}] note=[{{.NOTE}}]"
+		`,
+		Args:    []string{"t"},
+		Answers: map[string][]string{"NAME": {"\t", "\tada\t"}, "NOTE": {"\t"}},
+		TTY:     true,
+	}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	res.Lines(t, "name=[ada] note=[]")
+	if got := res.Prompts[0].Refusals; len(got) != 1 {
+		t.Errorf("refusals = %q, want one for the lone tab", got)
+	}
+}
+
+func TestE2E_Get_SecretAnswerKeepsItsTabs(t *testing.T) {
+	// given a secret get:, when the answer has tabs around it, then they are
+	// kept (why: a secret's exact text is the answer)
+	// Arrange
+	c := Case{
+		Yml: `
+			tasks:
+			  t:
+			    steps:
+			      - get:
+			          - PW: { secret: true }
+			      - run: '[ "{{.PW}}" = "$(printf "\tpw\t")" ] && echo exact'
+		`,
+		Args:    []string{"t"},
+		Answers: map[string][]string{"PW": {"\tpw\t"}},
+		TTY:     true,
+	}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	res.Out(t, "t │ exact")
+}
+
+func TestE2E_Browser_TabsAroundATextAnswerAreRemovedAndALoneTabIsRefused(t *testing.T) {
+	// given a required text get:, when the page posts a lone tab and then an
+	// answer with tabs around it, then the tab is refused and the answer is
+	// stored without them (why: the browser follows the terminal's rules)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - NAME: {}
+		      - run: '[ "{{.NAME}}" = "Grace" ] && echo trimmed'
+	`
+	c := Case{Yml: yml, Args: []string{"--browser", "t"}, Browser: func(b *Browser) {
+		tab := b.Open()
+		asked := tab.Screen(browser.ScreenPrompt)
+		b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": "\t"})
+		refused := tab.Until(func(s browser.Snapshot) bool { return s.Prompt != nil && s.Prompt.Refusal != "" })
+		b.Post("answer", map[string]any{"id": refused.Prompt.ID, "value": "\tGrace\t"})
+		tab.Screen(browser.ScreenDone)
+	}}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	res.Out(t, "t │ trimmed")
+}
+
+func TestE2E_Get_OptionalMenuWithNoOptionsAndADefaultIsEmptyWithPromptsOff(t *testing.T) {
+	// given optional menus with a default: and no options, from an empty
+	// list and from a match: that leaves none, single and multi, when run
+	// --no-input, then each is empty ([] under multi:) like at the prompt
+	// (why: the same task must behave the same either way)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - EMPTY: { options: [], optional: true, default: a }
+		          - EMPTY_MANY: { options: [], optional: true, multi: true, default: [a] }
+		          - NONE_MATCH: { options: [a, b], match: ["z*"], optional: true, default: a }
+		          - NONE_MATCH_MANY: { options: [a, b], match: ["z*"], optional: true, multi: true, default: [a] }
+		      - run: echo "[{{.EMPTY}}] {{.EMPTY_MANY}} [{{.NONE_MATCH}}] {{.NONE_MATCH_MANY}}"
+	`
+
+	// Act
+	res := Yml(t, yml, "t", "--no-input")
+
+	// Assert
+	res.OK(t)
+	res.Lines(t, "[] [] [] []")
+}
+
+func TestE2E_Get_RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithPromptsOff(t *testing.T) {
+	// given required menus with a default: and no options, from an empty list
+	// and from a match: that leaves none, when run --no-input, then each
+	// stops naming the variable (why: a failed lookup is not a wrong default)
+	for name, lists := range map[string][2]string{
+		"empty list":      {"[]", "[]"},
+		"match left none": {"[a, b]", "['z*']"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			yml := `
+				tasks:
+				  t:
+				    steps:
+				      - get:
+				          - TAG:
+				              options: ` + lists[0] + `
+				              match: ` + lists[1] + `
+				              default: a
+			`
+
+			// Act
+			res := Yml(t, yml, "t", "--no-input")
+
+			// Assert
+			res.Fails(t)
+			res.Err(t, "get TAG: no options")
+		})
+	}
+}

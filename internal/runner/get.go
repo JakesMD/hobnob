@@ -52,6 +52,22 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 	if err != nil {
 		return fmt.Errorf("get %s default: %w", getEntry.VarName, err)
 	}
+	if getEntry.HasOptions() {
+		matcher, patterns, err := resolveMatch(getEntry, scope.Vars())
+		if err != nil {
+			return err
+		}
+		items, noneOffered, err := offeredOptions(getEntry, scope.Vars(), matcher, patterns)
+		if err != nil {
+			return err
+		}
+		if len(items) == 0 {
+			if getEntry.Optional {
+				return acceptAnswer(execState, getEntry, scope, value.Nil(), false)
+			}
+			return fmt.Errorf("--no-input: %w", noneOffered)
+		}
+	}
 	var entries []string
 	if getEntry.Multi {
 		if entries, err = defaultEntries(getEntry, val, scope.Vars(), execState.dir); err != nil {
@@ -135,11 +151,6 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 		}
 	}
 
-	fromItems, err := eval.ResolveItemStrings(getEntry.FromList, getEntry.FromTmpl.Value, scope.Vars(), "get "+getEntry.VarName)
-	if err != nil {
-		return err
-	}
-
 	matcher, patterns, err := resolveMatch(getEntry, scope.Vars())
 	if err != nil {
 		return err
@@ -150,10 +161,9 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 		Multi: getEntry.Multi, Secret: getEntry.Secret, Optional: getEntry.Optional,
 	}
 	if getEntry.HasOptions() {
-		noneOffered := fmt.Errorf("get %s: no options to choose from", getEntry.VarName)
-		if len(fromItems) > 0 {
-			fromItems = filterMatching(fromItems, matcher)
-			noneOffered = fmt.Errorf("get %s: no options match %s", getEntry.VarName, patterns)
+		fromItems, noneOffered, err := offeredOptions(getEntry, scope.Vars(), matcher, patterns)
+		if err != nil {
+			return err
 		}
 		if len(fromItems) == 0 {
 			if getEntry.Optional {
@@ -190,6 +200,21 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 	scope.Set(getEntry.VarName, val, getEntry.Secret)
 	logVar(execState, getEntry, scope, "")
 	return nil
+}
+
+// offeredOptions is the options a menu shows: its list, less what match:
+// excludes. When that leaves none, noneOffered says why.
+func offeredOptions(getEntry config.GetEntry, vars map[string]value.Value, matcher glob.Matcher, patterns string) (items []string, noneOffered, err error) {
+	items, err = eval.ResolveItemStrings(getEntry.FromList, getEntry.FromTmpl.Value, vars, "get "+getEntry.VarName)
+	if err != nil {
+		return nil, nil, err
+	}
+	noneOffered = fmt.Errorf("get %s: no options to choose from", getEntry.VarName)
+	if len(items) > 0 {
+		items = filterMatching(items, matcher)
+		noneOffered = fmt.Errorf("get %s: no options match %s", getEntry.VarName, patterns)
+	}
+	return items, noneOffered, nil
 }
 
 // getSource says where a value already in scope came from, for the note on

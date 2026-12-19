@@ -296,6 +296,10 @@
 // 271. drop the closed-menu option check on a multi: default under --no-input -> get_test.go (MultiDefaultOutsideAClosedMenuStillFailsWithPromptsOff)
 // 272. drop the resolved-path dedupe in runner.defaultEntries -> get_path_test.go (MultiFileDefaultNamingTheSamePathTwiceIsOneEntryWithPromptsOff)
 // 273. read only a text default as a directory in runner.isDirDefault, not a one-entry list -> get_path_test.go (MultiDirectoryDefaultIsNoAnswerInEveryFormWithPromptsOff)
+// 274. test len(FromList) instead of HasOptions in config.parseGetNode's options-with-a-path-type check -> get_answers_test.go (EmptyOptionsWithAPathTypeFailsAtLoadNamingTheVariable)
+// 275. trim only the space character in ask.Question.trimmed -> get_answers_test.go (TabsAroundATextAnswerAreRemovedAndALoneTabIsEmpty, Browser_TabsAroundATextAnswerAreRemovedAndALoneTabIsRefused)
+// 276. trim a secret's tabs too in ask.Question.trimmed -> get_answers_test.go (SecretAnswerKeepsItsTabs)
+// 277. drop the no-options check from runner.getFromNoPrompts -> get_answers_test.go (OptionalMenuWithNoOptionsAndADefaultIsEmptyWithPromptsOff, RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithPromptsOff)
 package e2e
 
 import (

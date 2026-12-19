@@ -90,13 +90,13 @@ func (q Question) judgeText(answer Answer) Verdict {
 	return q.checked(value.Str(text))
 }
 
-// trimmed is typed text as an answer: without the spaces around it, unless
+// trimmed is typed text as an answer: without the white space around it, unless
 // the question is a secret, whose exact text is kept.
 func (q Question) trimmed(typed string) string {
 	if q.Secret {
 		return typed
 	}
-	return strings.Trim(typed, " ")
+	return strings.TrimSpace(typed)
 }
 
 func (q Question) judgeMenu(answer Answer) Verdict {

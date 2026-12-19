@@ -91,7 +91,7 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 		if defaultIsList && !entry.Multi {
 			return nil, fmt.Errorf("get entry %q: default: is a list but the entry has no multi: true", entry.VarName)
 		}
-		if entry.IsPath() && (len(entry.FromList) > 0 || !entry.FromTmpl.IsZero()) {
+		if entry.IsPath() && entry.HasOptions() {
 			return nil, fmt.Errorf("get entry %q: options: can't be used with type: %s; leave out type: for a menu of paths", entry.VarName, entry.Type)
 		}
 		entries = append(entries, entry)
