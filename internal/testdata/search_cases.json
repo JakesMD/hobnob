@@ -1,0 +1,152 @@
+[
+  {
+    "name": "empty search keeps every option in its own order",
+    "query": "",
+    "options": [{"name": "zeta"}, {"name": "alpha"}, {"name": "mid"}],
+    "want": ["zeta", "alpha", "mid"]
+  },
+  {
+    "name": "no match returns nothing",
+    "query": "xyz",
+    "options": [{"name": "main"}, {"name": "develop"}],
+    "want": []
+  },
+  {
+    "name": "letters must appear in order",
+    "query": "ain",
+    "options": [{"name": "main"}, {"name": "nail"}],
+    "want": ["main"]
+  },
+  {
+    "name": "better score ranks first, not own order",
+    "query": "fix",
+    "options": [{"name": "prefix-thing"}, {"name": "fix"}, {"name": "xif-f-i-x"}],
+    "want": ["fix", "prefix-thing", "xif-f-i-x"]
+  },
+  {
+    "name": "consecutive letters beat scattered ones",
+    "query": "bug",
+    "options": [{"name": "b-u-g"}, {"name": "debug"}],
+    "want": ["debug", "b-u-g"]
+  },
+  {
+    "name": "a word start beats the middle of a word",
+    "query": "c",
+    "options": [{"name": "abcd"}, {"name": "x-cd"}],
+    "want": ["x-cd", "abcd"]
+  },
+  {
+    "name": "ties keep the options' own order",
+    "query": "a",
+    "options": [{"name": "ba"}, {"name": "ca"}, {"name": "da"}],
+    "want": ["ba", "ca", "da"]
+  },
+  {
+    "name": "a shorter option wins an otherwise equal score",
+    "query": "ab",
+    "options": [{"name": "abxx"}, {"name": "ab"}],
+    "want": ["ab", "abxx"]
+  },
+  {
+    "name": "case is ignored in the query",
+    "query": "MAIN",
+    "options": [{"name": "main"}, {"name": "domain"}],
+    "want": ["main", "domain"]
+  },
+  {
+    "name": "case is ignored in the option",
+    "query": "dev",
+    "options": [{"name": "Develop"}, {"name": "STAGING"}],
+    "want": ["Develop"]
+  },
+  {
+    "name": "non-ASCII letters match regardless of case",
+    "query": "école",
+    "options": [{"name": "École-normale"}, {"name": "ecole"}],
+    "want": ["École-normale"]
+  },
+  {
+    "name": "non-ASCII letters count as one character each",
+    "query": "ñ",
+    "options": [{"name": "año"}, {"name": "ano"}],
+    "want": ["año"]
+  },
+  {
+    "name": "characters outside the basic plane count as one character",
+    "query": "ab",
+    "options": [{"name": "😀ab"}, {"name": "a😀b"}],
+    "want": ["😀ab", "a😀b"]
+  },
+  {
+    "name": "spaces around the search are ignored",
+    "query": " main ",
+    "options": [{"name": "domain"}, {"name": "main"}],
+    "want": ["main", "domain"]
+  },
+  {
+    "name": "an underscore starts a word",
+    "query": "c",
+    "options": [{"name": "abcd"}, {"name": "x_cd"}],
+    "want": ["x_cd", "abcd"]
+  },
+  {
+    "name": "a dot starts a word",
+    "query": "c",
+    "options": [{"name": "abcd"}, {"name": "x.cd"}],
+    "want": ["x.cd", "abcd"]
+  },
+  {
+    "name": "the first letter starts a word",
+    "query": "a",
+    "options": [{"name": "xa"}, {"name": "ax"}],
+    "want": ["ax", "xa"]
+  },
+  {
+    "name": "length counts characters, not bytes",
+    "query": "a",
+    "options": [{"name": "abc"}, {"name": "añ"}],
+    "want": ["añ", "abc"]
+  },
+  {
+    "name": "length counts characters, not UTF-16 units",
+    "query": "a",
+    "options": [{"name": "abc"}, {"name": "a😀"}],
+    "want": ["a😀", "abc"]
+  },
+  {
+    "name": "a capital sigma matches a lower-case sigma",
+    "query": "σ",
+    "options": [{"name": "ΟΔΟΣ"}, {"name": "οδος"}],
+    "want": ["ΟΔΟΣ"]
+  },
+  {
+    "name": "a dotted capital I counts as one i",
+    "query": "i",
+    "options": [{"name": "İstanbul"}, {"name": "istanbul"}],
+    "want": ["İstanbul", "istanbul"]
+  },
+  {
+    "name": "a match in the hint only finds the option",
+    "query": "week",
+    "options": [{"name": "main", "hint": "2 hours ago"}, {"name": "fix", "hint": "last week"}],
+    "want": ["fix"]
+  },
+  {
+    "name": "a match across the name and the hint finds the option",
+    "query": "mnhours",
+    "options": [{"name": "main", "hint": "2 hours ago"}, {"name": "develop", "hint": "yesterday"}],
+    "want": ["main"]
+  },
+  {
+    "name": "a match in the name outranks the same letters in a hint",
+    "query": "fix",
+    "options": [{"name": "main", "hint": "fix pending"}, {"name": "fix"}],
+    "want": ["fix", "main"]
+  },
+  {
+    "name": "a non-ASCII hint is matched ignoring case",
+    "query": "über",
+    "options": [{"name": "a", "hint": "ÜBER alles"}, {"name": "b", "hint": "plain"}],
+    "want": ["a"]
+  }
+]

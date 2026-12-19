@@ -138,7 +138,7 @@ deploy ✓ 0.0s
 │    ○ worker                                                              │
 │                                                                          │
 ╰──────────────────────────────────────────────────────────────────────────╯
- type to filter • ↑↓ move • tab toggle • enter confirm
+ type to filter • ↑↓ move • space tick • enter confirm
 ```
 
 In CI, both take the answers on the command line, with the token from the

@@ -67,6 +67,7 @@ h1 { font-size: clamp(24px, 4vw, 32px); overflow-wrap: anywhere; line-height: 1.
 .search:focus { border-color: var(--brand-3); }
 .search::-webkit-search-cancel-button { display: none; }
 .empty { color: var(--t3); }
+.cards .empty { grid-column: 1 / -1; }
 mark { background: none; color: var(--brand-1); font-weight: 700; }
 .ent.sel mark { color: inherit; }
 .field { width: 100%; max-width: 560px; font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-soft); color: var(--t1); }
@@ -77,12 +78,17 @@ mark { background: none; color: var(--brand-1); font-weight: 700; }
 .card { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--divider); background: var(--bg-alt); text-align: left; transition: border-color .15s, background .15s; }
 .card:hover { border-color: var(--border); background: var(--bg-soft); }
 .card.on { border-color: var(--brand-2); background: var(--brand-soft); }
+.card.at { outline: 2px dashed var(--t2); outline-offset: 2px; }
 .card .dot, .card .box { width: 18px; height: 18px; border: 2px solid var(--border); flex: none; display: grid; place-items: center; }
 .card .dot { border-radius: 50%; }
 .card .box { border-radius: 5px; }
 .card.on .dot { border-color: var(--brand-1); background: radial-gradient(var(--brand-1) 40%, transparent 45%); }
 .card.on .box { border-color: var(--brand-1); background: var(--brand-1); }
 .card.on .box::after { content: ''; width: 12px; height: 12px; background: var(--btn-text); -webkit-mask: var(--tick) center / contain no-repeat; mask: var(--tick) center / contain no-repeat; }
+.card .words { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.card .words small { color: var(--t3); font-size: 13px; margin-top: 2px; }
+.card.other { margin-top: 10px; flex-wrap: wrap; cursor: text; }
+.card.other .field { flex: 1 1 180px; width: auto; max-width: none; font-size: 15px; padding: 7px 12px; }
 .actions { display: flex; gap: 10px; }
 .cols { display: flex; border: 1px solid var(--divider); border-radius: 12px; height: min(320px, 50vh); background: var(--bg-alt); overflow-x: auto; }
 .col { flex: none; width: 220px; border-right: 1px solid var(--divider); overflow-y: auto; padding: 6px; }
@@ -166,9 +172,14 @@ const logoSVG = '<svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGrad
 
 // fuzzy and matchAll mirror the terminal's fuzzyMatch and matchRows, so a
 // search finds the same things in the browser as in the terminal.
+// lowerRunes lowercases one code point at a time, keeping one code point out
+// for each one in, as Go does: whole-word lowercasing turns a final Σ into ς
+// and İ into two code points.
+const lowerRunes = s => [...s].map(c => [...c.toLowerCase()][0]);
+
 function fuzzy(query, target) {
   if (!query) return { score: 0, positions: [] };
-  const q = [...query.toLowerCase()], t = [...target.toLowerCase()];
+  const q = lowerRunes(query), t = lowerRunes(target);
   const positions = [];
   let qi = 0, last = -2, score = 0;
   for (let ti = 0; ti < t.length && qi < q.length; ti++) {
@@ -184,11 +195,16 @@ function fuzzy(query, target) {
 }
 
 function matchAll(items, query, text) {
+  query = query.trim();
   const hits = [];
   items.forEach(item => { const m = fuzzy(query, text(item)); if (m) hits.push({ item, ...m }); });
   if (query) hits.sort((a, b) => b.score - a.score);
   return hits;
 }
+
+// optionText is what a search matches an option against: its name and hint
+// joined by a space, as the terminal's search does.
+const optionText = o => o.hint ? o.name + ' ' + o.hint : o.name;
 
 function highlight(text, positions) {
   if (!positions.length) return text;
@@ -286,38 +302,212 @@ function tasks(s) {
 
 let draft = { id: null, text: '', touched: false };
 
-let menuDraft = { id: null, picks: [], filter: '' };
+// menuDraft is what the person has done at the open menu. text is the typing
+// row's text and own says it is the answer, which a freeform menu's single
+// choice uses. typed says the person typed in the row, which a secret default
+// the page never saw needs to know. moved says they typed in the search box or
+// moved the highlight. A single choice's search is never stored: while it
+// matches nothing the search text is the answer, and otherwise the draft is.
+// For a multi menu, picks are the ticked options and entries the typed entries
+// in the order added: {id, text, on}, where id is hobnob's handle for it and
+// text is empty for a secret, whose text the page never has.
+let menuDraft = { id: null };
+let typingRow = false;
 
 function menu(s) {
   const p = s.prompt;
-  if (menuDraft.id !== p.id) menuDraft = { id: p.id, picks: p.multi ? [...(p.defaults || [])] : (p.hasDefault ? [p.default] : []), filter: '' };
+  const names = p.options || [];
+  const options = names.map((name, i) => ({ name, hint: (p.hints || [])[i] || '' }));
+  // A single choice has the Other card; a multi menu has the field that adds entries.
+  const typing = p.freeform && !p.multi;
+  const adding = p.freeform && p.multi;
+  const hasField = typing || adding;
+  const hiddenDefault = p.freeform && p.secret && p.hasDefault;
+  // A redraw of the same menu, such as after a refusal, gives the typing row its focus back.
+  const refocus = typingRow && menuDraft.id === p.id;
+  if (menuDraft.id !== p.id) {
+    const typedStart = typing && p.hasDefault && (p.secret || !names.includes(p.default));
+    menuDraft = { id: p.id, filter: '', at: -1, typed: false, moved: false,
+      picks: p.multi ? [...(p.defaults || [])] : (p.hasDefault && !typedStart ? [p.default] : []),
+      entries: (p.entries || []).map(e => ({ id: e.id, text: e.text || '', on: true })),
+      own: typedStart, text: typedStart && !p.secret ? p.default : '' };
+  }
+  const d = menuDraft;
+  let shown = [], search = null, field = null, other = null;
   const cards = el('div', { class: 'cards', role: p.multi ? 'group' : 'radiogroup' });
-  const send = () => post('answer', { id: p.id, value: p.multi ? menuDraft.picks : (menuDraft.picks[0] || '') });
-  const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
-  const fill = () => {
-    const shown = matchAll(p.options, menuDraft.filter.trim(), o => o);
-    cards.replaceChildren(...(shown.length ? shown.map(m => {
-      const o = m.item;
-      const on = menuDraft.picks.includes(o);
-      return el('button', { class: 'card' + (on ? ' on' : ''), role: p.multi ? 'checkbox' : 'radio', 'aria-checked': String(on),
-        onclick: () => {
-          if (!p.multi) menuDraft.picks = [o];
-          else menuDraft.picks = menuDraft.picks.includes(o) ? menuDraft.picks.filter(x => x !== o) : [...menuDraft.picks, o];
-          fill();
-        } }, el('span', { class: p.multi ? 'box' : 'dot' }), highlight(o, m.positions));
-    }) : [el('div', { class: 'empty' }, 'No options match.')]));
-    next.disabled = !p.optional && !menuDraft.picks.length;
+  // leftover is text in the field that no one has added: Continue adds it. Text
+  // a search filled in isn't one while options still match it.
+  const leftover = () => adding && d.text !== '' && !(d.filter && matchAll(options, d.filter, optionText).length) ? d.text : '';
+  // A single choice's answer: the search text once nothing matches it, else
+  // what the person had chosen or typed, including the hidden secret default.
+  const nothingMatches = () => typing && d.filter.trim() !== '' && !matchAll(options, d.filter, optionText).length;
+  const answer = () => {
+    if (nothingMatches()) return { own: true, text: d.filter, picks: [], hidden: false };
+    return { own: d.own, text: d.text, picks: d.picks, hidden: hiddenDefault && d.own && !d.typed };
   };
+  const answered = () => {
+    if (!typing) return d.picks.length > 0 || d.entries.some(e => e.on) || leftover() !== '';
+    const a = answer();
+    return a.hidden || a.picks.length > 0 || (a.own && a.text !== '');
+  };
+  const send = () => {
+    if (p.multi) return post('answer', { id: p.id, value: { picks: d.picks, entries: d.entries.filter(e => e.on).map(e => e.id), text: leftover() } });
+    const a = answer();
+    if (a.hidden) return post('answer', { id: p.id, value: null });
+    return post('answer', { id: p.id, value: a.own ? { text: a.text } : (a.picks[0] || '') });
+  };
+  const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
+  // add asks hobnob to rule on the text in the field. An accepted text becomes
+  // a ticked entry or ticks the option it names; a refusal comes back in the
+  // next snapshot and the text stays.
+  const add = async () => {
+    const sent = d.text;
+    const res = await fetch('/actions/add' + tokenQuery, { method: 'POST', body: JSON.stringify({ id: p.id, text: sent }) });
+    if (!res.ok) return;
+    const reply = await res.json();
+    if (reply.refusal) return;
+    if (reply.option !== undefined) {
+      if (!d.picks.includes(reply.option)) d.picks = [...d.picks, reply.option];
+    } else {
+      const known = d.entries.find(e => e.id === reply.id);
+      if (known) known.on = true;
+      else d.entries.push({ id: reply.id, text: reply.text || '', on: true });
+    }
+    if (d.text === sent) {
+      d.text = '';
+      d.filter = '';
+      d.at = -1;
+    }
+    render();
+  };
+  const choose = (name) => {
+    if (!p.multi) { d.picks = [name]; d.own = false; return; }
+    d.picks = d.picks.includes(name) ? d.picks.filter(x => x !== name) : [...d.picks, name];
+  };
+  const fill = () => {
+    shown = matchAll(options, d.filter, optionText);
+    if (d.at < 0) d.at = Math.max(0, shown.findIndex(m => d.picks.includes(m.item.name)));
+    d.at = Math.min(d.at, shown.length - 1);
+    const entryCards = d.entries.map(e => el('button', { class: 'card' + (e.on ? ' on' : ''), role: 'checkbox', 'aria-checked': String(e.on),
+      onclick: () => { e.on = !e.on; fill(); } }, el('span', { class: 'box' }),
+      el('span', { class: 'words' }, el('span', {}, p.secret ? '••••' : e.text))));
+    cards.replaceChildren(...(shown.length ? shown.map(m => {
+      const o = m.item.name;
+      const nameLength = [...o].length;
+      const on = d.picks.includes(o);
+      const here = search && shown[d.at] === m;
+      return el('button', { class: 'card' + (on ? ' on' : '') + (here ? ' at' : ''), role: p.multi ? 'checkbox' : 'radio', 'aria-checked': String(on),
+        onclick: () => { choose(o); fill(); } }, el('span', { class: p.multi ? 'box' : 'dot' }), el('span', { class: 'words' },
+          el('span', {}, highlight(o, m.positions.filter(i => i < nameLength))),
+          m.item.hint ? el('small', {}, highlight(m.item.hint, m.positions.filter(i => i > nameLength).map(i => i - nameLength - 1))) : null));
+    }) : (options.length ? [el('div', { class: 'empty' }, 'No options match.')] : [])), ...entryCards);
+    if (typing) {
+      const a = answer();
+      other.className = 'card other' + (a.own ? ' on' : '');
+      other.setAttribute('aria-checked', String(a.own));
+      field.placeholder = a.hidden && !d.filter ? '••••' : 'type your own';
+      const shownText = d.filter !== '' ? d.filter : d.text;
+      if (field.value !== shownText) field.value = shownText;
+    }
+    next.disabled = !p.optional && !answered();
+    cards.style.display = cards.children.length ? '' : 'none';
+    const at = cards.querySelector('.at');
+    if (at) {
+      const bar = document.querySelector('.bar');
+      at.style.scrollMarginBottom = (bar ? bar.offsetHeight : 0) + 12 + 'px';
+      at.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  // follow is the search box filling in a multi menu's field.
+  const follow = (text) => {
+    if (adding) d.text = field.value = text;
+  };
+  // write is the person typing in the typing row, which doesn't filter.
+  const write = (text) => {
+    d.text = field.value = text;
+    d.typed = true;
+    if (!adding) {
+      d.own = true;
+      d.picks = [];
+    }
+    if (d.filter) { d.filter = search.value = ''; d.at = -1; }
+    fill();
+  };
+  const keys = (event) => {
+    const top = shown[d.at]?.item.name;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      d.moved = true;
+      d.at = Math.max(0, Math.min(shown.length - 1, d.at + (event.key === 'ArrowDown' ? 1 : -1)));
+      fill();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      if (!search.value) return;
+      search.value = d.filter = '';
+      d.at = -1;
+      if (hasField) follow('');
+      fill();
+    } else if (event.key === ' ' && p.multi && !search.value) {
+      event.preventDefault();
+      if (top === undefined) return;
+      choose(top);
+      fill();
+    } else if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      if (p.multi && !search.value) { if (!next.disabled) send(); return; }
+      if (typing && !d.moved && d.own && !next.disabled) return send();
+      if (top === undefined) {
+        if (adding && d.text !== '') add();
+        else if (typing && !next.disabled) send();
+        return;
+      }
+      if (!p.multi) { choose(top); return send(); }
+      d.picks = [...new Set([...d.picks, top])];
+      search.value = d.filter = '';
+      if (adding) d.text = field.value = '';
+      d.at = names.indexOf(top);
+      fill();
+    }
+  };
+  if (hasField) {
+    field = el('input', { class: 'field', type: p.secret ? 'password' : 'text', id: 'other-answer', 'aria-label': typing ? 'Other' : 'Add an entry',
+      autocomplete: 'off', spellcheck: 'false' });
+    field.value = d.text;
+    field.addEventListener('input', () => write(field.value));
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); write(''); }
+      else if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        if (adding && d.text !== '') add();
+        else if (!next.disabled) send();
+      }
+    });
+  }
+  if (typing) {
+    other = el('div', { role: 'radio', onclick: () => {
+      if (d.filter) { d.text = d.filter; d.typed = true; d.own = true; d.picks = []; fill(); }
+      else if (!d.own) { d.own = true; d.picks = []; fill(); }
+      field.focus();
+    } }, el('span', { class: 'dot' }), el('span', {}, 'Other'), field);
+  } else if (adding) {
+    field.placeholder = 'type your own';
+    other = el('div', { class: 'card other' }, field, el('button', { class: 'btn alt', id: 'add-entry', onclick: () => add() }, 'Add'));
+  }
   fill();
   const body = [el('h1', {}, p.info || p.varName)];
-  if (p.options.length > 6) {
-    const search = el('input', { class: 'search menu', type: 'search', placeholder: 'Search', 'aria-label': 'Search options', autocomplete: 'off' });
-    search.value = menuDraft.filter;
-    search.addEventListener('input', () => { menuDraft.filter = search.value; fill(); });
+  if (names.length > 6) {
+    search = el('input', { class: 'search menu', type: p.secret && hasField ? 'password' : 'search', placeholder: hasField ? 'Search or type your own' : 'Search', 'aria-label': 'Search options', autocomplete: 'off' });
+    search.value = d.filter;
+    search.addEventListener('input', () => { d.filter = search.value; d.at = 0; d.moved = true; follow(search.value); fill(); });
+    search.addEventListener('keydown', keys);
+    fill();
     body.push(search);
-    setTimeout(() => focusSearch(search), 0);
+    if (!(hasField && refocus)) setTimeout(() => focusSearch(search), 0);
   }
-  body.push(cards, p.refusal ? el('div', { class: 'refusal', id: 'refusal' }, p.refusal) : null);
+  if (hasField && (!search || refocus)) {
+    setTimeout(() => { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }, 0);
+  }
+  body.push(cards, other, p.refusal ? el('div', { class: 'refusal', id: 'refusal' }, p.refusal) : null);
   const buttons = [];
   if (p.optional) buttons.push(el('button', { class: 'btn alt', id: 'skip', onclick: () => post('skip', { id: p.id }) }, 'Skip'));
   buttons.push(next);
@@ -395,7 +585,7 @@ function picker(s) {
       name, multi ? el('span', { class: 'chev', onclick: (event) => { event.stopPropagation(); openFolder(path); } }, '›') : el('span', { class: 'chev' }, '›'));
     return el('button', { class: cls, onclick: () => choose(path, e) }, name);
   };
-  const hits = col => matchAll(col.entries, pick.filter.trim(), e => e.name);
+  const hits = col => matchAll(col.entries, pick.filter, e => e.name);
   const cols = v.columns.map((col, i) => {
     const shown = i === searched ? hits(col) : col.entries.map(e => ({ item: e, positions: [] }));
     return el('div', { class: 'col' }, shown.length ? shown.map(m => entry(col, m.item, m.positions))
@@ -455,6 +645,7 @@ function result(s) {
 function render() {
   const s = snap;
   searching = !!document.activeElement?.classList.contains('search');
+  typingRow = ['other-answer', 'add-entry'].includes(document.activeElement?.id);
   if (s.screen === 'progress' && running && app.contains(running.title)) {
     app.querySelector('.rail').replaceWith(rail(s));
     return running.update(s);

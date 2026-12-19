@@ -8,6 +8,7 @@ package ask
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/jakesmd/hobnob/internal/value"
 )
@@ -20,15 +21,30 @@ type Question struct {
 	Info string
 	Task string
 	// Options makes the question a menu: what it offers, after match:.
-	Options  []string
+	Options []string
+	// Hints is the info shown beside an option, by option name, rendered
+	// and masked already. Options without one are absent.
+	Hints map[string]string
+	// Freeform lets the person answer with text that isn't an option.
+	Freeform bool
 	Multi    bool
 	Secret   bool
 	Optional bool
-	// Default is the text a text prompt starts filled with.
+	// Default is the text a text prompt, or a freeform menu's typing row,
+	// starts filled with.
 	Default string
 	// Picks are the options a menu starts chosen or ticked, in option
 	// order, with the default already resolved.
 	Picks []string
+	// Entries are the typed entries a multi prompt starts with, ticked, in
+	// order and trimmed without duplicates already (a secret's keep their
+	// exact text).
+	Entries []string
+	// Match, when set, rules on one typed entry of a multi prompt (match:);
+	// MatchDesc is what a refusal says it needed. A single answer's match: is
+	// part of Check.
+	Match     func(entry string) bool
+	MatchDesc string
 	// Check, when set, judges a candidate (match: and check:); CheckDesc is
 	// what a refusal says it was.
 	Check     func(candidate value.Value) (bool, error)
@@ -39,10 +55,13 @@ type Question struct {
 
 // Answer is what the person did at the prompt.
 type Answer struct {
-	// Text is a text prompt's answer.
+	// Text is a text prompt's answer, or what was typed on a freeform menu.
 	Text string
 	// Picks are a menu's chosen options.
 	Picks []string
+	// Entries are a multi prompt's ticked typed entries, in the order they
+	// were added.
+	Entries []string
 	// Untouched says the person continued without changing the starting
 	// answer, which a front end that can't see it (a secret's default)
 	// can't send.
@@ -61,19 +80,23 @@ type Verdict struct {
 // IsMenu reports whether q offers options.
 func (q Question) IsMenu() bool { return len(q.Options) > 0 }
 
+// TakesText reports whether the person may type an answer: a text prompt, or
+// a freeform menu.
+func (q Question) TakesText() bool { return !q.IsMenu() || q.Freeform }
+
 // Judge rules on an answer.
 func (q Question) Judge(answer Answer) Verdict {
 	if q.Path != nil {
 		return q.judgePath(answer)
 	}
-	if q.IsMenu() {
+	if q.IsMenu() || q.Multi {
 		return q.judgeMenu(answer)
 	}
 	return q.judgeText(answer)
 }
 
 func (q Question) judgeText(answer Answer) Verdict {
-	text := answer.Text
+	text := q.trimmed(answer.Text)
 	if answer.Untouched {
 		text = q.Default
 	}
@@ -89,14 +112,79 @@ func (q Question) judgeText(answer Answer) Verdict {
 	return q.checked(value.Str(text))
 }
 
+// Trim is typed text as an answer: without the white space around it, unless
+// secret, whose exact text is kept. It is the one place that rule is written.
+func Trim(typed string, secret bool) string {
+	if secret {
+		return typed
+	}
+	return strings.TrimSpace(typed)
+}
+
+// Entries is typed entries as they count: each trimmed as Trim does, the
+// empty ones dropped and none twice, in the order given.
+func Entries(entries []string, secret bool) []string {
+	var counted []string
+	for _, entry := range entries {
+		entry = Trim(entry, secret)
+		if entry != "" && !slices.Contains(counted, entry) {
+			counted = append(counted, entry)
+		}
+	}
+	return counted
+}
+
+func (q Question) trimmed(typed string) string { return Trim(typed, q.Secret) }
+
+// Masked is what a refusal or error quotes of text the person gave: the text,
+// or **** for a secret.
+func Masked(text string, secret bool) string {
+	if secret {
+		return "****"
+	}
+	return fmt.Sprintf("%q", text)
+}
+
+func (q Question) quoted(text string) string { return Masked(text, q.Secret) }
+
+// judgeMenu rules on a menu's answer, and on multi text, which is a menu with
+// no options. The picks keep the options' own order, then come the typed
+// entries in the order given, each trimmed and none twice; text equal to an
+// option is that option.
 func (q Question) judgeMenu(answer Answer) Verdict {
-	chosen := answer.Picks
+	chosen, entries, typed := answer.Picks, answer.Entries, answer.Text
 	if answer.Untouched {
-		chosen = q.Picks
+		chosen, entries, typed = q.Picks, q.Entries, q.Default
+	}
+	if q.Multi && typed != "" {
+		entries, typed = append(slices.Clone(entries), typed), ""
+	}
+	typed = q.trimmed(typed)
+	if typed != "" && slices.Contains(q.Options, typed) {
+		chosen, typed = append(slices.Clone(chosen), typed), ""
+	}
+	if typed != "" {
+		entries = []string{typed}
+	}
+	var typedEntries []string
+	for _, entry := range Entries(entries, q.Secret) {
+		if slices.Contains(q.Options, entry) {
+			chosen = append(slices.Clone(chosen), entry)
+		} else {
+			typedEntries = append(typedEntries, entry)
+		}
 	}
 	for _, pick := range chosen {
 		if !slices.Contains(q.Options, pick) {
-			return Verdict{Refusal: fmt.Sprintf("%q is not one of the options", pick)}
+			return Verdict{Refusal: q.quoted(pick) + " is not one of the options"}
+		}
+	}
+	for _, entry := range typedEntries {
+		if !q.TakesText() {
+			return Verdict{Refusal: q.quoted(entry) + " is not one of the options"}
+		}
+		if q.Match != nil && !q.Match(entry) {
+			return Verdict{Refusal: q.refusedEntry(entry)}
 		}
 	}
 	var picks []string
@@ -105,7 +193,46 @@ func (q Question) judgeMenu(answer Answer) Verdict {
 			picks = append(picks, option)
 		}
 	}
+	picks = append(picks, typedEntries...)
+	if !q.IsMenu() {
+		return q.shaped(picks, "add at least one entry", "")
+	}
 	return q.shaped(picks, "pick at least one option", "the answer must be one of the options")
+}
+
+// Addition is the ruling on text added to a multi prompt's typed entries.
+type Addition struct {
+	// Entry is the text as it counts: trimmed, unless the question is a
+	// secret.
+	Entry string
+	// Option says Entry names an option, which is ticked instead of adding
+	// an entry. Existing says it equals an earlier entry, ticked the same way.
+	Option, Existing bool
+	// Refusal is why the text can't be added; empty when it can.
+	Refusal string
+}
+
+// Add rules on adding text to the typed entries so far, before the answer is
+// confirmed: it trims, finds duplicates and applies match: to that entry.
+func (q Question) Add(entries []string, text string) Addition {
+	entry := q.trimmed(text)
+	switch {
+	case entry == "":
+		return Addition{Refusal: "type something to add"}
+	case slices.Contains(q.Options, entry):
+		return Addition{Entry: entry, Option: true}
+	case !q.TakesText():
+		return Addition{Entry: entry, Refusal: q.quoted(entry) + " is not one of the options"}
+	case slices.Contains(entries, entry):
+		return Addition{Entry: entry, Existing: true}
+	case q.Match != nil && !q.Match(entry):
+		return Addition{Entry: entry, Refusal: q.refusedEntry(entry)}
+	}
+	return Addition{Entry: entry}
+}
+
+func (q Question) refusedEntry(entry string) string {
+	return q.quoted(entry) + " " + q.MatchDesc
 }
 
 // judgePath rules on a picker's answer: the picked paths, each verified by

@@ -30,6 +30,7 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 		}
 		entry := GetEntry{VarName: varName}
 		modifiers := item.Content[1]
+		defaultIsList := false
 		if modifiers.Kind != yaml.MappingNode {
 			return nil, fmt.Errorf("get entry %q modifiers must be a mapping", entry.VarName)
 		}
@@ -46,9 +47,15 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 					return nil, fmt.Errorf("get entry %q: type: must be text, file or dir, got %q", entry.VarName, fieldVal.Value)
 				}
 			case "options":
+				entry.OptionsGiven = true
 				if fieldVal.Kind == yaml.SequenceNode {
 					for _, option := range fieldVal.Content {
-						entry.FromList = append(entry.FromList, option.Value)
+						name, hint, err := parseOption(option)
+						if err != nil {
+							return nil, fmt.Errorf("get entry %q options: %w", entry.VarName, err)
+						}
+						entry.FromList = append(entry.FromList, name)
+						entry.FromHints = append(entry.FromHints, hint)
 					}
 				} else {
 					tmpl, err := literal.Single(fieldVal.Value)
@@ -71,24 +78,48 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 				}
 			case "multi":
 				entry.Multi = parseBool(fieldVal)
+			case "freeform":
+				entry.Freeform = parseBool(fieldVal)
 			case "check":
 				entry.Check = fieldVal.Value
 			case "default":
-				tmpl, err := literal.Single(fieldVal.Value)
+				if fieldVal.Kind == yaml.MappingNode {
+					return nil, fmt.Errorf("get entry %q: default: can't be a map", entry.VarName)
+				}
+				tmpl, err := literal.Parse(entry.VarName+" default", fieldVal)
 				if err != nil {
 					return nil, fmt.Errorf("get entry %q default: %w", entry.VarName, err)
 				}
 				entry.DefaultTmpl = tmpl
+				defaultIsList = fieldVal.Kind == yaml.SequenceNode
 			case "secret":
 				entry.Secret = parseBool(fieldVal)
 			case "optional":
 				entry.Optional = parseBool(fieldVal)
 			}
 		}
-		if entry.IsPath() && (len(entry.FromList) > 0 || !entry.FromTmpl.IsZero()) {
+		if defaultIsList && !entry.Multi {
+			return nil, fmt.Errorf("get entry %q: default: is a list but the entry has no multi: true", entry.VarName)
+		}
+		if entry.IsPath() && entry.HasOptions() {
 			return nil, fmt.Errorf("get entry %q: options: can't be used with type: %s; leave out type: for a menu of paths", entry.VarName, entry.Type)
 		}
 		entries = append(entries, entry)
 	}
 	return entries, nil
+}
+
+// parseOption reads one options: item: a plain string, or a single
+// name: info pair.
+func parseOption(item *yaml.Node) (name, hint string, err error) {
+	if item.Kind != yaml.MappingNode {
+		return item.Value, "", nil
+	}
+	if len(item.Content) != 2 {
+		return "", "", fmt.Errorf("an item written name: info must have exactly one pair, got %d", len(item.Content)/2)
+	}
+	if item.Content[1].Kind != yaml.ScalarNode {
+		return "", "", fmt.Errorf("the info of option %q must be text", item.Content[0].Value)
+	}
+	return item.Content[0].Value, item.Content[1].Value, nil
 }
