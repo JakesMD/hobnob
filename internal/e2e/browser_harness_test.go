@@ -164,7 +164,7 @@ func (b *Browser) Post(action string, body any) int {
 // Added is the page's reply to asking hobnob to add text to an open multi
 // prompt.
 type Added struct {
-	// ID is the entry's handle, 0 when none was made.
+	// ID is the entry's handle, nil when none was made: 0 is a handle too.
 	ID *int `json:"id"`
 	// Text is the entry as it counts; absent for a secret.
 	Text string `json:"text"`

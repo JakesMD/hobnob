@@ -254,7 +254,7 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 	var typed []string
 	var configure []func(*openPrompt)
 	if q.IsMenu() || q.Multi {
-		prompt.Kind, prompt.Options, prompt.Freeform = KindMenu, q.Options, q.TakesText() && (q.Freeform || !q.IsMenu())
+		prompt.Kind, prompt.Options, prompt.Freeform = KindMenu, q.Options, q.TakesText()
 		if len(q.Hints) > 0 {
 			for _, option := range q.Options {
 				prompt.Hints = append(prompt.Hints, q.Hints[option])
@@ -303,17 +303,18 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 // startMenu says where a menu opens, and returns the typed entries the
 // server keeps for the page to name by handle. A freeform menu's secret
 // default stays off the page: a single choice shows only that there is one,
-// since whether it is an option would give its text away, and a multi prompt
-// shows each starting pick or entry as a handle without text.
+// since whether it is an option would give its text away. A multi prompt shows
+// a starting option ticked, as its menu does, and each starting typed entry as
+// a handle without text.
 func startMenu(prompt *Prompt, q ask.Question) []string {
-	hidden := q.Secret && (q.Freeform || !q.IsMenu())
+	hidden := q.Secret && q.TakesText()
 	switch {
 	case q.Multi && hidden:
-		typed := append(slices.Clone(q.Picks), q.Entries...)
-		for i := range typed {
+		prompt.Defaults = q.Picks
+		for i := range q.Entries {
 			prompt.Entries = append(prompt.Entries, TypedEntry{ID: i})
 		}
-		return typed
+		return slices.Clone(q.Entries)
 	case q.Multi:
 		prompt.Defaults = q.Picks
 		for i, entry := range q.Entries {

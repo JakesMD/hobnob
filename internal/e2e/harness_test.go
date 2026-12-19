@@ -332,7 +332,7 @@
 // 307. let the cursor leave the typing row after adding in tui.promptModel.addTyped -> prompt_entries_test.go (MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere)
 // 308. skip ticking an option or earlier entry that the added text equals in tui.promptModel.addTyped -> prompt_entries_test.go (MultiTextEqualToAnOptionOrAnEarlierEntryTicksThatOneInstead)
 // 309. show a secret typed entry as typed in tui.promptModel.shownItem -> prompt_entries_test.go (MultiTypedEntriesOfASecretShowAsDotsWhateverTheirLengthAndAreStoredExactly)
-// 310. drop the starting entries from the browser's answer in browser.PromptAsk -> get_entries_test.go (Browser_MultiTextKeepsItsStartingEntriesAndTakesTheTextTyped)
+// 310. drop the starting entries from the browser's answer in browser.PromptAsk -> browser_entries_test.go (UntickingAStartingEntryDropsIt)
 // 311. keep the typed text after adding it in tui.promptModel.clearTextAndLeaveRow -> prompt_entries_test.go (MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere)
 // 312. drop the default entries of multi text in runner.getInteractive -> get_entries_test.go (MultiTextDefaultTakesAListAPlainValueOrJSONTextWithPromptsOnAndOff)
 // 313. use the menu's empty-multi refusal for multi text in ask.Question.judgeMenu -> get_entries_test.go (MultiTextWithNothingAddedIsRefusedOrSkippedWhenOptional), prompt_entries_test.go (MultiTextStartsWithItsDefaultEntriesTickedAndRefusesNothingTicked)
@@ -366,8 +366,16 @@
 // 341. make added text equal to an earlier entry a second entry in browser.adder -> browser_entries_test.go (MultiFreeformStartsWithItsEntriesAndTakesAddedOnesInTheOrderAdded)
 // 342. drop the text from the answer in browser.readMulti -> browser_entries_test.go (ContinueAddsTextNotAddedYetOrRefusesItAndKeepsThePromptOpen)
 // 343. read an entry's handle as a position in the answer, not in the entries kept, in browser.readMulti -> browser_entries_test.go (UntickingAStartingEntryDropsIt)
-// 344. send a secret multi prompt's starting entries or the text of an added one to the page in browser.startMenu or browser.adder -> browser_entries_test.go (SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked)
+// 344. send a secret multi prompt's starting typed entries or the text or length of an added one to the page in browser.startMenu or browser.adder -> browser_entries_test.go (SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked)
 // 345. send a multi text prompt as a text box, not a menu, in browser.state.PromptAsk -> browser_entries_test.go (AddingAnEntryThatFailsMatchIsRefusedWithTheReasonAndThePromptStaysOpen)
+// 346. drop the bounds check on entry handles in browser.readMulti -> browser_entries_test.go (AnAnswerNamingAnEntryThatDoesNotExistIsRefusedAndThePromptStaysOpen)
+// 347. drop the open.add == nil guard in browser.state.addEntry -> browser_entries_test.go (AddToAPromptThatTakesNoEntriesIsRefusedAndThePromptStaysOpen)
+// 348. keep the old Refusal after an add that succeeds in browser.state.addEntry -> browser_entries_test.go (AnAddThatSucceedsClearsTheEarlierRefusal)
+// 349. leave a secret multi menu's starting options out of Defaults, or send them as typed entries, in browser.startMenu -> browser_entries_test.go (SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked)
+// 350. make the search text a single choice's answer while options still match, in page.html menu() nothingMatches -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 351. let enter in the untouched search box take the highlighted option, not the starting answer, in page.html menu() keys -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 352. clear the field after an add whatever it holds by then, in page.html menu() add -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 353. lose a secret default once an option was picked and Other is clicked again, in page.html menu() answer -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 package e2e
 
 import (

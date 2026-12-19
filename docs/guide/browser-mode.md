@@ -84,7 +84,21 @@ in browser mode, name it: `hobnob default --browser`.
 headed by the entry's `info:`, or by the message for a `say:`. They follow the same rules as in the terminal:
 `default:`, `optional:`, `multi:`, `match:` and `check:` all behave the same, and
 a refused answer shows its reason on the page. Prompts settled by a `KEY=VALUE`
-preset are skipped. The page never receives a `secret:` prompt's default, nor whether it is one of the options.
+preset are skipped. The page never receives the text of a `secret:` prompt's default. For a menu
+that takes typed answers and chooses one option, it doesn't learn either whether
+the default is one of the options. A closed menu and a `multi: true` menu show
+the options they start on, as they do without `secret:`.
+
+A web address starting `http://` or `https://` in a `say:` message is a link
+that opens in a new tab, so a message can send the person somewhere and keep
+the run's page open behind it:
+
+```yaml
+tasks:
+  setup:
+    steps:
+      - say: Make an account at https://the-trivia-api.com, then press Continue.
+```
 
 A menu with more than six options shows a search box, and it works from the keyboard:
 
@@ -92,7 +106,7 @@ A menu with more than six options shows a search box, and it works from the keyb
 | --- | --- |
 | up, down | moves a highlight over the cards |
 | esc | clears the text |
-| enter | takes the highlighted option and submits |
+| enter | takes the highlighted option and submits. On a `freeform:` menu whose `default:` isn't an option, enter submits that default until you type or move the highlight |
 | enter, with `multi: true` and text | ticks the highlighted option, or adds the text when no option matches, then clears the search |
 | enter, with `multi: true` and no text | submits |
 | space, with `multi: true` and no text | ticks or unticks the highlighted option |
@@ -109,11 +123,13 @@ ends in a full-width card with a radio button, `Other` and a text field.
 - Without a search box, the cursor starts in the field.
 - Searching fills the field in too. While options still match, that text is
   not an answer until you click `Other`. Once nothing matches it is, and enter
-  in the search box submits it.
+  in the search box submits it. Clearing the search gives back the answer you
+  had before it.
 - A `default:` that isn't an option starts in the field, with `Other` chosen.
 - With `secret: true`, the options stay readable and the field and the search
   box show dots. A secret default shows as `••••` in the field, and continuing
-  without touching it uses it.
+  without touching it uses it. Choosing an option and then `Other` again brings
+  it back, as long as you haven't typed in the field.
 
 The page never judges what you type. hobnob rules on it, and a refusal keeps
 your text in the field.
@@ -125,8 +141,8 @@ an **Add** button. A `multi:` prompt without `options:` is that card alone,
 below the entries added so far.
 
 - Enter in the field, or **Add**, turns the text into a ticked card. hobnob
-  trims it, checks it against `match:` and refuses it with the reason, leaving
-  the text in the field.
+  trims it (a `secret:` entry keeps its exact text), checks it against
+  `match:` and refuses it with the reason, leaving the text in the field.
 - Text equal to an option ticks that option. Text equal to an entry ticks that
   entry, even after you unticked it. An unticked entry stays in the list.
 - Searching fills the field in too. While options still match, **Add** uses
@@ -137,20 +153,10 @@ below the entries added so far.
   the prompt stays open with the reason.
 - The page keeps your ticks, entries, their order and the text in the field
   when it redraws, for example after a refusal.
-- With `secret: true`, each typed entry and each starting entry shows as `••••`.
-  You can still untick or keep a secret `default:` entry while you change other
-  picks.
-
-A web address starting `http://` or `https://` in a `say:` message is a link
-that opens in a new tab, so a message can send the person somewhere and keep
-the run's page open behind it:
-
-```yaml
-tasks:
-  setup:
-    steps:
-      - say: Make an account at https://the-trivia-api.com, then press Continue.
-```
+- With `secret: true`, each typed entry and each starting typed entry shows as
+  `••••`, and neither its text nor its length reaches the page. A `default:`
+  that is one of the options shows as that option, ticked. You can still untick
+  or keep either while you change other picks.
 
 ## Rules
 
