@@ -285,6 +285,10 @@
 // 260. split a task name at the last colon, not the first, in cli.GroupByPrefix -> browser_test.go (PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast)
 // 261. put the ungrouped tasks first, not last, in cli.GroupByPrefix -> browser_test.go (PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast)
 // 262. skip the offered-task check across groups in browser.state.choose -> browser_test.go (ChoosingAGroupedTaskByItsFullNameRunsItAndOneNotOfferedIsRefused)
+//
+// 263. drop the defaultList wrap of a plain default in runner.getFromNoPrompts -> get_test.go (MultiDefaultFormsGiveTheSameListAtThePromptAndWithPromptsOff)
+// 264. drop the list-without-multi check in config.parseGetNode      -> get_test.go (ListDefaultWithoutMultiFailsAtLoadNamingTheVariable)
+// 265. drop the defaultList call in runner.getPathInteractive       -> get_path_test.go (MultiDefaultTakesAListAPlainValueAndJSONText)
 package e2e
 
 import (

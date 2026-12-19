@@ -268,7 +268,7 @@ Each entry under `get:` is a variable name. On its own, as in
 | ----------- | -------------------------------------------------------------------------------------- |
 | `info:`     | The question to show.                                                                  |
 | `type:`     | `file` or `dir` turns it into a picker (see [Picking a file or directory](#picking-a-file-or-directory)). `text` is the default. |
-| `default:`  | The answer filled in to start with. For `type: file`, a directory says where to start; for `type: dir`, a directory is the answer, already selected. |
+| `default:`  | The answer filled in to start with. With `multi:`, a list, one value or JSON list text (see Rules). For `type: file`, a directory says where to start; for `type: dir`, a directory is the answer, already selected. |
 | `options:`  | Turns it into a menu. A list, or a variable holding one. Not with `type:`.             |
 | `multi:`    | Lets the person pick several options or paths. The answer is a list.                   |
 | `match:`    | Patterns the answer must match. A menu or picker hides what doesn't.                   |
@@ -309,12 +309,19 @@ without waiting.
   enter on an empty field with no `default:` stays open with `✗ an answer is
   required`.
 - **A menu starts with its `default:` chosen.** With `multi:` the default is a
-  JSON list of options (`'["history","music"]'`) or one option, and text that
-  isn't an option is ignored.
-- **A `multi:` value that's already set or comes from `default:` must be a
-  list**, or text that's a JSON list, such as `CATEGORIES='["history","music"]'`
-  on the command line or in your shell. Other text, like `CATEGORIES=history`,
-  stops the task. An empty value means no picks.
+  list of options, one option, or text that's a JSON list, and text that isn't
+  an option is ignored.
+- **With `multi:`, `default:` can be written three ways**: a list
+  (`default: [history, music]`), one value (`default: history`, which is one
+  entry), or text that's a JSON list (`'["history","music"]'`). A list may
+  hold templates and spread, like `[.BASE..., extra]`. A variable it refers
+  to can hold any of these. All three work with prompts on or off, and for
+  `type: file` and `dir` too. A list `default:` without `multi:` stops the
+  file from loading, naming the variable.
+- **A `multi:` value that's already set must be a list**, or text that's a
+  JSON list, such as `CATEGORIES='["history","music"]'` on the command line or
+  in your shell. Other text, like `CATEGORIES=history`, stops the task. An
+  empty value means no picks.
 - **With `optional: true` and no answer**, the variable is set but empty
   (`[]` with `multi:`), and `match:` and `check:` are skipped. On an optional
   `multi:` menu, enter with nothing toggled counts as no answer, like esc.
