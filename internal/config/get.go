@@ -50,7 +50,12 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 				entry.OptionsGiven = true
 				if fieldVal.Kind == yaml.SequenceNode {
 					for _, option := range fieldVal.Content {
-						entry.FromList = append(entry.FromList, option.Value)
+						name, hint, err := parseOption(option)
+						if err != nil {
+							return nil, fmt.Errorf("get entry %q options: %w", entry.VarName, err)
+						}
+						entry.FromList = append(entry.FromList, name)
+						entry.FromHints = append(entry.FromHints, hint)
 					}
 				} else {
 					tmpl, err := literal.Single(fieldVal.Value)
@@ -100,4 +105,16 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 		entries = append(entries, entry)
 	}
 	return entries, nil
+}
+
+// parseOption reads one options: item: a plain string, or a single
+// name: info pair.
+func parseOption(item *yaml.Node) (name, hint string, err error) {
+	if item.Kind != yaml.MappingNode {
+		return item.Value, "", nil
+	}
+	if len(item.Content) != 2 {
+		return "", "", fmt.Errorf("an item written name: info must have exactly one pair, got %d", len(item.Content)/2)
+	}
+	return item.Content[0].Value, item.Content[1].Value, nil
 }

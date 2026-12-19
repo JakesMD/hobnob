@@ -21,7 +21,10 @@ type Question struct {
 	Info string
 	Task string
 	// Options makes the question a menu: what it offers, after match:.
-	Options  []string
+	Options []string
+	// Hints is the info shown beside an option, by option name, rendered
+	// and masked already. Options without one are absent.
+	Hints    map[string]string
 	Multi    bool
 	Secret   bool
 	Optional bool

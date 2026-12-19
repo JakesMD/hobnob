@@ -124,5 +124,29 @@
     "query": "i",
     "options": [{"name": "İstanbul"}, {"name": "istanbul"}],
     "want": ["İstanbul", "istanbul"]
+  },
+  {
+    "name": "a match in the hint only finds the option",
+    "query": "week",
+    "options": [{"name": "main", "hint": "2 hours ago"}, {"name": "fix", "hint": "last week"}],
+    "want": ["fix"]
+  },
+  {
+    "name": "a match across the name and the hint finds the option",
+    "query": "mnhours",
+    "options": [{"name": "main", "hint": "2 hours ago"}, {"name": "develop", "hint": "yesterday"}],
+    "want": ["main"]
+  },
+  {
+    "name": "a match in the name outranks the same letters in a hint",
+    "query": "fix",
+    "options": [{"name": "main", "hint": "fix pending"}, {"name": "fix"}],
+    "want": ["fix", "main"]
+  },
+  {
+    "name": "a non-ASCII hint is matched ignoring case",
+    "query": "über",
+    "options": [{"name": "a", "hint": "ÜBER alles"}, {"name": "b", "hint": "plain"}],
+    "want": ["a"]
   }
 ]

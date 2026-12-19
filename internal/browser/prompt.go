@@ -47,7 +47,10 @@ type Prompt struct {
 	Multi bool `json:"multi,omitempty"`
 	// Options and Defaults belong to a menu: what it offers and the options
 	// ticked to start with.
-	Options  []string `json:"options,omitempty"`
+	Options []string `json:"options,omitempty"`
+	// Hints is each option's info, in Options' order, "" for none; absent
+	// when no option has one.
+	Hints    []string `json:"hints,omitempty"`
 	Defaults []string `json:"defaults,omitempty"`
 }
 
@@ -195,6 +198,11 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 	read := readText
 	if q.IsMenu() {
 		prompt.Kind, prompt.Options = KindMenu, q.Options
+		if len(q.Hints) > 0 {
+			for _, option := range q.Options {
+				prompt.Hints = append(prompt.Hints, q.Hints[option])
+			}
+		}
 		if q.Multi {
 			prompt.Defaults = q.Picks
 		} else if len(q.Picks) > 0 {

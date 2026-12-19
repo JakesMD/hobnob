@@ -57,7 +57,7 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 		if err != nil {
 			return err
 		}
-		items, noneOffered, err := offeredOptions(getEntry, scope.Vars(), matcher, patterns)
+		items, _, noneOffered, err := offeredOptions(getEntry, scope.Vars(), matcher, patterns)
 		if err != nil {
 			return err
 		}
@@ -170,7 +170,7 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 		Multi: getEntry.Multi, Secret: getEntry.Secret, Optional: getEntry.Optional,
 	}
 	if getEntry.HasOptions() {
-		fromItems, noneOffered, err := offeredOptions(getEntry, scope.Vars(), matcher, patterns)
+		fromItems, hintTemplates, noneOffered, err := offeredOptions(getEntry, scope.Vars(), matcher, patterns)
 		if err != nil {
 			return err
 		}
@@ -187,6 +187,9 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 			return noneOffered
 		}
 		question.Options = fromItems
+		if question.Hints, err = renderHints(hintTemplates, scope); err != nil {
+			return fmt.Errorf("get %s options: %w", getEntry.VarName, err)
+		}
 		question.Picks = menuPicks(fromItems, getEntry.Multi, defaultVal, defaults)
 		if getEntry.Check != "" {
 			question.Check = checkCandidate(execState.ctx, getEntry, scope.Vars(), glob.Matcher{})
@@ -215,18 +218,44 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 }
 
 // offeredOptions is the options a menu shows: its list, less what match:
-// excludes. When that leaves none, noneOffered says why.
-func offeredOptions(getEntry config.GetEntry, vars map[string]value.Value, matcher glob.Matcher, patterns string) (items []string, noneOffered, err error) {
-	items, err = eval.ResolveItemStrings(getEntry.FromList, getEntry.FromTmpl.Value, vars, "get "+getEntry.VarName)
+// excludes, and the info template of each one that has one, by name. When
+// that leaves no options, noneOffered says why.
+func offeredOptions(getEntry config.GetEntry, vars map[string]value.Value, matcher glob.Matcher, patterns string) (items []string, hintTemplates map[string]string, noneOffered, err error) {
+	all, err := eval.ResolveItemStrings(getEntry.FromList, getEntry.FromTmpl.Value, vars, "get "+getEntry.VarName)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	noneOffered = fmt.Errorf("get %s: no options to choose from", getEntry.VarName)
-	if len(items) > 0 {
-		items = filterMatching(items, matcher)
+	if len(all) > 0 {
+		items = filterMatching(all, matcher)
 		noneOffered = fmt.Errorf("get %s: no options match %s", getEntry.VarName, patterns)
 	}
-	return items, noneOffered, nil
+	for i, name := range all {
+		if i < len(getEntry.FromHints) && getEntry.FromHints[i] != "" && slices.Contains(items, name) {
+			if hintTemplates == nil {
+				hintTemplates = map[string]string{}
+			}
+			hintTemplates[name] = getEntry.FromHints[i]
+		}
+	}
+	return items, hintTemplates, noneOffered, nil
+}
+
+// renderHints renders each info template as it opens the prompt, with
+// secrets masked as in say:.
+func renderHints(templates map[string]string, scope *scope.Scope) (map[string]string, error) {
+	var hints map[string]string
+	for name, tmpl := range templates {
+		text, err := eval.EvalTemplate(tmpl, scope.Vars())
+		if err != nil {
+			return nil, fmt.Errorf("hint of %q: %w", name, err)
+		}
+		if hints == nil {
+			hints = map[string]string{}
+		}
+		hints[name] = scope.Mask(text)
+	}
+	return hints, nil
 }
 
 // getSource says where a value already in scope came from, for the note on

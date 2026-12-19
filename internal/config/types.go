@@ -86,7 +86,9 @@ type GetEntry struct {
 	Info     string
 	Type     string // "file" or "dir"; empty is text. See IsPath
 	FromList []string
-	FromTmpl literal.Expr
+	// FromHints is each FromList item's info template, "" for a plain string.
+	FromHints []string
+	FromTmpl  literal.Expr
 	// OptionsGiven is set when options: is written, even as an empty list.
 	OptionsGiven bool
 	MatchList    []string     // match: patterns, parsed like options:

@@ -83,6 +83,44 @@ tasks:
 
 Type to filter a menu, and tab toggles an item in a `multi:` menu.
 
+## Explaining the options
+
+Write an option as `name: info` and the info shows beside the name. Only the
+name is stored. Plain strings can be mixed in:
+
+```yaml
+tasks:
+  switch:
+    steps:
+      - get:
+          - BRANCH:
+              info: Which branch?
+              options:
+                - main: 2 hours ago
+                - fix/crash-on-start: last week
+                - develop
+```
+
+```
+╭─ switch » BRANCH ────────────────────────────────────────────────────────╮
+│                                                                          │
+│  Which branch?                                                           │
+│                                                                          │
+│  ▶ main                2 hours ago                                       │
+│    fix/crash-on-start  last week                                         │
+│    develop                                                               │
+│                                                                          │
+╰──────────────────────────────────────────────────────────────────────────╯
+```
+
+In the terminal the info sits dimmed in a column beside the names, and a long
+one is cut off with `…` so each option stays on one line. In the browser it
+sits under the name on the card. Typing searches the name and the info
+together, and highlights what matched in both.
+
+The info is a template, filled in when the prompt opens, so it can show a
+value from an earlier step. A [secret](./secrets.md) in it shows as `****`.
+
 ## Menus from live data
 
 `options:` can be a variable holding a list, so a menu can come from an
@@ -269,7 +307,7 @@ Each entry under `get:` is a variable name. On its own, as in
 | `info:`     | The question to show.                                                                  |
 | `type:`     | `file` or `dir` turns it into a picker (see [Picking a file or directory](#picking-a-file-or-directory)). `text` is the default. |
 | `default:`  | The answer filled in to start with. With `multi:`, a list, one value or JSON list text (see Rules). For `type: file`, a directory says where to start; for `type: dir`, a directory is the answer, already selected. |
-| `options:`  | Turns it into a menu. A list, or a variable holding one. Not with `type:`.             |
+| `options:`  | Turns it into a menu. A list, or a variable holding one. An item can be `name: info` to explain it (see [Explaining the options](#explaining-the-options)). Not with `type:`. |
 | `multi:`    | Lets the person pick several options or paths. The answer is a list.                   |
 | `match:`    | Patterns the answer must match. A menu or picker hides what doesn't.                   |
 | `check:`    | A shell condition the answer must pass.                                                |
@@ -337,6 +375,11 @@ without waiting.
   the variable is set empty instead (`[]` with `multi:`), without asking. Prompts
   off make no difference, even when the entry has a `default:`.
 - **With `multi:`, each item must match on its own.**
+- **An option's info is only shown.** `match:`, `default:`, a value that's
+  already set and the stored answer all see the name alone.
+- **An option with no pair or more than one**, such as `- {a: one, b: two}`,
+  stops the file from loading, naming the variable. Options from a variable
+  are plain strings only.
 - **Put `get:` steps early**, so nobody waits on a slow command before
   they're asked anything.
 

@@ -20,6 +20,6 @@ vm.createContext(sandbox);
 vm.runInContext(script, sandbox);
 sandbox.cases = cases;
 const results = vm.runInContext(
-  `cases.map(c => matchAll(c.options, c.query, o => o.hint ? o.name + ' ' + o.hint : o.name).map(h => h.item.name))`,
+  `cases.map(c => matchAll(c.options, c.query, optionText).map(h => h.item.name))`,
   sandbox);
 process.stdout.write(JSON.stringify(results));

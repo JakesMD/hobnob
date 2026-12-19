@@ -83,6 +83,8 @@ mark { background: none; color: var(--brand-1); font-weight: 700; }
 .card.on .dot { border-color: var(--brand-1); background: radial-gradient(var(--brand-1) 40%, transparent 45%); }
 .card.on .box { border-color: var(--brand-1); background: var(--brand-1); }
 .card.on .box::after { content: ''; width: 12px; height: 12px; background: var(--btn-text); -webkit-mask: var(--tick) center / contain no-repeat; mask: var(--tick) center / contain no-repeat; }
+.card .words { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.card .words small { color: var(--t3); font-size: 13px; margin-top: 2px; }
 .actions { display: flex; gap: 10px; }
 .cols { display: flex; border: 1px solid var(--divider); border-radius: 12px; height: min(320px, 50vh); background: var(--bg-alt); overflow-x: auto; }
 .col { flex: none; width: 220px; border-right: 1px solid var(--divider); overflow-y: auto; padding: 6px; }
@@ -196,6 +198,10 @@ function matchAll(items, query, text) {
   return hits;
 }
 
+// optionText is what a search matches an option against: its name and hint
+// joined by a space, as the terminal's search does.
+const optionText = o => o.hint ? o.name + ' ' + o.hint : o.name;
+
 function highlight(text, positions) {
   if (!positions.length) return text;
   const at = new Set(positions);
@@ -297,20 +303,24 @@ let menuDraft = { id: null, picks: [], filter: '' };
 function menu(s) {
   const p = s.prompt;
   if (menuDraft.id !== p.id) menuDraft = { id: p.id, picks: p.multi ? [...(p.defaults || [])] : (p.hasDefault ? [p.default] : []), filter: '' };
+  const options = p.options.map((name, i) => ({ name, hint: (p.hints || [])[i] || '' }));
   const cards = el('div', { class: 'cards', role: p.multi ? 'group' : 'radiogroup' });
   const send = () => post('answer', { id: p.id, value: p.multi ? menuDraft.picks : (menuDraft.picks[0] || '') });
   const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
   const fill = () => {
-    const shown = matchAll(p.options, menuDraft.filter, o => o);
+    const shown = matchAll(options, menuDraft.filter, optionText);
     cards.replaceChildren(...(shown.length ? shown.map(m => {
-      const o = m.item;
+      const o = m.item.name;
+      const nameLength = [...o].length;
       const on = menuDraft.picks.includes(o);
       return el('button', { class: 'card' + (on ? ' on' : ''), role: p.multi ? 'checkbox' : 'radio', 'aria-checked': String(on),
         onclick: () => {
           if (!p.multi) menuDraft.picks = [o];
           else menuDraft.picks = menuDraft.picks.includes(o) ? menuDraft.picks.filter(x => x !== o) : [...menuDraft.picks, o];
           fill();
-        } }, el('span', { class: p.multi ? 'box' : 'dot' }), highlight(o, m.positions));
+        } }, el('span', { class: p.multi ? 'box' : 'dot' }), el('span', { class: 'words' },
+          el('span', {}, highlight(o, m.positions.filter(i => i < nameLength))),
+          m.item.hint ? el('small', {}, highlight(m.item.hint, m.positions.filter(i => i > nameLength).map(i => i - nameLength - 1))) : null));
     }) : [el('div', { class: 'empty' }, 'No options match.')]));
     next.disabled = !p.optional && !menuDraft.picks.length;
   };

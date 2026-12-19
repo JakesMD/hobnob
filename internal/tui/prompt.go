@@ -9,6 +9,9 @@ import (
 	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/value"
 
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -115,7 +118,22 @@ func (model promptModel) hasOptions() bool { return model.question.IsMenu() }
 // onTypingRow says the cursor is on the typing row, so keys edit its text.
 func (model promptModel) onTypingRow() bool { return model.hasTyping && !model.hasOptions() }
 
-func (model promptModel) rows() []listRow { return matchRows(model.items, model.filter) }
+func (model promptModel) rows() []listRow {
+	texts := make([]string, len(model.items))
+	for i, item := range model.items {
+		texts[i] = searchText(item, model.question.Hints[item])
+	}
+	return matchRows(texts, model.filter)
+}
+
+// searchText is what a search matches an option against: its name and hint
+// joined by a space, as the page's search does.
+func searchText(name, hint string) string {
+	if hint == "" {
+		return name
+	}
+	return name + " " + hint
+}
 
 func (model promptModel) picks() []string {
 	picked := []string{}
@@ -226,7 +244,7 @@ func (model promptModel) View() string {
 	var body []string
 	if model.hasOptions() {
 		rows := model.rows()
-		body = append(body, model.body(frame.innerWidth(), len(rows), model.renderRow(rows)))
+		body = append(body, model.body(frame.innerWidth(), len(rows), model.renderRow(rows, frame.innerWidth())))
 	}
 	if model.hasTyping {
 		body = append(body, model.typingView())
@@ -258,9 +276,14 @@ func (model promptModel) typingView() string {
 	return model.typed.View()
 }
 
-func (model promptModel) renderRow(rows []listRow) func(i int) string {
+// hintGap is the space between the names column and the hints column.
+const hintGap = 2
+
+func (model promptModel) renderRow(rows []listRow, innerWidth int) func(i int) string {
+	namesWidth, hasHints := model.namesColumn(innerWidth)
 	return func(i int) string {
 		row := rows[i]
+		name := model.items[row.index]
 		var b strings.Builder
 		b.WriteString(cursorPrefix(i == model.cursor))
 		if model.question.Multi {
@@ -270,7 +293,59 @@ func (model promptModel) renderRow(rows []listRow) func(i int) string {
 				b.WriteString(SInfo.Render("○ "))
 			}
 		}
-		b.WriteString(highlightMatch(model.items[row.index], row.positions))
-		return b.String()
+		nameLen := len([]rune(name))
+		var namePositions, hintPositions []int
+		for _, p := range row.positions {
+			if p < nameLen {
+				namePositions = append(namePositions, p)
+			} else if p > nameLen {
+				hintPositions = append(hintPositions, p-nameLen-1)
+			}
+		}
+		shown := highlightMatch(name, namePositions)
+		if !hasHints {
+			b.WriteString(shown)
+			return b.String()
+		}
+		shown = ansi.Truncate(shown, namesWidth, "…")
+		b.WriteString(shown + strings.Repeat(" ", namesWidth-lipgloss.Width(shown)))
+		hint := model.question.Hints[name]
+		if hintWidth := innerWidth - lipgloss.Width(b.String()) - hintGap; hint != "" && hintWidth > 0 {
+			b.WriteString(strings.Repeat(" ", hintGap) + ansi.Truncate(dimHighlight(hint, hintPositions), hintWidth, "…"))
+		}
+		return strings.TrimRight(b.String(), " ")
 	}
+}
+
+// namesColumn is how wide the names column is when any option has a hint:
+// the longest name, held to two thirds of the row so a hint keeps some room.
+func (model promptModel) namesColumn(innerWidth int) (width int, hasHints bool) {
+	if len(model.question.Hints) == 0 {
+		return 0, false
+	}
+	for _, item := range model.items {
+		width = max(width, len([]rune(item)))
+	}
+	prefix := 2
+	if model.question.Multi {
+		prefix += 2
+	}
+	return min(width, (innerWidth-prefix)*2/3), true
+}
+
+// dimHighlight is a hint in the dim style with its matched runes highlighted.
+func dimHighlight(text string, positions []int) string {
+	set := map[int]bool{}
+	for _, p := range positions {
+		set[p] = true
+	}
+	var b strings.Builder
+	for i, r := range []rune(text) {
+		if set[i] {
+			b.WriteString(sPathMatch.Render(string(r)))
+		} else {
+			b.WriteString(SInfo.Render(string(r)))
+		}
+	}
+	return b.String()
 }
