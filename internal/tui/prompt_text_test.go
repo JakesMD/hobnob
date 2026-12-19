@@ -19,7 +19,7 @@ func typeText(model promptModel, text string) promptModel {
 	return keyPress(model, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(text)})
 }
 
-func TestTextModel_View_Card(t *testing.T) {
+func TestPromptModel_View_Card(t *testing.T) {
 	// given a text prompt, when rendered, then it is a card with the title in
 	// the top border, the info inside, the body and a hint line under the box
 	// (why: info must be impossible to overlook)
@@ -78,7 +78,7 @@ func TestTextModel_View_Card(t *testing.T) {
 	}
 }
 
-func TestTextModel_View_WidthFollowsTerminalCappedAt76(t *testing.T) {
+func TestPromptModel_View_WidthFollowsTerminalCappedAt76(t *testing.T) {
 	// given terminals of different widths, when the card renders, then its
 	// top border is as wide as the terminal allows up to the cap (why: wide
 	// terminals must not stretch the card across the screen)
@@ -108,7 +108,7 @@ func TestTextModel_View_WidthFollowsTerminalCappedAt76(t *testing.T) {
 	}
 }
 
-func TestTextModel_Update_Answers(t *testing.T) {
+func TestPromptModel_Update_Answers(t *testing.T) {
 	// given a text prompt, when keys are pressed, then it hands the text to
 	// the question's judge and ends or shows the refusal (why: the prompt
 	// presents the question; only enter, esc and ctrl+c mean anything to it)
@@ -159,6 +159,11 @@ func TestTextModel_Update_Answers(t *testing.T) {
 		{
 			name:  "given a required prompt, when esc is pressed, then nothing happens",
 			model: newPromptModel(ask.Question{Task: "t", VarName: "N"}),
+			keys:  []tea.KeyMsg{esc},
+		},
+		{
+			name:  "given a required prompt with a default, when esc is pressed, then the prompt stays open and the default is not taken",
+			model: newPromptModel(ask.Question{Task: "t", VarName: "N", Default: "keep"}),
 			keys:  []tea.KeyMsg{esc},
 		},
 		{

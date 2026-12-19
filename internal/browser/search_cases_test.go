@@ -34,6 +34,12 @@ func TestPageSearch_SharedSearchCases(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	for _, tracked := range []string{"page.html", "testdata/search_runner.js"} {
+		if _, err := os.ReadFile(tracked); err != nil { // reading them lets Go's test cache see a change to either
+			t.Fatal(err)
+		}
+	}
+
 	// Act
 	out, err := exec.Command(node, "testdata/search_runner.js", "page.html", casesPath).Output()
 	if err != nil {

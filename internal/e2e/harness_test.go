@@ -146,7 +146,7 @@
 // 123. drop the terminal restore in runner.attachStdin's stop           -> runner/run_stdin_test.go (ForwardsKeysToTheCommand)
 //
 // 124. drop the "check failed:" prefix from a check's error in ask.Question.checked -> prompt_select_test.go (ErroringCheckShowsItsError)
-// 125. let enter with nothing toggled on an optional multi menu go through the check (tui.promptModel.confirm) -> prompt_select_test.go (OptionalMultiEnterWithNothingToggledSkips)
+// 125. let enter with nothing toggled on an optional multi menu go through the check (ask.Question.shaped) -> prompt_select_test.go (OptionalMultiEnterWithNothingToggledSkips)
 // 126. drop the check-error refusal in ask.Question.checked -> get_path_test.go (ErroringCheckRefusesThePickShowingItsError), prompt_path_test.go (RefusalFromTheJudgeShowsOnTheErrorLineAndKeepsThePickerOpen)
 // 127. stop dropping the win32-input and focus-reporting mode switches in runner.conPTYFilter.Write -> internal/runner/conptyfilter_test.go (DropsTerminalModeSequencesSplitAcrossWrites)
 // 128. write a held unfinished escape nowhere in runner.conPTYFilter.Flush -> internal/runner/conptyfilter_test.go (PassesOnAnUnfinishedEscape)
@@ -173,7 +173,7 @@
 // 149. drop the leading blank line in tui.card.render -> frame_test.go (OpensWithOneBlankLine)
 // 150. stop skipping the opening sequences in runner.conPTYFilter.Write -> runner/conptyfilter_test.go (OpeningSequencesLeaveTheOutputPrefixedOnBothStreams)
 // 151. drop the required-answer refusal in ask.Question.judgeText -> runner/get_test.go (TextJudge_AppliesDefaultRequiredAndSkipRules), tui/prompt_text_test.go (Update_Answers, required prompt on an empty field)
-// 152. drop the empty-picks refusal in tui.promptModel.confirm -> tui/prompt_select_test.go (MultiEnter_NoSelections)
+// 152. drop the empty-picks refusal in ask.Question.shaped -> tui/prompt_select_test.go (MultiEnter_NoSelections)
 //
 // 153. drop the token compare in browser.Server.guard                       -> browser_test.go (RequestsNeedTheToken)
 // 154. bind browser.Listen to all interfaces instead of 127.0.0.1           -> browser_test.go (TaskWithoutPromptsEndsOnDone)
@@ -300,6 +300,8 @@
 // 275. trim only the space character in ask.Question.trimmed -> get_answers_test.go (TabsAroundATextAnswerAreRemovedAndALoneTabIsEmpty, Browser_TabsAroundATextAnswerAreRemovedAndALoneTabIsRefused)
 // 276. trim a secret's tabs too in ask.Question.trimmed -> get_answers_test.go (SecretAnswerKeepsItsTabs)
 // 277. drop the no-options check from runner.getFromNoPrompts -> get_answers_test.go (OptionalMenuWithNoOptionsAndADefaultIsEmptyWithPromptsOff, RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithPromptsOff)
+// 278. drop the trimming of the search text in tui.matchRows or the page's matchAll -> internal/testdata/search_cases.json (spaces around the search are ignored), run by tui/search_cases_test.go and browser/search_cases_test.go
+// 279. lowercase a whole word in the page's search, or count bytes or UTF-16 units in either search -> internal/testdata/search_cases.json (sigma, dotted I, length cases)
 package e2e
 
 import (

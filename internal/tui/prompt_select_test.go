@@ -17,7 +17,7 @@ func menu(varName, info string, items []string, multi bool, picks ...string) pro
 	return newPromptModel(ask.Question{VarName: varName, Info: info, Options: items, Multi: multi, Picks: picks})
 }
 
-func TestNewSelectModel_MultiWithDefault_PreSelectsDefault(t *testing.T) {
+func TestNewPromptModel_MultiWithDefault_PreSelectsDefault(t *testing.T) {
 	// given multi-select whose picks hold the second item,
 	// when model is initialized, then that item is pre-selected
 	// (why: default must be toggled on at open, not just cursor-positioned)
@@ -34,7 +34,7 @@ func TestNewSelectModel_MultiWithDefault_PreSelectsDefault(t *testing.T) {
 	}
 }
 
-func TestNewSelectModel_SingleWithDefault_DoesNotPreSelect(t *testing.T) {
+func TestNewPromptModel_SingleWithDefault_DoesNotPreSelect(t *testing.T) {
 	// given single-select with a default value, when model initialized, then selected map is empty
 	// (why: single-select uses cursor position, not selected map)
 
@@ -50,7 +50,7 @@ func TestNewSelectModel_SingleWithDefault_DoesNotPreSelect(t *testing.T) {
 	}
 }
 
-func TestSelectModel_MultiEnter_NoSelections(t *testing.T) {
+func TestPromptModel_MultiEnter_NoSelections(t *testing.T) {
 	// given a required multi-select with no items toggled, when enter pressed, then the prompt stays open with the judge's refusal on its error line (why: without optional an empty list is no answer)
 	// Arrange
 	model := menu("TAGS", "", []string{"a", "b", "c"}, true)
@@ -88,7 +88,7 @@ func numberedItems(count int) []string {
 	return items
 }
 
-func TestSelectModel_TypingFiltersAndPutsBestMatchFirst(t *testing.T) {
+func TestPromptModel_TypingFiltersAndPutsBestMatchFirst(t *testing.T) {
 	// given a menu, when letters are typed and enter pressed, then the best fuzzy match is chosen, not the first item in the list
 	// (why: ranking by match quality, not list order, is what makes typing worth it)
 	// Arrange
@@ -104,7 +104,7 @@ func TestSelectModel_TypingFiltersAndPutsBestMatchFirst(t *testing.T) {
 	}
 }
 
-func TestSelectModel_SpaceFirstDoesNotStartAFilter(t *testing.T) {
+func TestPromptModel_SpaceFirstDoesNotStartAFilter(t *testing.T) {
 	// given an empty filter, when space is pressed, then no filter line appears and every item still lists
 	// (why: a leading space is not a filter, so a stray space cannot hide the menu)
 	// Arrange
@@ -120,7 +120,7 @@ func TestSelectModel_SpaceFirstDoesNotStartAFilter(t *testing.T) {
 	}
 }
 
-func TestSelectModel_SpaceAfterFirstCharacterIsAFilterCharacter(t *testing.T) {
+func TestPromptModel_SpaceAfterFirstCharacterIsAFilterCharacter(t *testing.T) {
 	// given a filter that already has a letter, when space then more letters are typed, then the filter holds the space
 	// (why: tab toggles in multi, so the filter is free to contain spaces)
 	// Arrange
@@ -136,7 +136,7 @@ func TestSelectModel_SpaceAfterFirstCharacterIsAFilterCharacter(t *testing.T) {
 	}
 }
 
-func TestSelectModel_QDoesNotQuit(t *testing.T) {
+func TestPromptModel_QDoesNotQuit(t *testing.T) {
 	// given a menu, when q is typed, then it filters and the menu stays open
 	// (why: q is a filter letter now; ctrl+c is the only abort)
 	// Arrange
@@ -154,7 +154,7 @@ func TestSelectModel_QDoesNotQuit(t *testing.T) {
 	}
 }
 
-func TestSelectModel_CtrlCAborts(t *testing.T) {
+func TestPromptModel_CtrlCAborts(t *testing.T) {
 	// given a menu, when ctrl+c is pressed, then it aborts
 	// (why: ctrl+c is the only abort key)
 	// Arrange
@@ -169,7 +169,7 @@ func TestSelectModel_CtrlCAborts(t *testing.T) {
 	}
 }
 
-func TestSelectModel_EscClearsFilterThenSkipsWhenOptional(t *testing.T) {
+func TestPromptModel_EscClearsFilterThenSkipsWhenOptional(t *testing.T) {
 	// given an optional menu with filter text, when esc is pressed twice, then the first clears the filter and the second skips
 	// (why: esc backs out one level at a time, so a skip never throws away typing by surprise)
 	// Arrange
@@ -192,7 +192,7 @@ func TestSelectModel_EscClearsFilterThenSkipsWhenOptional(t *testing.T) {
 	}
 }
 
-func TestSelectModel_EscDoesNothingWhenRequired(t *testing.T) {
+func TestPromptModel_EscDoesNothingWhenRequired(t *testing.T) {
 	// given a required menu, when esc is pressed, then it stays open
 	// (why: only optional prompts can be skipped)
 	// Arrange
@@ -207,7 +207,7 @@ func TestSelectModel_EscDoesNothingWhenRequired(t *testing.T) {
 	}
 }
 
-func TestSelectModel_MultiTabTogglesAndSelectionSurvivesFiltering(t *testing.T) {
+func TestPromptModel_MultiTabTogglesAndSelectionSurvivesFiltering(t *testing.T) {
 	// given a multi menu, when an item is toggled, the filter changed and another toggled, then enter returns both in list order
 	// (why: a pick made under one filter must not vanish when the filter changes)
 	// Arrange
@@ -228,7 +228,7 @@ func TestSelectModel_MultiTabTogglesAndSelectionSurvivesFiltering(t *testing.T) 
 	}
 }
 
-func TestSelectModel_FailingCheckStaysInPromptAndShowsError(t *testing.T) {
+func TestPromptModel_FailingCheckStaysInPromptAndShowsError(t *testing.T) {
 	// given a menu whose check rejects the choice, when enter is pressed, then the prompt stays open with the validation error shown, and a passing choice then completes it
 	// (why: the menu must not close and reopen silently when a check fails)
 	// Arrange
@@ -251,7 +251,7 @@ func TestSelectModel_FailingCheckStaysInPromptAndShowsError(t *testing.T) {
 	}
 }
 
-func TestSelectModel_View(t *testing.T) {
+func TestPromptModel_View(t *testing.T) {
 	// given menus in various states, when rendered, then the card shows the right body, window and hints
 	// (why: the filter line, more-lines and nothing-matches states are what people navigate by)
 	long := numberedItems(15)
@@ -325,7 +325,7 @@ func TestSelectModel_View(t *testing.T) {
 	}
 }
 
-func TestSelectModel_ErroringCheckShowsItsError(t *testing.T) {
+func TestPromptModel_ErroringCheckShowsItsError(t *testing.T) {
 	// given a menu whose check errors, when enter is pressed, then the prompt stays open and the error line shows the evaluation error
 	// (why: a broken check must explain itself instead of rejecting every answer silently)
 	// Arrange
@@ -342,7 +342,7 @@ func TestSelectModel_ErroringCheckShowsItsError(t *testing.T) {
 	}
 }
 
-func TestSelectModel_OptionalMultiEnterWithNothingToggledSkips(t *testing.T) {
+func TestPromptModel_OptionalMultiEnterWithNothingToggledSkips(t *testing.T) {
 	// given an optional multi menu with nothing toggled, when enter is pressed, then it ends with no answer
 	// (why: [] is no answer, like esc)
 	// Arrange

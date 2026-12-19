@@ -166,9 +166,14 @@ const logoSVG = '<svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGrad
 
 // fuzzy and matchAll mirror the terminal's fuzzyMatch and matchRows, so a
 // search finds the same things in the browser as in the terminal.
+// lowerRunes lowercases one code point at a time, keeping one code point out
+// for each one in, as Go does: whole-word lowercasing turns a final Σ into ς
+// and İ into two code points.
+const lowerRunes = s => [...s].map(c => [...c.toLowerCase()][0]);
+
 function fuzzy(query, target) {
   if (!query) return { score: 0, positions: [] };
-  const q = [...query.toLowerCase()], t = [...target.toLowerCase()];
+  const q = lowerRunes(query), t = lowerRunes(target);
   const positions = [];
   let qi = 0, last = -2, score = 0;
   for (let ti = 0; ti < t.length && qi < q.length; ti++) {
@@ -184,6 +189,7 @@ function fuzzy(query, target) {
 }
 
 function matchAll(items, query, text) {
+  query = query.trim();
   const hits = [];
   items.forEach(item => { const m = fuzzy(query, text(item)); if (m) hits.push({ item, ...m }); });
   if (query) hits.sort((a, b) => b.score - a.score);
@@ -295,7 +301,7 @@ function menu(s) {
   const send = () => post('answer', { id: p.id, value: p.multi ? menuDraft.picks : (menuDraft.picks[0] || '') });
   const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
   const fill = () => {
-    const shown = matchAll(p.options, menuDraft.filter.trim(), o => o);
+    const shown = matchAll(p.options, menuDraft.filter, o => o);
     cards.replaceChildren(...(shown.length ? shown.map(m => {
       const o = m.item;
       const on = menuDraft.picks.includes(o);
@@ -395,7 +401,7 @@ function picker(s) {
       name, multi ? el('span', { class: 'chev', onclick: (event) => { event.stopPropagation(); openFolder(path); } }, '›') : el('span', { class: 'chev' }, '›'));
     return el('button', { class: cls, onclick: () => choose(path, e) }, name);
   };
-  const hits = col => matchAll(col.entries, pick.filter.trim(), e => e.name);
+  const hits = col => matchAll(col.entries, pick.filter, e => e.name);
   const cols = v.columns.map((col, i) => {
     const shown = i === searched ? hits(col) : col.entries.map(e => ({ item: e, positions: [] }));
     return el('div', { class: 'col' }, shown.length ? shown.map(m => entry(col, m.item, m.positions))

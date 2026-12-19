@@ -25,6 +25,7 @@ func matchRows(items []string, query string) []listRow {
 		row   listRow
 		score int
 	}
+	query = strings.TrimSpace(query)
 	var hits []scored
 	for i, item := range items {
 		score, positions, ok := fuzzyMatch(query, item)

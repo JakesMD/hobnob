@@ -76,5 +76,53 @@
     "query": "ab",
     "options": [{"name": "😀ab"}, {"name": "a😀b"}],
     "want": ["😀ab", "a😀b"]
+  },
+  {
+    "name": "spaces around the search are ignored",
+    "query": " main ",
+    "options": [{"name": "domain"}, {"name": "main"}],
+    "want": ["main", "domain"]
+  },
+  {
+    "name": "an underscore starts a word",
+    "query": "c",
+    "options": [{"name": "abcd"}, {"name": "x_cd"}],
+    "want": ["x_cd", "abcd"]
+  },
+  {
+    "name": "a dot starts a word",
+    "query": "c",
+    "options": [{"name": "abcd"}, {"name": "x.cd"}],
+    "want": ["x.cd", "abcd"]
+  },
+  {
+    "name": "the first letter starts a word",
+    "query": "a",
+    "options": [{"name": "xa"}, {"name": "ax"}],
+    "want": ["ax", "xa"]
+  },
+  {
+    "name": "length counts characters, not bytes",
+    "query": "a",
+    "options": [{"name": "abc"}, {"name": "añ"}],
+    "want": ["añ", "abc"]
+  },
+  {
+    "name": "length counts characters, not UTF-16 units",
+    "query": "a",
+    "options": [{"name": "abc"}, {"name": "a😀"}],
+    "want": ["a😀", "abc"]
+  },
+  {
+    "name": "a capital sigma matches a lower-case sigma",
+    "query": "σ",
+    "options": [{"name": "ΟΔΟΣ"}, {"name": "οδος"}],
+    "want": ["ΟΔΟΣ"]
+  },
+  {
+    "name": "a dotted capital I counts as one i",
+    "query": "i",
+    "options": [{"name": "İstanbul"}, {"name": "istanbul"}],
+    "want": ["İstanbul", "istanbul"]
   }
 ]
