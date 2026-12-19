@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -220,6 +221,11 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 		given, refusal := read(raw)
 		if refusal != "" {
 			return RailEntry{}, refusal, false
+		}
+		if q.Multi && !given.Untouched {
+			// The page has no way to add or drop an entry yet, so the ones
+			// the prompt started with stay in the answer.
+			given.Entries = append(slices.Clone(q.Entries), given.Entries...)
 		}
 		verdict := q.Judge(given)
 		if verdict.Refusal != "" {

@@ -84,7 +84,7 @@ in browser mode, name it: `hobnob default --browser`.
 headed by the entry's `info:`, or by the message for a `say:`. They follow the same rules as in the terminal:
 `default:`, `optional:`, `multi:`, `match:` and `check:` all behave the same, and
 a refused answer shows its reason on the page. Prompts settled by a `KEY=VALUE`
-preset are skipped. The page never receives a `secret:` prompt's default.
+preset are skipped. The page never receives a `secret:` prompt's default. A `multi:` prompt with no `options:` shows a text box that keeps its `default:` entries; it can't add entries yet.
 
 A menu with more than six options shows a search box, and it works from the keyboard:
 

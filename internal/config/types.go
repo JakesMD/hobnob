@@ -109,10 +109,9 @@ func (entry GetEntry) HasOptions() bool {
 }
 
 // IsFreeform reports whether the entry's menu takes an answer typed beside
-// its options. Without options: it is false, and freeform: with multi: waits
-// for typed entries.
+// its options. Without options: it is false.
 func (entry GetEntry) IsFreeform() bool {
-	return entry.Freeform && entry.HasOptions() && !entry.Multi
+	return entry.Freeform && entry.HasOptions()
 }
 
 // IsPath reports whether the entry takes a file or directory path.

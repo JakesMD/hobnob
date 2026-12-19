@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -154,11 +155,11 @@ func TestE2E_Get_FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow(t *testing
 	// Assert
 	res.OK(t)
 	res.Lines(t, "out=[fix/x] in=[develop]")
-	if got := res.Prompts[0].Default; got != "fix/x" {
-		t.Errorf("OUT default = %q, want fix/x", got)
+	if out := res.Prompts[0]; out.Default != "fix/x" || len(out.Picks) != 0 {
+		t.Errorf("OUT default = %q, picks = %q, want the text fix/x and no pick", out.Default, out.Picks)
 	}
-	if got := res.Prompts[1].Default; got != "develop" {
-		t.Errorf("IN default = %q, want develop", got)
+	if in := res.Prompts[1]; in.Default != "develop" || !slices.Equal(in.Picks, []string{"develop"}) {
+		t.Errorf("IN default = %q, picks = %q, want the pick develop", in.Default, in.Picks)
 	}
 }
 
@@ -274,9 +275,9 @@ func TestE2E_Get_FreeformMenuWithAPathTypeIsStillALoadError(t *testing.T) {
 	res.Err(t, `get entry "P": options: can't be used with type: file`)
 }
 
-func TestE2E_Get_FreeformWithMultiLoadsAndStaysAClosedChecklist(t *testing.T) {
-	// given freeform: true beside multi:, when run, then it loads without error and the menu takes its options
-	// (why: freeform: never causes an error)
+func TestE2E_Get_FreeformWithMultiLoadsAndTakesTypedEntriesBesideTheOptions(t *testing.T) {
+	// given freeform: true beside multi:, when run, then it loads and the list takes an option and a typed entry
+	// (why: freeform: opens a multi menu too)
 	// Arrange
 	c := Case{
 		Yml: `
@@ -288,7 +289,7 @@ func TestE2E_Get_FreeformWithMultiLoadsAndStaysAClosedChecklist(t *testing.T) {
 			      - run: echo "tags={{.TAGS}}"
 		`,
 		Args:    []string{"t"},
-		Answers: map[string][]string{"TAGS": {"a,b"}},
+		Answers: map[string][]string{"TAGS": {"a,zed"}},
 		TTY:     true,
 	}
 
@@ -297,7 +298,7 @@ func TestE2E_Get_FreeformWithMultiLoadsAndStaysAClosedChecklist(t *testing.T) {
 
 	// Assert
 	res.OK(t)
-	res.Lines(t, "tags=[a,b]")
+	res.Lines(t, "tags=[a,zed]")
 }
 
 func TestE2E_Get_SecretFreeformMenuStoresTypedTextAndKeepsItsSpaces(t *testing.T) {

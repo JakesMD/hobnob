@@ -323,6 +323,20 @@
 // 298. filter the options while writing on the typing row in tui.promptModel.updateMenuWithTyping -> prompt_freeform_test.go (FreeformWritingOnTheRowDoesNotFilterTheOptions)
 // 299. send the cursor to the first option after clearing written text in tui.promptModel.clearText -> prompt_freeform_test.go (FreeformEscAndBackspaceClearASearchBackToTheFirstOptionButKeepTheCursorOnWrittenText)
 // 300. show a freeform secret's search text in tui.promptModel.shownText -> prompt_freeform_test.go (FreeformSecretKeepsOptionsReadableAndHidesTypedTextAlsoWhileSearching)
+// 301. leave multi text out of the judge's menu path in ask.Question.Judge -> get_entries_test.go (MultiTextBuildsAListFromTypedEntries)
+// 302. skip the typed-entry duplicate check in ask.Question.judgeMenu -> ask freeform_test.go (Judge_MultiListsOptionsInTheirOrderThenEntriesAsAddedEachOnce), get_entries_test.go (MultiFreeformStoresOptionsInTheirOrderThenTypedEntriesInTheOrderAddedEachOnce)
+// 303. skip match: on typed entries when confirming in ask.Question.judgeMenu -> ask freeform_test.go (Judge_MultiAppliesMatchToEveryTypedEntryOnConfirm), get_entries_test.go (MatchRefusesADefaultEntryOnConfirmAndWithPromptsOff)
+// 304. skip match: when adding an entry in ask.Question.Add -> ask freeform_test.go (Add_RulesOnTextBeforeItJoinsTheEntries), prompt_entries_test.go (MultiEntryRefusedByMatchShowsTheReasonAndKeepsTheText)
+// 305. keep default entries untrimmed in runner.trimmedEntries -> get_entries_test.go (MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff)
+// 306. keep default entries untrimmed under --no-input in runner.defaultEntries -> get_entries_test.go (MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff)
+// 307. let the cursor leave the typing row after adding in tui.promptModel.addTyped -> prompt_entries_test.go (MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere)
+// 308. skip ticking an option or earlier entry that the added text equals in tui.promptModel.addTyped -> prompt_entries_test.go (MultiTextEqualToAnOptionOrAnEarlierEntryTicksThatOneInstead)
+// 309. show a secret typed entry as typed in tui.promptModel.shownItem -> prompt_entries_test.go (MultiTypedEntriesOfASecretShowAsDotsWhateverTheirLengthAndAreStoredExactly)
+// 310. drop the starting entries from the browser's answer in browser.PromptAsk -> get_entries_test.go (Browser_MultiTextKeepsItsStartingEntriesAndTakesTheTextTyped)
+// 311. keep the typed text after adding it in tui.promptModel.clearTyped -> prompt_entries_test.go (MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere)
+// 312. drop the default entries of multi text in runner.getInteractive -> get_entries_test.go (MultiTextDefaultTakesAListAPlainValueOrJSONTextWithPromptsOnAndOff)
+// 313. use the menu's empty-multi refusal for multi text in ask.Question.judgeMenu -> get_entries_test.go (MultiTextWithNothingAddedIsRefusedOrSkippedWhenOptional), prompt_entries_test.go (MultiTextStartsWithItsDefaultEntriesTickedAndRefusesNothingTicked)
+// 314. name enter "tick" instead of "add" on the typing row in tui.promptModel.enterVerb -> prompt_entries_test.go (MultiKeyHintsNameWhatEnterDoesNow)
 package e2e
 
 import (
@@ -425,6 +439,8 @@ type PromptCall struct {
 	Hints    map[string]string
 	Multi    bool
 	Freeform bool
+	Picks    []string // the options a menu started chosen or ticked
+	Entries  []string // the typed entries a multi prompt started with
 	Secret   bool
 	Optional bool
 	Task     string
@@ -843,18 +859,21 @@ func (s *promptState) ask(ctx context.Context, q ask.Question) (value.Value, err
 	answers := s.answers[q.VarName]
 	var refusals []string
 	for i := s.askIdx[q.VarName]; i < len(answers); i++ {
-		verdict := q.Judge(answerFrom(q, answers[i]))
-		if verdict.Refusal != "" {
-			refusals = append(refusals, verdict.Refusal)
-			continue
+		answer, refusal := answerFrom(q, answers[i])
+		if refusal == "" {
+			if verdict := q.Judge(answer); verdict.Refusal != "" {
+				refusal = verdict.Refusal
+			} else {
+				s.askIdx[q.VarName] = i + 1
+				call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Default + strings.Join(q.Picks, ","), Items: q.Options, Hints: q.Hints, Multi: q.Multi, Freeform: q.Freeform, Picks: q.Picks, Entries: q.Entries, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
+				if q.Path != nil {
+					s.describePicker(&call, q.Path)
+				}
+				s.record(call)
+				return verdict.Value, nil
+			}
 		}
-		s.askIdx[q.VarName] = i + 1
-		call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Default + strings.Join(q.Picks, ","), Items: q.Options, Hints: q.Hints, Multi: q.Multi, Freeform: q.Freeform, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
-		if q.Path != nil {
-			s.describePicker(&call, q.Path)
-		}
-		s.record(call)
-		return verdict.Value, nil
+		refusals = append(refusals, refusal)
 	}
 	s.t.Fatalf("unexpected prompt for %q (task %q): no answer was accepted (refusals: %q), or none were provided", q.VarName, q.Task, refusals)
 	return value.Value{}, errors.New("unreachable")
@@ -889,20 +908,50 @@ func (s *promptState) describePicker(call *PromptCall, rules *ask.PathRules) {
 	}
 }
 
-func answerFrom(q ask.Question, raw string) ask.Answer {
-	if !q.IsMenu() && q.Path == nil {
-		return ask.Answer{Text: raw}
+// startingAnswer is the fake answer of a person who confirms a multi prompt
+// as it opened.
+const startingAnswer = "<starting answer>"
+
+// answerFrom is what the person did for one fake answer. A multi prompt's
+// answer is comma-separated: each part naming an option ticks it, and any
+// other part is typed into the typing row and added, as the judge rules on
+// adding it, so a refusal of that is returned as is.
+func answerFrom(q ask.Question, raw string) (answer ask.Answer, refusal string) {
+	switch {
+	case q.Path != nil:
+		if raw == "" {
+			return ask.Answer{}, ""
+		}
+		if q.Multi {
+			return ask.Answer{Picks: strings.Split(raw, ",")}, ""
+		}
+		return ask.Answer{Picks: []string{raw}}, ""
+	case q.Multi && raw == startingAnswer:
+		return ask.Answer{Picks: q.Picks, Entries: q.Entries}, ""
+	case q.Multi:
+		rows := slices.Clone(q.Entries)
+		for _, part := range strings.Split(raw, ",") {
+			if part == "" {
+				continue
+			}
+			addition := q.Add(rows, part)
+			switch {
+			case addition.Refusal != "":
+				return ask.Answer{}, addition.Refusal
+			case addition.Option:
+				answer.Picks = append(answer.Picks, addition.Entry)
+			default:
+				rows = append(rows, addition.Entry)
+				answer.Entries = append(answer.Entries, addition.Entry)
+			}
+		}
+		return answer, ""
+	case !q.IsMenu() || q.Freeform && !slices.Contains(q.Options, raw):
+		return ask.Answer{Text: raw}, ""
+	case raw == "":
+		return ask.Answer{}, ""
 	}
-	if q.Freeform && !slices.Contains(q.Options, raw) {
-		return ask.Answer{Text: raw}
-	}
-	if raw == "" {
-		return ask.Answer{}
-	}
-	if q.Multi {
-		return ask.Answer{Picks: strings.Split(raw, ",")}
-	}
-	return ask.Answer{Picks: []string{raw}}
+	return ask.Answer{Picks: []string{raw}}, ""
 }
 
 // say implements runner.SayPromptFunc: the person always continues.

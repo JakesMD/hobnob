@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -48,7 +49,9 @@ const typingPlaceholder = "type your own"
 // typing row alone.
 type promptModel struct {
 	question ask.Question
-	items    []string
+	// items are the options, then the typed entries of a multi prompt in the
+	// order they were added.
+	items []string
 	listState
 	selected map[int]bool
 	// hasTyping says the prompt ends in a typing row. Its text is also the
@@ -73,6 +76,7 @@ type promptModel struct {
 func newPromptModel(q ask.Question) promptModel {
 	cursor := 0
 	selected := make(map[int]bool)
+	items := slices.Clone(q.Options)
 	for i, item := range q.Options {
 		if len(q.Picks) > 0 && item == q.Picks[0] {
 			cursor = i
@@ -81,9 +85,13 @@ func newPromptModel(q ask.Question) promptModel {
 			selected[i] = true
 		}
 	}
+	for _, entry := range q.Entries {
+		selected[len(items)] = true
+		items = append(items, entry)
+	}
 	model := promptModel{
 		question:  q,
-		items:     q.Options,
+		items:     items,
 		listState: listState{cursor: cursor, offset: scrollTo(cursor, 0, menuListHeight)},
 		selected:  selected,
 		hasTyping: q.TakesText(),
@@ -91,7 +99,7 @@ func newPromptModel(q ask.Question) promptModel {
 	if model.hasTyping {
 		model.typed = newTypingInput(q)
 		model.maskedDefault = q.Secret && q.Default != ""
-		model.onRow = q.IsMenu() && q.Default != ""
+		model.onRow = q.IsMenu() && q.Default != "" || q.Multi && !q.IsMenu()
 		model.writing = model.onRow
 	}
 	return model
@@ -104,7 +112,7 @@ func newTypingInput(q ask.Question) textinput.Model {
 		input.EchoMode = textinput.EchoPassword
 		input.EchoCharacter = '•'
 	}
-	if q.IsMenu() {
+	if q.IsMenu() || q.Multi {
 		input.Prompt = ""
 		input.Placeholder = typingPlaceholder
 		input.PlaceholderStyle = SInfo
@@ -128,12 +136,24 @@ func (model promptModel) Init() tea.Cmd {
 	return nil
 }
 
-// hasOptions says the prompt lists options above any typing row.
-func (model promptModel) hasOptions() bool { return model.question.IsMenu() }
+// hasOptions says the prompt lists rows above any typing row: options, or the
+// typed entries of a multi prompt.
+func (model promptModel) hasOptions() bool {
+	return model.question.IsMenu() || len(model.items) > 0
+}
 
 // onTypingRow says the cursor is on the typing row, so keys edit its text.
 func (model promptModel) onTypingRow() bool {
 	return model.hasTyping && (!model.hasOptions() || model.onRow)
+}
+
+// shownItem is row i as it is drawn and searched: a secret's typed entry is
+// dots, as its text is never shown.
+func (model promptModel) shownItem(i int) string {
+	if model.question.Secret && i >= len(model.question.Options) {
+		return secretDefaultMask
+	}
+	return model.items[i]
 }
 
 // hasText says there is text to clear: the search on a menu, the typed answer
@@ -159,8 +179,8 @@ func (model *promptModel) clearText() {
 
 func (model promptModel) rows() []listRow {
 	texts := make([]string, len(model.items))
-	for i, item := range model.items {
-		texts[i] = searchText(item, model.question.Hints[item])
+	for i := range model.items {
+		texts[i] = searchText(model.shownItem(i), model.question.Hints[model.items[i]])
 	}
 	return matchRows(texts, model.filter)
 }
@@ -174,14 +194,20 @@ func searchText(name, hint string) string {
 	return name + " " + hint
 }
 
-func (model promptModel) picks() []string {
-	picked := []string{}
+// ticked is the answer so far of a multi prompt: the ticked options and the
+// ticked typed entries.
+func (model promptModel) ticked() ask.Answer {
+	answer := ask.Answer{Picks: []string{}}
 	for i, item := range model.items {
-		if model.selected[i] {
-			picked = append(picked, item)
+		switch {
+		case !model.selected[i]:
+		case i < len(model.question.Options):
+			answer.Picks = append(answer.Picks, item)
+		default:
+			answer.Entries = append(answer.Entries, item)
 		}
 	}
-	return picked
+	return answer
 }
 
 func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -213,7 +239,7 @@ func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return model, nil
 		}
 	case tea.KeySpace:
-		if model.hasOptions() && model.question.Multi && !model.hasText() {
+		if model.hasOptions() && model.question.Multi && !model.hasText() && !model.onTypingRow() {
 			return model.toggleHighlighted(), nil
 		}
 	}
@@ -285,6 +311,7 @@ func (model promptModel) editTyping(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (model promptModel) toggleHighlighted() promptModel {
 	if rows := model.rows(); model.question.Multi && len(rows) > 0 {
 		idx := rows[model.cursor].index
+		model.selected = maps.Clone(model.selected)
 		model.selected[idx] = !model.selected[idx]
 		model.errMsg = ""
 	}
@@ -299,22 +326,59 @@ func (model promptModel) tickHighlighted() promptModel {
 		return model
 	}
 	idx := rows[model.cursor].index
+	model.selected = maps.Clone(model.selected)
 	model.selected[idx] = true
-	model.setFilter("")
+	model.clearTyped()
 	model.moveTo(idx, len(model.items))
 	model.errMsg = ""
 	return model
 }
 
-func (model promptModel) confirm() (tea.Model, tea.Cmd) {
-	if model.onTypingRow() {
-		return model.judge(ask.Answer{Text: model.typed.Value()})
+// clearTyped empties the text and the search and takes the cursor off the
+// typing row.
+func (model *promptModel) clearTyped() {
+	if model.hasTyping {
+		model.typed.SetValue("")
 	}
+	model.setFilter("")
+	model.onRow, model.writing = false, false
+}
+
+// addTyped adds the typing row's text to a multi prompt's entries, as ruled
+// by the question, and ticks it. The text is cleared and the cursor stays on
+// the row; a refusal keeps the text.
+func (model promptModel) addTyped() promptModel {
+	options := len(model.question.Options)
+	addition := model.question.Add(model.items[options:], model.typed.Value())
+	if addition.Refusal != "" {
+		model.errMsg = addition.Refusal
+		return model
+	}
+	idx := slices.Index(model.items, addition.Entry)
+	if idx < 0 {
+		idx = len(model.items)
+		model.items = append(model.items, addition.Entry)
+	}
+	model.selected = maps.Clone(model.selected)
+	model.selected[idx] = true
+	model.clearTyped()
+	model.onRow, model.writing = true, true
+	model.errMsg = ""
+	return model
+}
+
+func (model promptModel) confirm() (tea.Model, tea.Cmd) {
 	if model.question.Multi && model.hasText() {
+		if model.onTypingRow() {
+			return model.addTyped(), nil
+		}
 		return model.tickHighlighted(), nil
 	}
 	if model.question.Multi {
-		return model.judge(ask.Answer{Picks: model.picks()})
+		return model.judge(model.ticked())
+	}
+	if model.onTypingRow() {
+		return model.judge(ask.Answer{Text: model.typed.Value()})
 	}
 	rows := model.rows()
 	if len(rows) == 0 {
@@ -389,16 +453,13 @@ func (model promptModel) keyHints() []hint {
 		if len(model.rows()) > 0 {
 			hints = append(hints, hint{"↑↓", "move"})
 		}
-		hints = append(hints, hint{"enter", "confirm"})
 	case model.hasOptions():
 		hints = []hint{{"", "type to filter"}, {"↑↓", "move"}}
 		if model.question.Multi && !model.hasText() {
 			hints = append(hints, hint{"space", model.spaceVerb()})
 		}
-		hints = append(hints, hint{"enter", model.enterVerb()})
-	default:
-		hints = []hint{{"enter", "confirm"}}
 	}
+	hints = append(hints, hint{"enter", model.enterVerb()})
 	switch {
 	case model.hasText():
 		hints = append(hints, hint{"esc", "clear"})
@@ -408,14 +469,17 @@ func (model promptModel) keyHints() []hint {
 	return hints
 }
 
+// enterVerb names what enter does now.
 func (model promptModel) enterVerb() string {
 	switch {
-	case !model.question.Multi:
-		return "select"
-	case model.hasText():
+	case model.question.Multi && model.hasText() && model.onTypingRow():
+		return "add"
+	case model.question.Multi && model.hasText():
 		return "tick"
+	case model.question.Multi || model.onTypingRow():
+		return "confirm"
 	}
-	return "confirm"
+	return "select"
 }
 
 // spaceVerb names what space does on the highlighted row.
@@ -429,14 +493,19 @@ func (model promptModel) spaceVerb() string {
 func (model promptModel) typingView(innerWidth int) string {
 	maskedDefault := model.maskedDefault && model.typed.Value() == model.question.Default
 	if !model.hasOptions() {
+		if model.question.Multi {
+			return cursorPrefix(true) + SArrow.Render("+ ") + model.typed.View()
+		}
 		if maskedDefault {
 			return model.typed.Prompt + secretDefaultMask
 		}
 		return model.typed.View()
 	}
-	lead := cursorPrefix(model.onRow) + SInfo.Render("other › ")
-	if model.onRow {
+	lead := cursorPrefix(model.onRow) + SInfo.Render(model.typingLabel())
+	if model.onRow && model.question.IsMenu() {
 		lead = cursorPrefix(true) + SLabel.Render("other") + SArrow.Render(" › ")
+	} else if model.onRow {
+		lead = cursorPrefix(true) + SArrow.Render(model.typingLabel())
 	}
 	room := innerWidth - lipgloss.Width(lead)
 	input := model.typed
@@ -452,6 +521,15 @@ func (model promptModel) typingView(innerWidth int) string {
 	return lead + SInfo.Render(typingPlaceholder)
 }
 
+// typingLabel leads the typing row of a prompt that lists rows: "other ›"
+// beside options, "+" for multi text.
+func (model promptModel) typingLabel() string {
+	if model.question.IsMenu() {
+		return "other › "
+	}
+	return "+ "
+}
+
 // hintGap is the space between the names column and the hints column.
 const hintGap = 2
 
@@ -459,7 +537,7 @@ func (model promptModel) renderRow(rows []listRow, innerWidth int) func(i int) s
 	namesWidth, hasHints := model.namesColumn(innerWidth)
 	return func(i int) string {
 		row := rows[i]
-		name := model.items[row.index]
+		name := model.shownItem(row.index)
 		var b strings.Builder
 		b.WriteString(cursorPrefix(i == model.cursor && !model.onRow))
 		if model.question.Multi {
@@ -485,7 +563,7 @@ func (model promptModel) renderRow(rows []listRow, innerWidth int) func(i int) s
 		}
 		shown = ansi.Truncate(shown, namesWidth, "…")
 		b.WriteString(shown + strings.Repeat(" ", namesWidth-lipgloss.Width(shown)))
-		hint := model.question.Hints[name]
+		hint := model.question.Hints[model.items[row.index]]
 		if hintWidth := innerWidth - lipgloss.Width(b.String()) - hintGap; hint != "" && hintWidth > 0 {
 			b.WriteString(strings.Repeat(" ", hintGap) + ansi.Truncate(dimHighlight(hint, hintPositions), hintWidth, "…"))
 		}
@@ -499,8 +577,8 @@ func (model promptModel) namesColumn(innerWidth int) (width int, hasHints bool) 
 	if len(model.question.Hints) == 0 {
 		return 0, false
 	}
-	for _, item := range model.items {
-		width = max(width, len([]rune(item)))
+	for i := range model.items {
+		width = max(width, len([]rune(model.shownItem(i))))
 	}
 	prefix := 2
 	if model.question.Multi {

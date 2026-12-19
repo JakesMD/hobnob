@@ -71,9 +71,9 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 	if takesTypedText(getEntry) && val.Kind() == value.KindString && !getEntry.Secret {
 		val = value.Str(strings.TrimSpace(val.String()))
 	}
-	var entries []string
 	if getEntry.Multi {
-		if entries, err = defaultEntries(getEntry, val, scope.Vars(), execState.dir); err != nil {
+		entries, err := defaultEntries(getEntry, val, scope.Vars(), execState.dir)
+		if err != nil {
 			return err
 		}
 		val = value.Of(anyStrings(entries))
@@ -192,10 +192,15 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 		}
 		question.Picks = menuPicks(fromItems, getEntry.Multi, defaultVal, defaults)
 		question.Freeform = getEntry.IsFreeform()
-		if question.Freeform {
+		switch {
+		case question.Freeform && getEntry.Multi:
+			question.Entries = typedDefaults(fromItems, defaults, getEntry.Secret)
+		case question.Freeform:
 			question.Picks, question.Default = freeformStart(fromItems, question.Picks, defaultVal, getEntry.Secret)
 		}
 		switch {
+		case getEntry.Multi:
+			setEntryRules(&question, getEntry, execState.ctx, scope.Vars(), matcher, patterns, question.Freeform)
 		case question.Freeform && (getEntry.Check != "" || !matcher.Empty()):
 			question.Check = checkCandidate(execState.ctx, getEntry, scope.Vars(), matcher)
 			question.CheckDesc = validatorDesc(getEntry, matcher, patterns)
@@ -203,6 +208,9 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 			question.Check = checkCandidate(execState.ctx, getEntry, scope.Vars(), glob.Matcher{})
 			question.CheckDesc = getEntry.Check
 		}
+	} else if getEntry.Multi {
+		question.Entries = typedDefaults(nil, defaults, getEntry.Secret)
+		setEntryRules(&question, getEntry, execState.ctx, scope.Vars(), matcher, patterns, true)
 	} else {
 		question.Default = defaultVal
 		if takesTypedText(getEntry) && !getEntry.Secret {
@@ -223,6 +231,19 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 	scope.Set(getEntry.VarName, val, getEntry.Secret)
 	logVar(execState, getEntry, scope, "")
 	return nil
+}
+
+// setEntryRules gives a multi question its rules: check: on the whole list
+// and, where typed entries are allowed, match: on each of them.
+func setEntryRules(question *ask.Question, getEntry config.GetEntry, ctx context.Context, vars map[string]value.Value, matcher glob.Matcher, patterns string, typed bool) {
+	if typed && !matcher.Empty() {
+		question.Match = matcher.Text
+		question.MatchDesc = "must match " + patterns
+	}
+	if getEntry.Check != "" {
+		question.Check = checkCandidate(ctx, getEntry, vars, glob.Matcher{})
+		question.CheckDesc = getEntry.Check
+	}
 }
 
 // offeredOptions is the options a menu shows: its list, less what match:
@@ -381,6 +402,33 @@ func freeformStart(items, picks []string, defaultVal string, secret bool) (start
 	return nil, defaultVal
 }
 
+// typedDefaults is the entries of a multi default that aren't options: the
+// typed entries a prompt starts with, trimmed unless secret and none twice.
+func typedDefaults(options, defaults []string, secret bool) []string {
+	var typed []string
+	for _, entry := range trimmedEntries(defaults, secret) {
+		if !slices.Contains(options, entry) && !slices.Contains(typed, entry) {
+			typed = append(typed, entry)
+		}
+	}
+	return typed
+}
+
+// trimmedEntries is entries as typed text counts: without the spaces around
+// each, unless secret, and without the empty ones.
+func trimmedEntries(entries []string, secret bool) []string {
+	var trimmed []string
+	for _, entry := range entries {
+		if !secret {
+			entry = strings.TrimSpace(entry)
+		}
+		if entry != "" {
+			trimmed = append(trimmed, entry)
+		}
+	}
+	return trimmed
+}
+
 // validateGetValue validates check and (in noPrompts mode) options for a var already in scope.
 func validateGetValue(execState execCtx, getEntry config.GetEntry, vars map[string]value.Value) error {
 	if execState.noPrompts && getEntry.HasOptions() && !getEntry.IsFreeform() {
@@ -523,6 +571,9 @@ func entriesOf(list value.Value) []string {
 // others after them, and a path's entries are the same only once resolved.
 func defaultEntries(getEntry config.GetEntry, val value.Value, vars map[string]value.Value, base string) ([]string, error) {
 	entries := entriesOf(defaultList(val))
+	if !getEntry.IsPath() && (!getEntry.HasOptions() || getEntry.IsFreeform()) {
+		entries = entriesOf(value.Of(anyStrings(trimmedEntries(entries, getEntry.Secret))))
+	}
 	if getEntry.IsPath() {
 		var unique []string
 		var seen []string
