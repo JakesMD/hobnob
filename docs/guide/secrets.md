@@ -38,7 +38,7 @@ Mark it where the value is first set:
 - **In a prompt**, add `secret: true` to the [`get:`](./prompts.md#prompt-options)
   entry. hobnob hides the answer as you type it, too. On a
   [`freeform:`](./prompts.md#letting-people-type-their-own-answer) menu the
-  options stay readable and only the text you type shows as dots, and with `multi:` so does each typed entry (`••••`). In [browser mode](./browser-mode.md#typing-your-own-answer) the page never receives a secret default, even when it names one of the options. A file or directory
+  options stay readable and only the text you type shows as dots, and with `multi:` so does each typed entry (`••••`). In [browser mode](./browser-mode.md#typing-your-own-answer) the page never receives a secret default, even when it names one of the options. With `multi:` each starting and typed entry shows as `••••` and can be kept or unticked, though the page never learns its text or length. A file or directory
   picker is the exception: it shows paths while you browse, and masks the
   path you picked.
 - **In an env file**, add `secret: true` to its `env:` entry. Every value the

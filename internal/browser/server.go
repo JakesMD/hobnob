@@ -40,6 +40,8 @@ type Server struct {
 	listener net.Listener
 	http     *http.Server
 	actions  map[string]action
+	// replies are actions that answer with a JSON body.
+	replies map[string]func(json.RawMessage) (any, error)
 
 	choice chan string
 	home   chan struct{}
@@ -91,6 +93,7 @@ func Listen(port int) (*Server, error) {
 		token:     token,
 		listener:  listener,
 		actions:   map[string]action{},
+		replies:   map[string]func(json.RawMessage) (any, error){},
 		choice:    make(chan string, 1),
 		home:      make(chan struct{}, 1),
 		delivered: make(chan struct{}),
@@ -104,6 +107,7 @@ func Listen(port int) (*Server, error) {
 	server.initCancel()
 	server.actions["answer"] = server.answer
 	server.actions["skip"] = server.skip
+	server.replies["add"] = server.addEntry
 	server.actions["open"] = server.openFolder
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", server.servePage)
@@ -227,13 +231,24 @@ func (s *Server) servePage(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) serveAction(w http.ResponseWriter, r *http.Request) {
 	handle, ok := s.actions[r.PathValue("name")]
-	if !ok {
+	reply, replies := s.replies[r.PathValue("name")]
+	if !ok && !replies {
 		http.NotFound(w, r)
 		return
 	}
 	var body json.RawMessage
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if replies {
+		answer, err := reply(body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(answer)
 		return
 	}
 	if err := handle(body); err != nil {

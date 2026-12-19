@@ -481,8 +481,8 @@ without waiting.
   or a `default:` used when prompts are off, needn't be an option.
 - **Multi text with nothing ticked** stays open with `✗ add at least one
   entry`, or on an optional prompt counts as no answer.
-- **In [browser mode](./browser-mode.md), multi text** shows a text box and
-  keeps its `default:` entries. It can't add entries yet.
+- **In [browser mode](./browser-mode.md#typing-several-entries), multi text**
+  is a text field with an **Add** button below the entries added so far.
 - **A `freeform:` menu with nothing to offer** (an empty list, or `match:`
   left none) is just the typing row, a text box.
 - **With `multi:`, `default:` can be written three ways**: a list

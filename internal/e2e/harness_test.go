@@ -361,6 +361,13 @@
 // 336. drop the typed-text branch from browser.readPicks -> browser_freeform_test.go (FreeformMenuSaysItTakesTypedAnswersAndStartsOnATypedDefault)
 // 337. send a secret freeform menu's default or picks to the page in browser.startMenu -> browser_freeform_test.go (SecretFreeformDefaultNeverReachesThePageAndContinuingUntouchedStoresIt)
 // 338. leave Freeform out of the browser.Prompt a menu sends -> browser_freeform_test.go (FreeformMenuSaysItTakesTypedAnswersAndStartsOnATypedDefault)
+// 339. rule on added text in the page without asking ask.Question.Add, in browser.adder -> browser_entries_test.go (AddingAnEntryThatFailsMatchIsRefusedWithTheReasonAndThePromptStaysOpen)
+// 340. make added text equal to an option an entry instead of naming the option in browser.adder -> browser_entries_test.go (AddingTextThatNamesAnOptionTicksThatOption)
+// 341. make added text equal to an earlier entry a second entry in browser.adder -> browser_entries_test.go (MultiFreeformStartsWithItsEntriesAndTakesAddedOnesInTheOrderAdded)
+// 342. drop the text from the answer in browser.readMulti -> browser_entries_test.go (ContinueAddsTextNotAddedYetOrRefusesItAndKeepsThePromptOpen)
+// 343. read an entry's handle as a position in the answer, not in the entries kept, in browser.readMulti -> browser_entries_test.go (UntickingAStartingEntryDropsIt)
+// 344. send a secret multi prompt's starting entries or the text of an added one to the page in browser.startMenu or browser.adder -> browser_entries_test.go (SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked)
+// 345. send a multi text prompt as a text box, not a menu, in browser.state.PromptAsk -> browser_entries_test.go (AddingAnEntryThatFailsMatchIsRefusedWithTheReasonAndThePromptStaysOpen)
 package e2e
 
 import (

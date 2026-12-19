@@ -1,12 +1,9 @@
 package e2e
 
 import (
-	"net/http"
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/jakesmd/hobnob/internal/browser"
 )
 
 // labelsTask is a multi freeform menu of labels with the given default:,
@@ -261,38 +258,4 @@ func TestE2E_Get_SecretMultiTextKeepsEachEntryExactAndMasksTheList(t *testing.T)
 	if got := res.Prompts[0].Entries; len(got) != 1 || got[0] != " one " {
 		t.Errorf("starting entries = %q, want the exact text", got)
 	}
-}
-
-func TestE2E_Browser_MultiTextKeepsItsStartingEntriesAndTakesTheTextTyped(t *testing.T) {
-	// given multi text with a default: list, when the page answers with a text and when it continues untouched in another run, then the text joins the starting entries and an untouched Continue stores them
-	// (why: until the page can add entries it must not lose data)
-	// Arrange
-	yml := `
-		tasks:
-		  t:
-		    steps:
-		      - get:
-		          - TAGS: { multi: true, default: [x, y] }
-		      - run: echo "tags={{.TAGS | join "|"}}"
-	`
-	run := func(value any) *Result {
-		return Run(t, Case{Yml: yml, Args: []string{"--browser", "t"}, Browser: func(b *Browser) {
-			tab := b.Open()
-			asked := tab.Screen(browser.ScreenPrompt)
-			if status := b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": value}); status != http.StatusNoContent {
-				b.Fail("answer status = %d", status)
-			}
-			tab.Screen(browser.ScreenDone)
-		}})
-	}
-
-	// Act
-	typed := run(" z ")
-	untouched := run(nil)
-
-	// Assert
-	typed.OK(t)
-	typed.Out(t, "t │ tags=x|y|z")
-	untouched.OK(t)
-	untouched.Out(t, "t │ tags=x|y")
 }

@@ -84,7 +84,7 @@ in browser mode, name it: `hobnob default --browser`.
 headed by the entry's `info:`, or by the message for a `say:`. They follow the same rules as in the terminal:
 `default:`, `optional:`, `multi:`, `match:` and `check:` all behave the same, and
 a refused answer shows its reason on the page. Prompts settled by a `KEY=VALUE`
-preset are skipped. The page never receives a `secret:` prompt's default, nor whether it is one of the options. A `multi:` prompt with no `options:` shows a text box that keeps its `default:` entries; it can't add entries yet.
+preset are skipped. The page never receives a `secret:` prompt's default, nor whether it is one of the options.
 
 A menu with more than six options shows a search box, and it works from the keyboard:
 
@@ -93,7 +93,7 @@ A menu with more than six options shows a search box, and it works from the keyb
 | up, down | moves a highlight over the cards |
 | esc | clears the text |
 | enter | takes the highlighted option and submits |
-| enter, with `multi: true` and text | ticks the highlighted option, then clears the search |
+| enter, with `multi: true` and text | ticks the highlighted option, or adds the text when no option matches, then clears the search |
 | enter, with `multi: true` and no text | submits |
 | space, with `multi: true` and no text | ticks or unticks the highlighted option |
 
@@ -117,6 +117,29 @@ ends in a full-width card with a radio button, `Other` and a text field.
 
 The page never judges what you type. hobnob rules on it, and a refusal keeps
 your text in the field.
+
+### Typing several entries
+
+With `multi: true`, a `freeform:` menu ends in a card with only a text field and
+an **Add** button. A `multi:` prompt without `options:` is that card alone,
+below the entries added so far.
+
+- Enter in the field, or **Add**, turns the text into a ticked card. hobnob
+  trims it, checks it against `match:` and refuses it with the reason, leaving
+  the text in the field.
+- Text equal to an option ticks that option. Text equal to an entry ticks that
+  entry, even after you unticked it. An unticked entry stays in the list.
+- Searching fills the field in too. While options still match, **Add** uses
+  that text; once nothing matches, enter in the search box adds it and clears
+  the search.
+- Without a search box, the cursor starts in the field.
+- **Continue** first adds text you typed but didn't add. If hobnob refuses it,
+  the prompt stays open with the reason.
+- The page keeps your ticks, entries, their order and the text in the field
+  when it redraws, for example after a refusal.
+- With `secret: true`, each typed entry and each starting entry shows as `••••`.
+  You can still untick or keep a secret `default:` entry while you change other
+  picks.
 
 A web address starting `http://` or `https://` in a `say:` message is a link
 that opens in a new tab, so a message can send the person somewhere and keep

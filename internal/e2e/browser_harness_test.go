@@ -161,6 +161,40 @@ func (b *Browser) Post(action string, body any) int {
 	return status
 }
 
+// Added is the page's reply to asking hobnob to add text to an open multi
+// prompt.
+type Added struct {
+	// ID is the entry's handle, 0 when none was made.
+	ID *int `json:"id"`
+	// Text is the entry as it counts; absent for a secret.
+	Text string `json:"text"`
+	// Option is the option the text named, when it named one.
+	Option string `json:"option"`
+	// Refusal is why the text was refused, in the reply's own words.
+	Refusal string `json:"refusal"`
+	// Raw is the reply as sent.
+	Raw string
+}
+
+// Add asks hobnob to rule on text typed into the open prompt's entry field.
+func (b *Browser) Add(promptID int, text string) Added {
+	b.t.Helper()
+	data, err := json.Marshal(map[string]any{"id": promptID, "text": text})
+	if err != nil {
+		b.fail("marshal: %v", err)
+	}
+	status, body := b.do(http.MethodPost, "/actions/add", b.token, data)
+	if status != http.StatusOK {
+		b.fail("add status = %d: %s", status, body)
+	}
+	var reply Added
+	if err := json.Unmarshal([]byte(body), &reply); err != nil {
+		b.fail("add reply %q: %v", body, err)
+	}
+	reply.Raw = body
+	return reply
+}
+
 // Interrupt is CTRL+C in the terminal that started hobnob.
 func (b *Browser) Interrupt() { b.interrupt() }
 
