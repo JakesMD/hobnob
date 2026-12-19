@@ -61,14 +61,14 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 		if err != nil {
 			return err
 		}
-		if len(items) == 0 {
+		if len(items) == 0 && !getEntry.IsFreeform() {
 			if getEntry.Optional {
 				return acceptAnswer(execState, getEntry, scope, value.Nil(), false)
 			}
 			return fmt.Errorf("--no-input: %w", noneOffered)
 		}
 	}
-	if isTextBox(getEntry) && val.Kind() == value.KindString && !getEntry.Secret {
+	if takesTypedText(getEntry) && val.Kind() == value.KindString && !getEntry.Secret {
 		val = value.Str(strings.TrimSpace(val.String()))
 	}
 	var entries []string
@@ -93,10 +93,10 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 	return nil
 }
 
-// isTextBox reports whether the entry asks for one typed text: no options,
-// no list, no path.
-func isTextBox(getEntry config.GetEntry) bool {
-	return !getEntry.HasOptions() && !getEntry.Multi && !getEntry.IsPath()
+// takesTypedText reports whether the entry's answer is one typed text: a text
+// box, or a freeform menu.
+func takesTypedText(getEntry config.GetEntry) bool {
+	return (!getEntry.HasOptions() || getEntry.IsFreeform()) && !getEntry.Multi && !getEntry.IsPath()
 }
 
 // acceptAnswer takes an answer nobody typed at a prompt (a value already in
@@ -174,7 +174,7 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 		if err != nil {
 			return err
 		}
-		if len(fromItems) == 0 {
+		if len(fromItems) == 0 && !getEntry.IsFreeform() {
 			if getEntry.Optional {
 				var empty value.Value
 				if getEntry.Multi {
@@ -191,13 +191,21 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 			return fmt.Errorf("get %s options: %w", getEntry.VarName, err)
 		}
 		question.Picks = menuPicks(fromItems, getEntry.Multi, defaultVal, defaults)
-		if getEntry.Check != "" {
+		question.Freeform = getEntry.IsFreeform()
+		if question.Freeform {
+			question.Picks, question.Default = freeformStart(fromItems, question.Picks, defaultVal, getEntry.Secret)
+		}
+		switch {
+		case question.Freeform && (getEntry.Check != "" || !matcher.Empty()):
+			question.Check = checkCandidate(execState.ctx, getEntry, scope.Vars(), matcher)
+			question.CheckDesc = validatorDesc(getEntry, matcher, patterns)
+		case getEntry.Check != "":
 			question.Check = checkCandidate(execState.ctx, getEntry, scope.Vars(), glob.Matcher{})
 			question.CheckDesc = getEntry.Check
 		}
 	} else {
 		question.Default = defaultVal
-		if isTextBox(getEntry) && !getEntry.Secret {
+		if takesTypedText(getEntry) && !getEntry.Secret {
 			question.Default = strings.TrimSpace(defaultVal)
 		}
 		if getEntry.Check != "" || !matcher.Empty() {
@@ -357,9 +365,25 @@ func menuPicks(items []string, multi bool, defaultVal string, defaults []string)
 	return picks
 }
 
+// freeformStart is where a freeform menu opens: a default naming an option
+// picks it, and any other default is text on the typing row, trimmed unless
+// secret.
+func freeformStart(items, picks []string, defaultVal string, secret bool) (start []string, typed string) {
+	if len(picks) > 0 || defaultVal == "" {
+		return picks, ""
+	}
+	if !secret {
+		defaultVal = strings.TrimSpace(defaultVal)
+	}
+	if slices.Contains(items, defaultVal) {
+		return []string{defaultVal}, ""
+	}
+	return nil, defaultVal
+}
+
 // validateGetValue validates check and (in noPrompts mode) options for a var already in scope.
 func validateGetValue(execState execCtx, getEntry config.GetEntry, vars map[string]value.Value) error {
-	if execState.noPrompts && getEntry.HasOptions() {
+	if execState.noPrompts && getEntry.HasOptions() && !getEntry.IsFreeform() {
 		items, err := eval.ResolveItemStrings(getEntry.FromList, getEntry.FromTmpl.Value, vars, "get "+getEntry.VarName)
 		if err != nil {
 			return err

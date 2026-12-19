@@ -24,11 +24,14 @@ type Question struct {
 	Options []string
 	// Hints is the info shown beside an option, by option name, rendered
 	// and masked already. Options without one are absent.
-	Hints    map[string]string
+	Hints map[string]string
+	// Freeform lets the person answer with text that isn't an option.
+	Freeform bool
 	Multi    bool
 	Secret   bool
 	Optional bool
-	// Default is the text a text prompt starts filled with.
+	// Default is the text a text prompt, or a freeform menu's typing row,
+	// starts filled with.
 	Default string
 	// Picks are the options a menu starts chosen or ticked, in option
 	// order, with the default already resolved.
@@ -43,7 +46,7 @@ type Question struct {
 
 // Answer is what the person did at the prompt.
 type Answer struct {
-	// Text is a text prompt's answer.
+	// Text is a text prompt's answer, or what was typed on a freeform menu.
 	Text string
 	// Picks are a menu's chosen options.
 	Picks []string
@@ -64,6 +67,10 @@ type Verdict struct {
 
 // IsMenu reports whether q offers options.
 func (q Question) IsMenu() bool { return len(q.Options) > 0 }
+
+// TakesText reports whether the person may type an answer: a text prompt, or
+// a freeform menu.
+func (q Question) TakesText() bool { return !q.IsMenu() || q.Freeform }
 
 // Judge rules on an answer.
 func (q Question) Judge(answer Answer) Verdict {
@@ -103,20 +110,29 @@ func (q Question) trimmed(typed string) string {
 }
 
 func (q Question) judgeMenu(answer Answer) Verdict {
-	chosen := answer.Picks
+	chosen, typed := answer.Picks, q.trimmed(answer.Text)
 	if answer.Untouched {
-		chosen = q.Picks
+		chosen, typed = q.Picks, q.Default
+	}
+	if typed != "" && slices.Contains(q.Options, typed) {
+		chosen, typed = append(slices.Clone(chosen), typed), ""
 	}
 	for _, pick := range chosen {
 		if !slices.Contains(q.Options, pick) {
 			return Verdict{Refusal: fmt.Sprintf("%q is not one of the options", pick)}
 		}
 	}
+	if typed != "" && !q.Freeform {
+		return Verdict{Refusal: fmt.Sprintf("%q is not one of the options", typed)}
+	}
 	var picks []string
 	for _, option := range q.Options {
 		if slices.Contains(chosen, option) {
 			picks = append(picks, option)
 		}
+	}
+	if typed != "" {
+		picks = append(picks, typed)
 	}
 	return q.shaped(picks, "pick at least one option", "the answer must be one of the options")
 }

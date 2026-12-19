@@ -92,6 +92,7 @@ argument. See [Running commands](../guide/commands.md).
 | `type:`     | `text` (the default), `file` or `dir`. `file` and `dir` turn it into a picker that stores absolute paths. Not with `options:`. |
 | `default:`  | Pre-filled value, used when prompts are off. With `multi:`, a list, one value or JSON list text; a list without `multi:`, or a map, is a load error. A text prompt's default is trimmed unless `secret: true`. For `type: file`, a directory is where to start browsing; for `type: dir`, a directory is the answer, already selected. |
 | `options:`  | Turns it into a select. A list literal or a variable holding one. A list item is a name, or `name: info` to show the info beside it (a template; only the name is stored); an item with any other number of pairs is a load error. |
+| `freeform:` | With `options:`, the person may type an answer that isn't an option; it still has to pass `match:` and `check:`. Never an error: without `options:` it does nothing. |
 | `multi:`    | Multi-select, or several picks with `type: file\|dir`; the result is an array. |
 | `match:`    | One pattern, a list, or a variable holding a list. The answer must match: menus and pickers hide what doesn't, text is asked again. |
 | `check:`    | Shell condition the answer must satisfy (exit 0).                 |

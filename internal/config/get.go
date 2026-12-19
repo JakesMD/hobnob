@@ -78,6 +78,8 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 				}
 			case "multi":
 				entry.Multi = parseBool(fieldVal)
+			case "freeform":
+				entry.Freeform = parseBool(fieldVal)
 			case "check":
 				entry.Check = fieldVal.Value
 			case "default":

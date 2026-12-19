@@ -322,6 +322,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -413,6 +414,7 @@ type PromptCall struct {
 	Items    []string
 	Hints    map[string]string
 	Multi    bool
+	Freeform bool
 	Secret   bool
 	Optional bool
 	Task     string
@@ -821,7 +823,7 @@ func (s *promptState) record(c PromptCall) {
 // ask implements runner.AskFunc as a plain answer feeder (a picker's answers are paths, relative ones from the invocation directory): it offers each
 // answer for q.VarName to the question's judge in turn, as a person retyping
 // after a refusal would, and takes the first one the judge doesn't refuse.
-// Menu answers are option names and picker answers paths, comma-separated under multi:. It fails loudly
+// Menu answers are option names and picker answers paths, comma-separated under multi:; on a freeform menu any other text is typed. It fails loudly
 // rather than hanging if every answer is exhausted without success.
 func (s *promptState) ask(ctx context.Context, q ask.Question) (value.Value, error) {
 	s.t.Helper()
@@ -837,7 +839,7 @@ func (s *promptState) ask(ctx context.Context, q ask.Question) (value.Value, err
 			continue
 		}
 		s.askIdx[q.VarName] = i + 1
-		call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Default + strings.Join(q.Picks, ","), Items: q.Options, Hints: q.Hints, Multi: q.Multi, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
+		call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Default + strings.Join(q.Picks, ","), Items: q.Options, Hints: q.Hints, Multi: q.Multi, Freeform: q.Freeform, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
 		if q.Path != nil {
 			s.describePicker(&call, q.Path)
 		}
@@ -879,6 +881,9 @@ func (s *promptState) describePicker(call *PromptCall, rules *ask.PathRules) {
 
 func answerFrom(q ask.Question, raw string) ask.Answer {
 	if !q.IsMenu() && q.Path == nil {
+		return ask.Answer{Text: raw}
+	}
+	if q.Freeform && !slices.Contains(q.Options, raw) {
 		return ask.Answer{Text: raw}
 	}
 	if raw == "" {

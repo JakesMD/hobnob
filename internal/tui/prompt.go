@@ -40,6 +40,9 @@ func PromptAsk(ctx context.Context, q ask.Question) (value.Value, error) {
 
 const secretDefaultMask = "••••"
 
+// typingPlaceholder is what the typing row of a menu says while it is empty.
+const typingPlaceholder = "type your own"
+
 // promptModel is a list of options that may end in a typing row for the
 // person's own answer. A menu is the options alone and a text box is the
 // typing row alone.
@@ -48,9 +51,15 @@ type promptModel struct {
 	items    []string
 	listState
 	selected map[int]bool
-	// hasTyping says the prompt ends in a typing row.
+	// hasTyping says the prompt ends in a typing row. Its text is also the
+	// search of a menu with options, until it is written there instead.
 	hasTyping bool
 	typed     textinput.Model
+	// onRow says the cursor is on the typing row of a menu with options.
+	onRow bool
+	// writing says the typing row's text was started there, so it is an
+	// answer being written and the options stay unfiltered.
+	writing bool
 	// maskedDefault is set for a secret default, which shows as a fixed
 	// mask until edited so its length isn't revealed.
 	maskedDefault bool
@@ -77,11 +86,13 @@ func newPromptModel(q ask.Question) promptModel {
 		items:     q.Options,
 		listState: listState{cursor: cursor, offset: scrollTo(cursor, 0, menuListHeight)},
 		selected:  selected,
-		hasTyping: !q.IsMenu(),
+		hasTyping: q.TakesText(),
 	}
 	if model.hasTyping {
 		model.typed = newTypingInput(q)
 		model.maskedDefault = q.Secret && q.Default != ""
+		model.onRow = q.IsMenu() && q.Default != ""
+		model.writing = model.onRow
 	}
 	return model
 }
@@ -92,6 +103,11 @@ func newTypingInput(q ask.Question) textinput.Model {
 	if q.Secret {
 		input.EchoMode = textinput.EchoPassword
 		input.EchoCharacter = '•'
+	}
+	if q.IsMenu() {
+		input.Prompt = ""
+		input.Placeholder = typingPlaceholder
+		input.PlaceholderStyle = SInfo
 	}
 	input.SetValue(q.Default)
 	input.Focus()
@@ -116,23 +132,29 @@ func (model promptModel) Init() tea.Cmd {
 func (model promptModel) hasOptions() bool { return model.question.IsMenu() }
 
 // onTypingRow says the cursor is on the typing row, so keys edit its text.
-func (model promptModel) onTypingRow() bool { return model.hasTyping && !model.hasOptions() }
+func (model promptModel) onTypingRow() bool {
+	return model.hasTyping && (!model.hasOptions() || model.onRow)
+}
 
 // hasText says there is text to clear: the search on a menu, the typed answer
 // in the typing row.
 func (model promptModel) hasText() bool {
-	if model.onTypingRow() {
+	if model.hasTyping {
 		return model.typed.Value() != ""
 	}
 	return model.filter != ""
 }
 
+// clearText empties the text. The cursor stays on the typing row only if the
+// text was written there, else it goes back to the first option.
 func (model *promptModel) clearText() {
-	if model.onTypingRow() {
-		model.typed.SetValue("")
+	if !model.hasTyping {
+		model.setFilter("")
 		return
 	}
+	model.typed.SetValue("")
 	model.setFilter("")
+	model.onRow = model.writing
 }
 
 func (model promptModel) rows() []listRow {
@@ -195,6 +217,9 @@ func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return model.toggleHighlighted(), nil
 		}
 	}
+	if model.hasTyping && model.hasOptions() {
+		return model.updateMenuWithTyping(keyMsg)
+	}
 	if model.onTypingRow() {
 		return model.editTyping(keyMsg)
 	}
@@ -202,6 +227,50 @@ func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		model.errMsg = ""
 	}
 	return model, nil
+}
+
+// updateMenuWithTyping applies a key to a menu whose last row is a typing row:
+// arrows walk the options and then the row, any other key edits the text,
+// which searches the options unless it was started on the row.
+func (model promptModel) updateMenuWithTyping(key tea.KeyMsg) (tea.Model, tea.Cmd) {
+	rows := model.rows()
+	switch key.Type {
+	case tea.KeyUp:
+		model.errMsg = ""
+		if model.onRow && len(rows) > 0 {
+			model.onRow = false
+			model.moveTo(len(rows)-1, len(rows))
+		} else if !model.onRow {
+			model.moveTo(model.cursor-1, len(rows))
+		}
+		return model, nil
+	case tea.KeyDown:
+		model.errMsg = ""
+		switch {
+		case model.onRow:
+		case model.cursor >= len(rows)-1:
+			model.onRow = true
+			model.writing = model.typed.Value() == ""
+		default:
+			model.moveTo(model.cursor+1, len(rows))
+		}
+		return model, nil
+	}
+	before := model.typed.Value()
+	var cmd tea.Cmd
+	model.typed, cmd = model.typed.Update(key)
+	after := model.typed.Value()
+	if after == before {
+		return model, cmd
+	}
+	model.errMsg = ""
+	if model.onRow && model.writing {
+		return model, cmd
+	}
+	model.writing = false
+	model.setFilter(after)
+	model.onRow = after != "" && len(model.rows()) == 0
+	return model, cmd
 }
 
 func (model promptModel) editTyping(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -282,19 +351,45 @@ func (model promptModel) View() string {
 	}
 	var body []string
 	if model.hasOptions() {
-		rows := model.rows()
-		body = append(body, model.body(frame.innerWidth(), len(rows), model.renderRow(rows, frame.innerWidth())))
+		body = append(body, model.optionsView(frame.innerWidth()))
 	}
 	if model.hasTyping {
-		body = append(body, model.typingView())
+		body = append(body, model.typingView(frame.innerWidth()))
 	}
 	frame.body = strings.Join(body, "\n")
 	return frame.render()
 }
 
+// optionsView is the search line, once there is search text, above the
+// scrolling window of options. A menu with a typing row has no
+// "nothing matches" line, since the row takes what was typed.
+func (model promptModel) optionsView(innerWidth int) string {
+	var lines []string
+	if model.filter != "" {
+		lines = filterLine(model.shownText(model.filter), innerWidth)
+	}
+	if rows := model.rows(); len(rows) > 0 || !model.hasTyping {
+		lines = append(lines, renderWindow(len(rows), model.offset, menuListHeight, model.renderRow(rows, innerWidth))...)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// shownText is text the person typed as it is drawn: dots for a secret.
+func (model promptModel) shownText(text string) string {
+	if model.question.Secret {
+		return strings.Repeat("•", len([]rune(text)))
+	}
+	return text
+}
+
 func (model promptModel) keyHints() []hint {
 	var hints []hint
 	switch {
+	case model.hasOptions() && model.onTypingRow():
+		if len(model.rows()) > 0 {
+			hints = append(hints, hint{"↑↓", "move"})
+		}
+		hints = append(hints, hint{"enter", "confirm"})
 	case model.hasOptions():
 		hints = []hint{{"", "type to filter"}, {"↑↓", "move"}}
 		if model.question.Multi && !model.hasText() {
@@ -331,11 +426,30 @@ func (model promptModel) spaceVerb() string {
 	return "tick"
 }
 
-func (model promptModel) typingView() string {
-	if model.maskedDefault && model.typed.Value() == model.question.Default {
-		return model.typed.Prompt + secretDefaultMask
+func (model promptModel) typingView(innerWidth int) string {
+	maskedDefault := model.maskedDefault && model.typed.Value() == model.question.Default
+	if !model.hasOptions() {
+		if maskedDefault {
+			return model.typed.Prompt + secretDefaultMask
+		}
+		return model.typed.View()
 	}
-	return model.typed.View()
+	lead := cursorPrefix(model.onRow) + SInfo.Render("other › ")
+	if model.onRow {
+		lead = cursorPrefix(true) + SLabel.Render("other") + SArrow.Render(" › ")
+	}
+	room := innerWidth - lipgloss.Width(lead)
+	input := model.typed
+	input.Width = room - 1
+	switch {
+	case model.onRow && maskedDefault:
+		return lead + secretDefaultMask
+	case model.onRow:
+		return lead + input.View()
+	case model.typed.Value() != "":
+		return lead + SInfo.Render(ansi.Truncate(model.shownText(model.typed.Value()), room, "…"))
+	}
+	return lead + SInfo.Render(typingPlaceholder)
 }
 
 // hintGap is the space between the names column and the hints column.
@@ -347,7 +461,7 @@ func (model promptModel) renderRow(rows []listRow, innerWidth int) func(i int) s
 		row := rows[i]
 		name := model.items[row.index]
 		var b strings.Builder
-		b.WriteString(cursorPrefix(i == model.cursor))
+		b.WriteString(cursorPrefix(i == model.cursor && !model.onRow))
 		if model.question.Multi {
 			if model.selected[row.index] {
 				b.WriteString(SChecked.Render("◉ "))
