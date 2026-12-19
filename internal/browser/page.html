@@ -86,6 +86,8 @@ mark { background: none; color: var(--brand-1); font-weight: 700; }
 .card.on .box::after { content: ''; width: 12px; height: 12px; background: var(--btn-text); -webkit-mask: var(--tick) center / contain no-repeat; mask: var(--tick) center / contain no-repeat; }
 .card .words { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
 .card .words small { color: var(--t3); font-size: 13px; margin-top: 2px; }
+.card.other { margin-top: 10px; flex-wrap: wrap; cursor: text; }
+.card.other .field { flex: 1 1 180px; width: auto; max-width: none; font-size: 15px; padding: 7px 12px; }
 .actions { display: flex; gap: 10px; }
 .cols { display: flex; border: 1px solid var(--divider); border-radius: 12px; height: min(320px, 50vh); background: var(--bg-alt); overflow-x: auto; }
 .col { flex: none; width: 220px; border-right: 1px solid var(--divider); overflow-y: auto; padding: 6px; }
@@ -299,77 +301,148 @@ function tasks(s) {
 
 let draft = { id: null, text: '', touched: false };
 
-let menuDraft = { id: null, picks: [], filter: '' };
+// menuDraft is what the person has done at the open menu. text is the typing
+// row's text and own says it is the answer, which a freeform menu's single
+// choice uses. touched says the starting answer has changed, which a secret
+// default the page never saw needs to know.
+let menuDraft = { id: null };
+let typingRow = false;
 
 function menu(s) {
   const p = s.prompt;
   const options = p.options.map((name, i) => ({ name, hint: (p.hints || [])[i] || '' }));
-  if (menuDraft.id !== p.id) menuDraft = { id: p.id, picks: p.multi ? [...(p.defaults || [])] : (p.hasDefault ? [p.default] : []), filter: '', at: -1 };
-  let shown = [], search = null;
+  // Typed entries of a multi menu come with their own change, so one has no typing row yet.
+  const typing = p.freeform && !p.multi;
+  const hiddenDefault = p.freeform && p.secret && p.hasDefault;
+  // A redraw of the same menu, such as after a refusal, gives the typing row its focus back.
+  const refocus = typingRow && menuDraft.id === p.id;
+  if (menuDraft.id !== p.id) {
+    const typedStart = typing && p.hasDefault && (p.secret || !p.options.includes(p.default));
+    menuDraft = { id: p.id, filter: '', at: -1, touched: false, auto: false, before: [],
+      picks: p.multi ? [...(p.defaults || [])] : (p.hasDefault && !typedStart ? [p.default] : []),
+      own: typedStart, text: typedStart && !p.secret ? p.default : '' };
+  }
+  const d = menuDraft;
+  let shown = [], search = null, field = null, other = null;
   const cards = el('div', { class: 'cards', role: p.multi ? 'group' : 'radiogroup' });
-  const send = () => post('answer', { id: p.id, value: p.multi ? menuDraft.picks : (menuDraft.picks[0] || '') });
+  const answered = () => (hiddenDefault && !d.touched) || d.picks.length > 0 || (d.own && d.text !== '');
+  const send = () => {
+    if (hiddenDefault && !d.touched) return post('answer', { id: p.id, value: null });
+    if (p.multi) return post('answer', { id: p.id, value: d.picks });
+    return post('answer', { id: p.id, value: d.own ? { text: d.text } : (d.picks[0] || '') });
+  };
   const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
+  const choose = (name) => {
+    d.touched = true;
+    d.auto = false;
+    if (!p.multi) { d.picks = [name]; d.own = false; return; }
+    d.picks = d.picks.includes(name) ? d.picks.filter(x => x !== name) : [...d.picks, name];
+  };
   const fill = () => {
-    shown = matchAll(options, menuDraft.filter, optionText);
-    if (menuDraft.at < 0) menuDraft.at = Math.max(0, shown.findIndex(m => menuDraft.picks.includes(m.item.name)));
-    menuDraft.at = Math.min(menuDraft.at, shown.length - 1);
+    shown = matchAll(options, d.filter, optionText);
+    if (d.at < 0) d.at = Math.max(0, shown.findIndex(m => d.picks.includes(m.item.name)));
+    d.at = Math.min(d.at, shown.length - 1);
     cards.replaceChildren(...(shown.length ? shown.map(m => {
       const o = m.item.name;
       const nameLength = [...o].length;
-      const on = menuDraft.picks.includes(o);
-      const here = search && shown[menuDraft.at] === m;
+      const on = d.picks.includes(o);
+      const here = search && shown[d.at] === m;
       return el('button', { class: 'card' + (on ? ' on' : '') + (here ? ' at' : ''), role: p.multi ? 'checkbox' : 'radio', 'aria-checked': String(on),
-        onclick: () => {
-          if (!p.multi) menuDraft.picks = [o];
-          else menuDraft.picks = menuDraft.picks.includes(o) ? menuDraft.picks.filter(x => x !== o) : [...menuDraft.picks, o];
-          fill();
-        } }, el('span', { class: p.multi ? 'box' : 'dot' }), el('span', { class: 'words' },
+        onclick: () => { choose(o); fill(); } }, el('span', { class: p.multi ? 'box' : 'dot' }), el('span', { class: 'words' },
           el('span', {}, highlight(o, m.positions.filter(i => i < nameLength))),
           m.item.hint ? el('small', {}, highlight(m.item.hint, m.positions.filter(i => i > nameLength).map(i => i - nameLength - 1))) : null));
     }) : [el('div', { class: 'empty' }, 'No options match.')]));
-    next.disabled = !p.optional && !menuDraft.picks.length;
+    if (typing) {
+      other.className = 'card other' + (d.own ? ' on' : '');
+      other.setAttribute('aria-checked', String(d.own));
+      field.placeholder = hiddenDefault && !d.touched ? '••••' : 'type your own';
+    }
+    next.disabled = !p.optional && !answered();
     cards.querySelector('.at')?.scrollIntoView({ block: 'nearest' });
   };
+  // follow is the search box filling in the typing row. While options match,
+  // the text isn't an answer; once none does, it is.
+  const follow = (text) => {
+    d.text = field.value = text;
+    d.touched = true;
+    if (text.trim() !== '' && !matchAll(options, text, optionText).length) {
+      if (!d.auto) d.before = d.picks;
+      d.auto = d.own = true;
+      d.picks = [];
+    } else if (d.auto) {
+      d.auto = d.own = false;
+      d.picks = d.before;
+    }
+  };
+  // write is the person typing in the typing row, which doesn't filter.
+  const write = (text) => {
+    d.text = field.value = text;
+    d.touched = true;
+    d.auto = false;
+    d.own = true;
+    d.picks = [];
+    if (d.filter) { d.filter = search.value = ''; d.at = -1; }
+    fill();
+  };
   const keys = (event) => {
-    const top = shown[menuDraft.at]?.item.name;
+    const top = shown[d.at]?.item.name;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      menuDraft.at = Math.max(0, Math.min(shown.length - 1, menuDraft.at + (event.key === 'ArrowDown' ? 1 : -1)));
+      d.at = Math.max(0, Math.min(shown.length - 1, d.at + (event.key === 'ArrowDown' ? 1 : -1)));
       fill();
     } else if (event.key === 'Escape') {
       event.preventDefault();
       if (!search.value) return;
-      search.value = menuDraft.filter = '';
-      menuDraft.at = -1;
+      search.value = d.filter = '';
+      d.at = -1;
+      if (typing) follow('');
       fill();
     } else if (event.key === ' ' && p.multi && !search.value) {
       event.preventDefault();
       if (top === undefined) return;
-      menuDraft.picks = menuDraft.picks.includes(top) ? menuDraft.picks.filter(x => x !== top) : [...menuDraft.picks, top];
+      choose(top);
       fill();
     } else if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
       if (p.multi && !search.value) { if (!next.disabled) send(); return; }
-      if (top === undefined) return;
-      if (!p.multi) { menuDraft.picks = [top]; return send(); }
-      menuDraft.picks = [...new Set([...menuDraft.picks, top])];
-      search.value = menuDraft.filter = '';
-      menuDraft.at = p.options.indexOf(top);
+      if (top === undefined) { if (typing && d.own && d.text !== '') send(); return; }
+      if (!p.multi) { choose(top); return send(); }
+      d.touched = true;
+      d.picks = [...new Set([...d.picks, top])];
+      search.value = d.filter = '';
+      d.at = p.options.indexOf(top);
       fill();
     }
   };
+  if (typing) {
+    field = el('input', { class: 'field', type: p.secret ? 'password' : 'text', id: 'other-answer', 'aria-label': 'Other',
+      autocomplete: 'off', spellcheck: 'false' });
+    field.value = d.text;
+    field.addEventListener('input', () => write(field.value));
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); write(''); }
+      else if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); if (!next.disabled) send(); }
+    });
+    other = el('div', { role: 'radio', onclick: () => {
+      if (!d.own) { d.own = true; d.touched = true; d.auto = false; d.picks = []; fill(); }
+      field.focus();
+    } }, el('span', { class: 'dot' }), el('span', {}, 'Other'), field);
+  }
   fill();
   const body = [el('h1', {}, p.info || p.varName)];
   if (p.options.length > 6) {
-    search = el('input', { class: 'search menu', type: 'search', placeholder: 'Search', 'aria-label': 'Search options', autocomplete: 'off' });
-    search.value = menuDraft.filter;
-    search.addEventListener('input', () => { menuDraft.filter = search.value; menuDraft.at = 0; fill(); });
+    search = el('input', { class: 'search menu', type: p.secret && typing ? 'password' : 'search', placeholder: typing ? 'Search or type your own' : 'Search', 'aria-label': 'Search options', autocomplete: 'off' });
+    search.value = d.filter;
+    search.addEventListener('input', () => { d.filter = search.value; d.at = 0; if (typing) follow(search.value); fill(); });
     search.addEventListener('keydown', keys);
     fill();
     body.push(search);
-    setTimeout(() => focusSearch(search), 0);
+    if (!(typing && refocus)) setTimeout(() => focusSearch(search), 0);
   }
-  body.push(cards, p.refusal ? el('div', { class: 'refusal', id: 'refusal' }, p.refusal) : null);
+  if (typing && (!search || refocus)) {
+    setTimeout(() => { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }, 0);
+  }
+  body.push(cards, other, p.refusal ? el('div', { class: 'refusal', id: 'refusal' }, p.refusal) : null);
   const buttons = [];
   if (p.optional) buttons.push(el('button', { class: 'btn alt', id: 'skip', onclick: () => post('skip', { id: p.id }) }, 'Skip'));
   buttons.push(next);
@@ -507,6 +580,7 @@ function result(s) {
 function render() {
   const s = snap;
   searching = !!document.activeElement?.classList.contains('search');
+  typingRow = document.activeElement?.id === 'other-answer';
   if (s.screen === 'progress' && running && app.contains(running.title)) {
     app.querySelector('.rail').replaceWith(rail(s));
     return running.update(s);

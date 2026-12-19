@@ -46,6 +46,9 @@ type Prompt struct {
 	Picker *Picker `json:"picker,omitempty"`
 	// Multi says several may be chosen, in a menu or a picker.
 	Multi bool `json:"multi,omitempty"`
+	// Freeform says a menu also takes typed answers. Its Default is then
+	// the option the prompt starts on, or else the text it starts with.
+	Freeform bool `json:"freeform,omitempty"`
 	// Options and Defaults belong to a menu: what it offers and the options
 	// ticked to start with.
 	Options []string `json:"options,omitempty"`
@@ -198,17 +201,13 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 	prompt := Prompt{VarName: q.VarName, Info: q.Info, Secret: q.Secret, Optional: q.Optional, Multi: q.Multi}
 	read := readText
 	if q.IsMenu() {
-		prompt.Kind, prompt.Options = KindMenu, q.Options
+		prompt.Kind, prompt.Options, prompt.Freeform = KindMenu, q.Options, q.Freeform
 		if len(q.Hints) > 0 {
 			for _, option := range q.Options {
 				prompt.Hints = append(prompt.Hints, q.Hints[option])
 			}
 		}
-		if q.Multi {
-			prompt.Defaults = q.Picks
-		} else if len(q.Picks) > 0 {
-			prompt.Default, prompt.HasDefault = q.Picks[0], true
-		}
+		startMenu(&prompt, q)
 		read = readPicks(q.Multi)
 	} else {
 		prompt.Kind, prompt.HasDefault = KindText, q.Default != ""
@@ -250,6 +249,26 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 	return answer, nil
 }
 
+// startMenu says where a menu opens. A freeform menu's secret default stays
+// off the page, which shows only that there is one: whether it is an option
+// would give its text away.
+func startMenu(prompt *Prompt, q ask.Question) {
+	if q.Freeform && q.Secret {
+		prompt.HasDefault = len(q.Picks) > 0 || len(q.Entries) > 0 || q.Default != ""
+		return
+	}
+	if q.Multi {
+		prompt.Defaults = q.Picks
+		return
+	}
+	switch {
+	case len(q.Picks) > 0:
+		prompt.Default, prompt.HasDefault = q.Picks[0], true
+	case q.Freeform && q.Default != "":
+		prompt.Default, prompt.HasDefault = q.Default, true
+	}
+}
+
 // readText reads a text answer. null is Continue on a field left as its
 // starting text, which a secret's masked default is the page never has.
 func readText(raw json.RawMessage) (ask.Answer, string) {
@@ -263,7 +282,8 @@ func readText(raw json.RawMessage) (ask.Answer, string) {
 	return ask.Answer{Text: text}, ""
 }
 
-// readPicks reads a menu answer: null is Continue on an untouched menu.
+// readPicks reads a menu answer: null is Continue on an untouched menu, and
+// a single choice is an option's name, or {"text": …} for what was typed.
 func readPicks(multi bool) func(json.RawMessage) (ask.Answer, string) {
 	return func(raw json.RawMessage) (ask.Answer, string) {
 		if string(raw) == "null" {
@@ -275,6 +295,12 @@ func readPicks(multi bool) func(json.RawMessage) (ask.Answer, string) {
 				return ask.Answer{}, "the answer must be a list of options"
 			}
 			return ask.Answer{Picks: picks}, ""
+		}
+		var typed struct {
+			Text *string `json:"text"`
+		}
+		if json.Unmarshal(raw, &typed) == nil && typed.Text != nil {
+			return ask.Answer{Text: *typed.Text}, ""
 		}
 		var one string
 		if err := json.Unmarshal(raw, &one); err != nil {

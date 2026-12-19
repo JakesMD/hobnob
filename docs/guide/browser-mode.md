@@ -84,7 +84,7 @@ in browser mode, name it: `hobnob default --browser`.
 headed by the entry's `info:`, or by the message for a `say:`. They follow the same rules as in the terminal:
 `default:`, `optional:`, `multi:`, `match:` and `check:` all behave the same, and
 a refused answer shows its reason on the page. Prompts settled by a `KEY=VALUE`
-preset are skipped. The page never receives a `secret:` prompt's default. A `multi:` prompt with no `options:` shows a text box that keeps its `default:` entries; it can't add entries yet.
+preset are skipped. The page never receives a `secret:` prompt's default, nor whether it is one of the options. A `multi:` prompt with no `options:` shows a text box that keeps its `default:` entries; it can't add entries yet.
 
 A menu with more than six options shows a search box, and it works from the keyboard:
 
@@ -98,6 +98,25 @@ A menu with more than six options shows a search box, and it works from the keyb
 | space, with `multi: true` and no text | ticks or unticks the highlighted option |
 
 The highlight is a dashed outline, apart from the filled card of a ticked or chosen option.
+
+### Typing your own answer
+
+A single-choice menu with [`freeform:`](./prompts.md#letting-people-type-their-own-answer)
+ends in a full-width card with a radio button, `Other` and a text field.
+
+- Typing in the field, or clicking the card, chooses it. Enter in the field submits.
+  Typing there doesn't filter the options.
+- Without a search box, the cursor starts in the field.
+- Searching fills the field in too. While options still match, that text is
+  not an answer until you click `Other`. Once nothing matches it is, and enter
+  in the search box submits it.
+- A `default:` that isn't an option starts in the field, with `Other` chosen.
+- With `secret: true`, the options stay readable and the field and the search
+  box show dots. A secret default shows as `••••` in the field, and continuing
+  without touching it uses it.
+
+The page never judges what you type. hobnob rules on it, and a refusal keeps
+your text in the field.
 
 A web address starting `http://` or `https://` in a `say:` message is a link
 that opens in a new tab, so a message can send the person somewhere and keep
