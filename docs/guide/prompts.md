@@ -78,10 +78,11 @@ tasks:
 │    ○ music                                                               │
 │                                                                          │
 ╰──────────────────────────────────────────────────────────────────────────╯
- type to filter • ↑↓ move • tab toggle • enter confirm
+ type to filter • ↑↓ move • space tick • enter confirm
 ```
 
-Type to filter a menu, and tab toggles an item in a `multi:` menu.
+Type to filter a menu. In a `multi:` menu, space ticks or unticks the
+highlighted item, and enter confirms.
 
 ## Menus from live data
 
@@ -302,8 +303,16 @@ without waiting.
 - **CTRL+C is the only key that aborts the run.** In a menu, `q` is just a
   letter to filter by.
 - **A choice that fails `check:` stays in the menu**, like a text answer.
-- **With `optional: true`, esc skips the prompt**, after clearing any filter
-  text first.
+- **Esc clears the text first**, on a text box and in a menu's filter. With no
+  text left and `optional: true`, esc skips the prompt. The key hints under the
+  card name what enter does now: select, tick or confirm.
+- **In a `multi:` menu, enter with filter text ticks the highlighted match**,
+  clears the filter and leaves the cursor on that row in the full list, so a
+  second enter confirms. With no text, enter confirms and space ticks or
+  unticks the highlighted item. With text, space is part of the filter. Tab
+  does nothing in a menu.
+- **Clearing a filter with esc or backspace** puts the cursor on the first
+  option.
 - **A text prompt starts filled in with its `default:`**, so enter keeps it.
   With `optional: true`, enter on an empty field skips the prompt. Without it,
   enter on an empty field with no `default:` stays open with `✗ an answer is

@@ -115,6 +115,23 @@ func (model promptModel) hasOptions() bool { return model.question.IsMenu() }
 // onTypingRow says the cursor is on the typing row, so keys edit its text.
 func (model promptModel) onTypingRow() bool { return model.hasTyping && !model.hasOptions() }
 
+// hasText says there is text to clear: the search on a menu, the typed answer
+// in the typing row.
+func (model promptModel) hasText() bool {
+	if model.onTypingRow() {
+		return model.typed.Value() != ""
+	}
+	return model.filter != ""
+}
+
+func (model *promptModel) clearText() {
+	if model.onTypingRow() {
+		model.typed.SetValue("")
+		return
+	}
+	model.setFilter("")
+}
+
 func (model promptModel) rows() []listRow { return matchRows(model.items, model.filter) }
 
 func (model promptModel) picks() []string {
@@ -142,8 +159,8 @@ func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return model, tea.Quit
 	case tea.KeyEsc:
 		switch {
-		case model.filter != "":
-			model.setFilter("")
+		case model.hasText():
+			model.clearText()
 			model.errMsg = ""
 		case model.question.Optional:
 			return model.judge(ask.Answer{})
@@ -153,6 +170,10 @@ func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return model.confirm()
 	case tea.KeyTab:
 		if model.hasOptions() {
+			return model, nil
+		}
+	case tea.KeySpace:
+		if model.hasOptions() && model.question.Multi && !model.hasText() {
 			return model.toggleHighlighted(), nil
 		}
 	}
@@ -183,9 +204,27 @@ func (model promptModel) toggleHighlighted() promptModel {
 	return model
 }
 
+// tickHighlighted ticks the highlighted match, clears the search and leaves
+// the cursor on that row in the full list.
+func (model promptModel) tickHighlighted() promptModel {
+	rows := model.rows()
+	if len(rows) == 0 {
+		return model
+	}
+	idx := rows[model.cursor].index
+	model.selected[idx] = true
+	model.setFilter("")
+	model.moveTo(idx, len(model.items))
+	model.errMsg = ""
+	return model
+}
+
 func (model promptModel) confirm() (tea.Model, tea.Cmd) {
 	if model.onTypingRow() {
 		return model.judge(ask.Answer{Text: model.typed.Value()})
+	}
+	if model.question.Multi && model.hasText() {
+		return model.tickHighlighted(), nil
 	}
 	if model.question.Multi {
 		return model.judge(ask.Answer{Picks: model.picks()})
@@ -238,17 +277,40 @@ func (model promptModel) View() string {
 func (model promptModel) keyHints() []hint {
 	var hints []hint
 	switch {
-	case model.hasOptions() && model.question.Multi:
-		hints = []hint{{"", "type to filter"}, {"↑↓", "move"}, {"tab", "toggle"}, {"enter", "confirm"}}
 	case model.hasOptions():
-		hints = []hint{{"", "type to filter"}, {"↑↓", "move"}, {"enter", "select"}}
+		hints = []hint{{"", "type to filter"}, {"↑↓", "move"}}
+		if model.question.Multi && !model.hasText() {
+			hints = append(hints, hint{"space", model.spaceVerb()})
+		}
+		hints = append(hints, hint{"enter", model.enterVerb()})
 	default:
 		hints = []hint{{"enter", "confirm"}}
 	}
-	if model.question.Optional {
+	switch {
+	case model.hasText():
+		hints = append(hints, hint{"esc", "clear"})
+	case model.question.Optional:
 		hints = append(hints, hint{"esc", "skip"})
 	}
 	return hints
+}
+
+func (model promptModel) enterVerb() string {
+	switch {
+	case !model.question.Multi:
+		return "select"
+	case model.hasText():
+		return "tick"
+	}
+	return "confirm"
+}
+
+// spaceVerb names what space does on the highlighted row.
+func (model promptModel) spaceVerb() string {
+	if rows := model.rows(); len(rows) > 0 && model.selected[rows[model.cursor].index] {
+		return "untick"
+	}
+	return "tick"
 }
 
 func (model promptModel) typingView() string {

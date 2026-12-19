@@ -305,6 +305,9 @@
 // 280. drop the map check on default: in config.parseGetNode -> get_answers_test.go (MapDefaultFailsAtLoadNamingTheVariable)
 // 281. leave a text prompt's default untrimmed in runner.getInteractive -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
 // 282. leave a text default untrimmed in runner.getFromNoPrompts, or trim a secret's -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
+// 283. let tab tick a row in tui.promptModel.Update -> prompt_select_test.go (TabDoesNothingInAMenu)
+// 284. confirm instead of ticking when a multi menu has search text in tui.promptModel.confirm -> prompt_select_test.go (MultiEnterWithTextTicksClearsTheSearchAndLandsOnTheRow)
+// 285. skip an optional prompt before clearing its text in tui.promptModel.Update -> prompt_text_test.go (Update_Answers)
 package e2e
 
 import (
