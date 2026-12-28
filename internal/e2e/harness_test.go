@@ -382,7 +382,8 @@
 // 357. keep a secret single choice's option default off the page in browser.startMenu -> browser_freeform_test.go (SecretFreeformDefaultReachesThePageOnlyAsTheOptionItNames)
 // 358. let a secret option default count as a hidden typed one, in page.html menu() hiddenDefault -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 359. let a multi: default referring to a map count as an entry in runner.defaultValue -> get_entries_test.go (MultiDefaultReferringToAMapFailsNamingTheVariable)
-// 360. take no answer for an optional entry before looking at its menu in runner.getFromNoPrompts -> get_answers_test.go (OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPromptsOnOrOff)
+// 360. judge the empty list of an optional multi menu with nothing offered, via acceptAnswer in runner.menuOptions -> get_answers_test.go (OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPromptsOnOrOff)
+// 361. judge the empty list of an optional multi: entry with no default, via acceptAnswer in runner.getFromNoPrompts -> get_answers_test.go (OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrOff)
 package e2e
 
 import (

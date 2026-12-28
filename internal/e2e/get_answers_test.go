@@ -430,7 +430,7 @@ func TestE2E_Get_OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPr
 		  t:
 		    steps:
 		      - get:
-		          - OPTS: { multi: true, optional: true, options: [], check: '{{ .OPTS | len }} > 0' }
+		          - OPTS: { multi: true, optional: true, options: [], default: a, check: '{{ .OPTS | len }} > 0' }
 		      - run: echo 'opts={{.OPTS}}'
 	`
 
@@ -443,4 +443,30 @@ func TestE2E_Get_OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPr
 	on.Out(t, "opts=[]")
 	off.OK(t)
 	off.Out(t, "opts=[]")
+}
+
+func TestE2E_Get_OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrOff(t *testing.T) {
+	// given optional multi: entries, a menu, a text one and one with default: [], each with a check: that always fails, when nothing is ticked at the prompt or prompts are off, then each stores [] without judging it
+	// (why: check: judges an answer, and there is none, however the run was started)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - MENU: { multi: true, optional: true, options: [a], check: 'false' }
+		          - TEXTS: { multi: true, optional: true, check: 'false' }
+		          - BLANK: { multi: true, optional: true, options: [a], default: [], check: 'false' }
+		      - run: echo 'got={{.MENU}}{{.TEXTS}}{{.BLANK}}'
+	`
+
+	// Act
+	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true, Answers: map[string][]string{"MENU": {""}, "TEXTS": {""}, "BLANK": {""}}})
+	off := Yml(t, yml, "t", "--no-input")
+
+	// Assert
+	on.OK(t)
+	on.Out(t, "got=[][][]")
+	off.OK(t)
+	off.Out(t, "got=[][][]")
 }

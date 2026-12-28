@@ -42,12 +42,16 @@ func execGetEntry(execState execCtx, getEntry config.GetEntry, scope *scope.Scop
 }
 
 func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.Scope) error {
-	val := value.Nil()
-	if !getEntry.DefaultTmpl.IsZero() {
-		var err error
-		if val, err = defaultValue(getEntry, scope.Vars()); err != nil {
-			return err
+	if getEntry.DefaultTmpl.IsZero() {
+		if getEntry.Optional {
+			setNoAnswer(execState, getEntry, scope)
+			return nil
 		}
+		return noInputRequired(getEntry)
+	}
+	val, err := defaultValue(getEntry, scope.Vars())
+	if err != nil {
+		return err
 	}
 	if getEntry.HasOptions() {
 		matcher, patterns, err := resolveMatch(getEntry, scope.Vars())
@@ -57,12 +61,6 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 		if _, _, settled, err := menuOptions(execState, getEntry, scope, matcher, patterns); settled || err != nil {
 			return err
 		}
-	}
-	if getEntry.DefaultTmpl.IsZero() {
-		if getEntry.Optional {
-			return acceptAnswer(execState, getEntry, scope, value.Nil(), false)
-		}
-		return noInputRequired(getEntry)
 	}
 	if takesTypedText(getEntry) && val.Kind() == value.KindString {
 		val = value.Str(ask.Trim(val.String(), getEntry.Secret))
@@ -74,15 +72,20 @@ func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.
 		}
 		val = value.Of(anyStrings(entries))
 	}
-	if !getEntry.Optional && (val.IsEmpty() || emptyList(val)) {
-		// A blank default is no default: the prompt refuses it too.
+	if val.IsEmpty() || emptyList(val) {
+		// A blank default is no default: the prompt takes no answer from it either.
+		if getEntry.Optional {
+			setNoAnswer(execState, getEntry, scope)
+			return nil
+		}
 		return noInputRequired(getEntry)
 	}
 	if isDirDefault(getEntry, val, execState.dir) {
 		// A directory only says where a picker would start: with prompts
 		// off there's no default.
 		if getEntry.Optional {
-			return acceptAnswer(execState, getEntry, scope, value.Nil(), false)
+			setNoAnswer(execState, getEntry, scope)
+			return nil
 		}
 		return fmt.Errorf("--no-input: %s requires input; its default is a directory and %s needs a file; pass %s=VALUE on the command line (run 'hobnob --help' for details)", getEntry.VarName, getEntry.VarName, getEntry.VarName)
 	}
@@ -253,13 +256,19 @@ func menuOptions(execState execCtx, getEntry config.GetEntry, scope *scope.Scope
 		}
 		return nil, nil, false, noneOffered
 	}
+	setNoAnswer(execState, getEntry, scope)
+	return nil, nil, true, nil
+}
+
+// setNoAnswer leaves an optional entry empty. There is no answer for match:
+// or check: to judge.
+func setNoAnswer(execState execCtx, getEntry config.GetEntry, scope *scope.Scope) {
 	var empty value.Value
 	if getEntry.Multi {
 		empty = value.Of([]any{})
 	}
 	scope.Set(getEntry.VarName, empty, getEntry.Secret)
 	logVar(execState, getEntry, scope, "")
-	return nil, nil, true, nil
 }
 
 // offeredOptions is the options a menu shows: its list, less what match:
