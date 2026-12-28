@@ -57,7 +57,7 @@ let page = null;
 let nextID = 0;
 function open(prompt) {
   posts.length = 0; release = null;
-  const p = { id: ++nextID, layout: 'freeform-single', start: {}, varName: 'V', options: OPTIONS, ...prompt };
+  const p = { id: ++nextID, layout: 'freeform-single', start: { picks: ['main'] }, varName: 'V', options: OPTIONS, ...prompt };
   vm.runInContext("menuDraft = { id: null }; typingRow = false; draft = { id: null, text: '', touched: false }", sandbox);
   sandbox.snap = { screen: 'prompt', prompt: p };
   sandbox.render = () => { page = sandbox.ask(sandbox.snap); };
@@ -145,7 +145,11 @@ scenario('a secret default is not used after the person typed in the field and p
 });
 const closed = { layout: 'closed-menu' };
 const marked = () => cards().filter(c => c.className.split(' ').includes('at')).length;
-scenario('a single choice without a default starts on its first option, chosen', async ({ eq }) => {
+scenario('a single choice given no pick starts with none', async ({ eq }) => {
+  open({ ...closed, start: {} });
+  eq(JSON.stringify(optionsOn()), '[]'); eq(cont().disabled, true);
+});
+scenario('a single choice starts on the first option it is given, chosen', async ({ eq }) => {
   open(closed);
   eq(JSON.stringify(optionsOn()), '["main"]'); eq(marked(), 0); eq(cont().disabled, false);
   fire(cont(), 'click'); eq(lastPost(), '"main"');
@@ -192,7 +196,7 @@ scenario('Other has no hidden answer when a secret default is an option', async 
   fire(other(), 'click'); eq(cont().disabled, true);
 });
 
-const multi = { layout: 'freeform-multi', multi: true };
+const multi = { layout: 'freeform-multi', multi: true, start: {} };
 scenario('text typed while an add is under way stays in the field', async ({ eq }) => {
   open(multi);
   release = [];

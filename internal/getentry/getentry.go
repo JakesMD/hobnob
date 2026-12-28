@@ -254,7 +254,8 @@ func layoutOf(q ask.Question) ask.Layout {
 // menuStart is where a question whose entry has options: opens, given a
 // freeform one's defaults already trimmed. A default naming an option picks
 // it. On a freeform question any other default is typed: an entry under
-// multi:, else the text on the typing row.
+// multi:, else the text on the typing row. A single choice with neither picks
+// the first option.
 func menuStart(q ask.Question, defaultVal string, defaults []string) ask.Start {
 	start := ask.Start{Picks: menuPicks(q.Options, q.Multi, defaultVal, defaults)}
 	switch {
@@ -263,6 +264,9 @@ func menuStart(q ask.Question, defaultVal string, defaults []string) ask.Start {
 	case q.Freeform && len(start.Picks) == 0:
 		start.Text = defaultVal
 		start.OnText = q.Layout == ask.LayoutFreeformSingle && defaultVal != ""
+	}
+	if !q.Multi && q.IsMenu() && len(start.Picks) == 0 && !start.OnText {
+		start.Picks = q.Options[:1]
 	}
 	return start
 }

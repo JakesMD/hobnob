@@ -57,9 +57,21 @@ func TestJudge_Question_NamesTheLayoutAndStartState(t *testing.T) {
 			wantStart:  ask.Start{Text: "fix", OnText: true},
 		},
 		{
-			name:       "given freeform: with no default, when asked, then it starts on an option",
+			name:       "given freeform: with no default, when asked, then it starts on the first option",
 			entry:      config.GetEntry{VarName: "X", Freeform: true, FromList: branches},
 			wantLayout: ask.LayoutFreeformSingle,
+			wantStart:  ask.Start{Picks: []string{"main"}},
+		},
+		{
+			name:       "given a single closed menu with no default, when asked, then it starts on the first option match: leaves",
+			entry:      config.GetEntry{VarName: "X", FromList: branches, MatchList: []string{"d*"}},
+			wantLayout: ask.LayoutClosedMenu,
+			wantStart:  ask.Start{Picks: []string{"dev"}},
+		},
+		{
+			name:       "given a multi: menu with no default, when asked, then nothing starts ticked",
+			entry:      config.GetEntry{VarName: "X", Multi: true, FromList: branches},
+			wantLayout: ask.LayoutClosedMenu,
 		},
 		{
 			name:       "given multi: freeform:, when asked, then options are ticked and other defaults are typed entries",

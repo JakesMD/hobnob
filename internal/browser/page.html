@@ -329,9 +329,9 @@ function menu(s) {
   // A redraw of the same menu, such as after a refusal, gives the typing row its focus back.
   const refocus = typingRow && menuDraft.id === p.id;
   if (menuDraft.id !== p.id) {
-    const start = p.start, picks = [...(start.picks || [])];
+    const start = p.start;
     menuDraft = { id: p.id, filter: '', at: -1, typed: false,
-      picks: p.multi || picks.length || start.onText ? picks : names.slice(0, 1),
+      picks: [...(start.picks || [])],
       before: null,
       entries: (start.entries || []).map((text, id) => ({ id, text, on: true })),
       own: !!start.onText, text: start.text || '' };

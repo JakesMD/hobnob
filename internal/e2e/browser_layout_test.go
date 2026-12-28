@@ -1,7 +1,9 @@
 package e2e
 
 import (
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/jakesmd/hobnob/internal/ask"
@@ -19,6 +21,9 @@ func TestE2E_Browser_EveryLayoutReachesThePageWithItsStart(t *testing.T) {
 		start  ask.Start
 		hidden bool
 		stored string
+		// picked is the file a picker starts with picked, whose path the run
+		// stores.
+		picked string
 	}{
 		{name: "text box", entry: `{default: " ada "}`,
 			layout: ask.LayoutTextBox, start: ask.Start{Text: "ada"}, stored: "ada"},
@@ -26,6 +31,8 @@ func TestE2E_Browser_EveryLayoutReachesThePageWithItsStart(t *testing.T) {
 			layout: ask.LayoutTextBox, hidden: true, stored: "ada"},
 		{name: "closed menu", entry: `{options: [a, b], default: b}`,
 			layout: ask.LayoutClosedMenu, start: ask.Start{Picks: []string{"b"}}, stored: "b"},
+		{name: "single closed menu without a default", entry: `{options: [a, b]}`,
+			layout: ask.LayoutClosedMenu, start: ask.Start{Picks: []string{"a"}}, stored: "a"},
 		{name: "ticking closed menu", entry: `{options: [a, b, c], multi: true, default: [c, a]}`,
 			layout: ask.LayoutClosedMenu, start: ask.Start{Picks: []string{"a", "c"}}, stored: "[a,c]"},
 		{name: "freeform single on an option", entry: `{options: [a, b], freeform: true, default: b}`,
@@ -34,6 +41,8 @@ func TestE2E_Browser_EveryLayoutReachesThePageWithItsStart(t *testing.T) {
 			layout: ask.LayoutFreeformSingle, start: ask.Start{Text: "zed", OnText: true}, stored: "zed"},
 		{name: "secret freeform single on text", entry: `{options: [a, b], freeform: true, secret: true, default: zed}`,
 			layout: ask.LayoutFreeformSingle, start: ask.Start{OnText: true}, hidden: true, stored: "zed"},
+		{name: "freeform single without a default", entry: `{options: [a, b], freeform: true}`,
+			layout: ask.LayoutFreeformSingle, start: ask.Start{Picks: []string{"a"}}, stored: "a"},
 		{name: "freeform multi", entry: `{options: [a, b], freeform: true, multi: true, default: [zed, b]}`,
 			layout: ask.LayoutFreeformMulti, start: ask.Start{Picks: []string{"b"}, Entries: []string{"zed"}}, stored: "[b,zed]"},
 		{name: "multi text", entry: `{multi: true, default: [x, y]}`,
@@ -44,6 +53,8 @@ func TestE2E_Browser_EveryLayoutReachesThePageWithItsStart(t *testing.T) {
 			layout: ask.LayoutTextBox, start: ask.Start{Text: "zed"}, stored: "zed"},
 		{name: "freeform multi with every option filtered out", entry: `{options: [a, b], freeform: true, multi: true, match: "z*", default: [zed]}`,
 			layout: ask.LayoutMultiText, start: ask.Start{Entries: []string{"zed"}}, stored: "[zed]"},
+		{name: "picker", entry: `{type: file, default: hobnob.yml}`,
+			layout: ask.LayoutPicker, picked: "hobnob.yml"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -59,7 +70,11 @@ func TestE2E_Browser_EveryLayoutReachesThePageWithItsStart(t *testing.T) {
 			c := Case{Yml: yml, Args: []string{"--browser", "t"}, Browser: func(b *Browser) {
 				tab := b.Open()
 				asked = tab.Screen(browser.ScreenPrompt)
-				b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": nil})
+				var untouched any
+				if picker := asked.Prompt.Picker; picker != nil {
+					untouched = strings.Join(picker.Selected, "")
+				}
+				b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": untouched})
 				tab.Screen(browser.ScreenDone)
 			}}
 
@@ -68,8 +83,15 @@ func TestE2E_Browser_EveryLayoutReachesThePageWithItsStart(t *testing.T) {
 
 			// Assert
 			res.OK(t)
-			res.Out(t, "t │ v="+tc.stored+"\n")
 			p := asked.Prompt
+			stored := tc.stored
+			if tc.picked != "" {
+				if p.Picker == nil || len(p.Picker.Selected) != 1 || filepath.Base(p.Picker.Selected[0]) != tc.picked {
+					t.Fatalf("picker = %#v", p.Picker)
+				}
+				stored = p.Picker.Selected[0]
+			}
+			res.Out(t, "t │ v="+stored+"\n")
 			if p.Layout != tc.layout || !reflect.DeepEqual(p.Start, tc.start) || p.TextHidden != tc.hidden {
 				t.Errorf("layout = %q, start = %#v, hidden = %v", p.Layout, p.Start, p.TextHidden)
 			}

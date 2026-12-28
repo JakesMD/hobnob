@@ -239,7 +239,6 @@ func TestJudge_ADefaultGivesTheSameAnswerWithPromptsOnAndOff(t *testing.T) {
 		{"multi text takes a plain value as one entry", config.GetEntry{Multi: true}, `z`, `value: ["z"]`},
 		{"multi text takes JSON text as a list", config.GetEntry{Multi: true}, `'["z","y"]'`, `value: ["z","y"]`},
 		{"blank required text", config.GetEntry{}, `"  "`, "refused: an answer is required"},
-		{"blank required menu", config.GetEntry{FromList: []string{"a"}}, `""`, "refused: an answer is required"},
 		{"empty required multi menu", config.GetEntry{Multi: true, FromList: []string{"a"}}, `[]`, "refused: pick at least one option"},
 		{"empty required multi text", config.GetEntry{Multi: true}, `[]`, "refused: add at least one entry"},
 		{"blank optional text", config.GetEntry{Optional: true}, `""`, "skipped: "},
@@ -265,6 +264,25 @@ func TestJudge_ADefaultGivesTheSameAnswerWithPromptsOnAndOff(t *testing.T) {
 				t.Errorf("prompts on %q, off %q, want %q", on, off, test.want)
 			}
 		})
+	}
+}
+
+func TestJudge_ABlankDefaultOnASingleMenuIsRefusedOnlyWithPromptsOff(t *testing.T) {
+	// given a required single menu with a blank default:, when it is taken
+	// untouched at the prompt and with prompts off, then the prompt takes the
+	// option it starts on and prompts off refuses (why: only a person can
+	// accept a pick the taskfile didn't name)
+
+	// Arrange
+	entry := config.GetEntry{VarName: "X", FromList: []string{"a"}, DefaultTmpl: defaultOf(t, `""`), DefaultWritten: true}
+
+	// Act
+	on := typedVerdict(t, entry, ask.Answer{Untouched: true})
+	off := defaultVerdict(t, entry)
+
+	// Assert
+	if on != "value: a" || off != "refused: --no-input: an answer is required" {
+		t.Errorf("prompts on %q, off %q", on, off)
 	}
 }
 

@@ -155,6 +155,36 @@ func TestE2E_Get_FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow(t *testing
 	res.Opened(t, 1, "  main", "▶ develop", "  other › type your own")
 }
 
+func TestE2E_Get_SingleMenuWithoutADefaultStartsOnTheFirstOption(t *testing.T) {
+	// given a closed menu and a freeform one, neither with a default:, when the prompt opens and Enter is pressed, then the cursor is on the first option and it is the answer
+	// (why: the terminal starts where the page does)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - CLOSED: { options: [main, develop] }
+		          - FREE: { options: [main, develop], freeform: true }
+		      - run: echo "closed=[{{.CLOSED}}] free=[{{.FREE}}]"
+	`
+	c := Case{
+		Yml:     yml,
+		Args:    []string{"t"},
+		Answers: map[string][]string{"CLOSED": {startingAnswer}, "FREE": {startingAnswer}},
+		TTY:     true,
+	}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	res.Lines(t, "closed=[main] free=[main]")
+	res.Opened(t, 0, "▶ main", "  develop")
+	res.Opened(t, 1, "▶ main", "  develop", "  other › type your own")
+}
+
 func TestE2E_Get_FreeformValueFromOutsideNeedNotBeAnOptionButMustPassMatch(t *testing.T) {
 	// given a freeform menu and a closed one, when each is given a value on the command line that isn't an option, with prompts on and off, then the freeform one takes it if it passes match: and the closed one only with prompts on
 	// (why: a script can give what a person could type)
