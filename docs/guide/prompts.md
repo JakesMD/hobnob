@@ -439,7 +439,8 @@ without waiting.
   `multi:` as a ticked entry. Other menus ignore it.
 - **With `multi:`, `default:` is a list**, one value, or text that's a JSON
   list (`'["history","music"]'`). A list `default:` without `multi:`, or a
-  map, stops the file from loading.
+  map, stops the file from loading. A `default:` that refers to a map stops
+  the task.
 - **A `multi:` value that's already set must be a list**, or text that's a
   JSON list, such as `CATEGORIES='["history","music"]'` on the command line or
   in your shell. Other text, like `CATEGORIES=history`, stops the task. An

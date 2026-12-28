@@ -166,9 +166,9 @@ func (model promptModel) hasText() bool {
 	return model.filter != ""
 }
 
-// clearTextStayOnWrittenRow empties the text. The cursor stays on the typing row only if the
+// eraseText empties the text. The cursor stays on the typing row only if the
 // text was written there, else it goes back to the first option.
-func (model *promptModel) clearTextStayOnWrittenRow() {
+func (model *promptModel) eraseText() {
 	if !model.hasTyping {
 		model.setFilter("")
 		return
@@ -230,7 +230,7 @@ func (model promptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyEsc:
 		switch {
 		case model.hasText():
-			model.clearTextStayOnWrittenRow()
+			model.eraseText()
 			model.errMsg = ""
 		case model.question.Optional:
 			return model.judge(ask.Answer{})
@@ -339,15 +339,15 @@ func (model promptModel) tickHighlighted() promptModel {
 	idx := rows[model.cursor].index
 	model.selected = maps.Clone(model.selected)
 	model.selected[idx] = true
-	model.clearTextAndLeaveRow()
+	model.finishEntry()
 	model.moveTo(idx, len(model.items))
 	model.errMsg = ""
 	return model
 }
 
-// clearTextAndLeaveRow empties the text and the search and takes the cursor off the
-// typing row.
-func (model *promptModel) clearTextAndLeaveRow() {
+// finishEntry resets the prompt for the next pick or entry: no text, no
+// search, and the cursor off the typing row.
+func (model *promptModel) finishEntry() {
 	if model.hasTyping {
 		model.typed.SetValue("")
 	}
@@ -372,7 +372,7 @@ func (model promptModel) addTyped() promptModel {
 	}
 	model.selected = maps.Clone(model.selected)
 	model.selected[idx] = true
-	model.clearTextAndLeaveRow()
+	model.finishEntry()
 	model.onRow, model.writing = true, true
 	model.errMsg = ""
 	return model

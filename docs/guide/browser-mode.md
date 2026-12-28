@@ -105,7 +105,7 @@ tasks:
 
 - **A `secret:` prompt's default stays in hobnob.** The page shows `••••`
   in its place. A default that is one of a menu's options shows as that
-  option chosen, except on a single-choice `freeform:` menu.
+  option chosen.
 - **Commands can't read from the terminal.** The browser is the person, so
   don't write `run:` commands that `read` or ask `[y/N]`; use a prompt instead.
 - **There is no admin password prompt.** A `sudo` step would wait for a

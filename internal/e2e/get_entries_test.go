@@ -259,3 +259,42 @@ func TestE2E_Get_SecretMultiTextKeepsEachEntryExactAndMasksTheList(t *testing.T)
 		t.Errorf("starting entries = %q, want the exact text", got)
 	}
 }
+
+func TestE2E_Get_MultiDefaultReferringToAMapFailsNamingTheVariable(t *testing.T) {
+	// given multi: entries, a text one and a menu, whose default: refers to a map variable, when run with prompts on and off, then each fails as a map written in place does
+	// (why: a map is never an entry, however the default spells it)
+	// Arrange
+	ymls := map[string]string{
+		"multi text": `
+			vars:
+			  - L: {k: v}
+			tasks:
+			  t:
+			    steps:
+			      - get:
+			          - B: { multi: true, default: .L }
+		`,
+		"multi menu": `
+			vars:
+			  - L: {k: v}
+			tasks:
+			  t:
+			    steps:
+			      - get:
+			          - B: { multi: true, options: [a], freeform: true, default: .L }
+		`,
+	}
+	for name, yml := range ymls {
+		t.Run(name, func(t *testing.T) {
+			// Act
+			on := Yml(t, yml, "t")
+			off := Yml(t, yml, "t", "--no-input")
+
+			// Assert
+			on.Fails(t)
+			on.Err(t, "get B: default: can't be a map")
+			off.Fails(t)
+			off.Err(t, "get B: default: can't be a map")
+		})
+	}
+}

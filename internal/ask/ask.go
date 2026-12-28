@@ -113,7 +113,7 @@ func (q Question) judgeText(answer Answer) Verdict {
 }
 
 // Trim is typed text as an answer: without the white space around it, unless
-// secret, whose exact text is kept. It is the one place that rule is written.
+// secret, whose exact text is kept.
 func Trim(typed string, secret bool) string {
 	if secret {
 		return typed
@@ -148,9 +148,7 @@ func Masked(text string, secret bool) string {
 func (q Question) quoted(text string) string { return Masked(text, q.Secret) }
 
 // judgeMenu rules on a menu's answer, and on multi text, which is a menu with
-// no options. The picks keep the options' own order, then come the typed
-// entries in the order given, each trimmed and none twice; text equal to an
-// option is that option.
+// no options.
 func (q Question) judgeMenu(answer Answer) Verdict {
 	chosen, entries, typed := answer.Picks, answer.Entries, answer.Text
 	if answer.Untouched {

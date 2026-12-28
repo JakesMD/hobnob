@@ -96,9 +96,9 @@ func TestE2E_Browser_TypedAnswerThatFailsMatchIsRefusedWithTheReasonAndAClosedMe
 	}
 }
 
-func TestE2E_Browser_SecretFreeformDefaultNeverReachesThePageAndContinuingUntouchedStoresIt(t *testing.T) {
-	// given a secret freeform: menu whose default: is typed text and another whose default: is an option, when each page continues without touching it, then neither snapshot carries the default in any form and each run stores it
-	// (why: a secret default's text, or that it is an option, must not leak into the page)
+func TestE2E_Browser_SecretFreeformDefaultReachesThePageOnlyAsTheOptionItNames(t *testing.T) {
+	// given a secret freeform: menu whose default: is typed text and another whose default: is an option, when each page continues without touching it, then the typed default is absent from its snapshot, the option default is the chosen option and each run stores it
+	// (why: a secret default's text must not reach the page, while an option is already on screen and starts chosen as in the terminal)
 	// Arrange
 	menu := func(def string) string {
 		return `
@@ -115,18 +115,18 @@ func TestE2E_Browser_SecretFreeformDefaultNeverReachesThePageAndContinuingUntouc
 	`
 	}
 	var typedAsked, optionAsked browser.Snapshot
-	play := func(def string, asked *browser.Snapshot) *Result {
+	play := func(def string, asked *browser.Snapshot, continued any) *Result {
 		return Run(t, Case{Yml: menu(def), Args: []string{"--browser", "t"}, Browser: func(b *Browser) {
 			tab := b.Open()
 			*asked = tab.Screen(browser.ScreenPrompt)
-			b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": nil})
+			b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": continued})
 			tab.Screen(browser.ScreenDone)
 		}})
 	}
 
 	// Act
-	typed := play("hunter2default", &typedAsked)
-	option := play("staging", &optionAsked)
+	typed := play("hunter2default", &typedAsked, nil)
+	option := play("staging", &optionAsked, "staging")
 
 	// Assert
 	typed.OK(t)
@@ -137,7 +137,7 @@ func TestE2E_Browser_SecretFreeformDefaultNeverReachesThePageAndContinuingUntouc
 	if strings.Contains(string(raw), "hunter2") || !typedAsked.Prompt.HasDefault {
 		t.Errorf("typed default's snapshot = %s", raw)
 	}
-	if p := optionAsked.Prompt; p.Default != "" || len(p.Defaults) != 0 || !p.HasDefault {
+	if p := optionAsked.Prompt; p.Default != "staging" || !p.HasDefault {
 		t.Errorf("option default's prompt = %+v", p)
 	}
 }

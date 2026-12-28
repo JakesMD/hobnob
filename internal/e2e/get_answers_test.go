@@ -420,3 +420,27 @@ func TestE2E_Get_MapDefaultFailsAtLoadNamingTheVariable(t *testing.T) {
 		})
 	}
 }
+
+func TestE2E_Get_OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPromptsOnOrOff(t *testing.T) {
+	// given an optional multi menu with no options and a check: an empty list would fail, when run with prompts on and off, then both store [] without judging it
+	// (why: nothing was asked, so there is no answer for check: to judge, however the run was started)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - OPTS: { multi: true, optional: true, options: [], check: '{{ .OPTS | len }} > 0' }
+		      - run: echo 'opts={{.OPTS}}'
+	`
+
+	// Act
+	on := Yml(t, yml, "t")
+	off := Yml(t, yml, "t", "--no-input")
+
+	// Assert
+	on.OK(t)
+	on.Out(t, "opts=[]")
+	off.OK(t)
+	off.Out(t, "opts=[]")
+}

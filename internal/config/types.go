@@ -114,6 +114,12 @@ func (entry GetEntry) IsFreeform() bool {
 	return entry.Freeform && entry.HasOptions()
 }
 
+// TakesText reports whether the entry accepts a typed answer: it has no
+// options:, or its menu is freeform.
+func (entry GetEntry) TakesText() bool {
+	return !entry.HasOptions() || entry.IsFreeform()
+}
+
 // IsPath reports whether the entry takes a file or directory path.
 func (entry GetEntry) IsPath() bool {
 	return entry.Type == GetTypeFile || entry.Type == GetTypeDir

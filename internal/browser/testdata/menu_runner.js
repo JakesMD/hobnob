@@ -178,6 +178,17 @@ scenario('a closed single choice whose search matches nothing has no answer', as
   typeIn(search(), 'zzz'); eq(cont().disabled, true);
 });
 
+const secretOption = { secret: true, hasDefault: true, default: 'develop' };
+scenario('a secret default that is an option starts chosen, and enter submits it', async ({ eq }) => {
+  open(secretOption);
+  eq(JSON.stringify(optionsOn()), '["develop"]'); eq(field().value, '');
+  key(search(), 'Enter'); eq(lastPost(), '"develop"');
+});
+scenario('Other has no hidden answer when a secret default is an option', async ({ eq }) => {
+  open(secretOption);
+  fire(other(), 'click'); eq(cont().disabled, true);
+});
+
 const multi = { multi: true, defaults: [], entries: [] };
 scenario('text typed while an add is under way stays in the field', async ({ eq }) => {
   open(multi);

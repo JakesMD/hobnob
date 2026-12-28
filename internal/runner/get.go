@@ -42,31 +42,27 @@ func execGetEntry(execState execCtx, getEntry config.GetEntry, scope *scope.Scop
 }
 
 func getFromNoPrompts(execState execCtx, getEntry config.GetEntry, scope *scope.Scope) error {
-	if getEntry.DefaultTmpl.IsZero() {
-		if getEntry.Optional {
-			return acceptAnswer(execState, getEntry, scope, value.Nil(), false)
+	val := value.Nil()
+	if !getEntry.DefaultTmpl.IsZero() {
+		var err error
+		if val, err = defaultValue(getEntry, scope.Vars()); err != nil {
+			return err
 		}
-		return noInputRequired(getEntry)
-	}
-	val, err := getEntry.DefaultTmpl.Value(scope.Vars())
-	if err != nil {
-		return fmt.Errorf("get %s default: %w", getEntry.VarName, err)
 	}
 	if getEntry.HasOptions() {
 		matcher, patterns, err := resolveMatch(getEntry, scope.Vars())
 		if err != nil {
 			return err
 		}
-		items, _, noneOffered, err := offeredOptions(getEntry, scope.Vars(), matcher, patterns)
-		if err != nil {
+		if _, _, settled, err := menuOptions(execState, getEntry, scope, matcher, patterns); settled || err != nil {
 			return err
 		}
-		if len(items) == 0 && !getEntry.IsFreeform() {
-			if getEntry.Optional {
-				return acceptAnswer(execState, getEntry, scope, value.Nil(), false)
-			}
-			return fmt.Errorf("--no-input: %w", noneOffered)
+	}
+	if getEntry.DefaultTmpl.IsZero() {
+		if getEntry.Optional {
+			return acceptAnswer(execState, getEntry, scope, value.Nil(), false)
 		}
+		return noInputRequired(getEntry)
 	}
 	if takesTypedText(getEntry) && val.Kind() == value.KindString {
 		val = value.Str(ask.Trim(val.String(), getEntry.Secret))
@@ -104,7 +100,7 @@ func noInputRequired(getEntry config.GetEntry) error {
 // takesTypedText reports whether the entry's answer is one typed text: a text
 // box, or a freeform menu.
 func takesTypedText(getEntry config.GetEntry) bool {
-	return (!getEntry.HasOptions() || getEntry.IsFreeform()) && !getEntry.Multi && !getEntry.IsPath()
+	return getEntry.TakesText() && !getEntry.Multi && !getEntry.IsPath()
 }
 
 // acceptAnswer takes an answer nobody typed at a prompt (a value already in
@@ -178,21 +174,9 @@ func getInteractive(execState execCtx, getEntry config.GetEntry, scope *scope.Sc
 		Multi: getEntry.Multi, Secret: getEntry.Secret, Optional: getEntry.Optional,
 	}
 	if getEntry.HasOptions() {
-		fromItems, hintTemplates, noneOffered, err := offeredOptions(getEntry, scope.Vars(), matcher, patterns)
-		if err != nil {
+		fromItems, hintTemplates, settled, err := menuOptions(execState, getEntry, scope, matcher, patterns)
+		if settled || err != nil {
 			return err
-		}
-		if len(fromItems) == 0 && !getEntry.IsFreeform() {
-			if getEntry.Optional {
-				var empty value.Value
-				if getEntry.Multi {
-					empty = value.Of([]any{})
-				}
-				scope.Set(getEntry.VarName, empty, getEntry.Secret)
-				logVar(execState, getEntry, scope, "")
-				return nil
-			}
-			return noneOffered
 		}
 		question.Options = fromItems
 		if question.Hints, err = renderHints(hintTemplates, scope); err != nil {
@@ -253,6 +237,29 @@ func setEntryRules(question *ask.Question, getEntry config.GetEntry, ctx context
 		question.Check = checkCandidate(ctx, getEntry, vars, glob.Matcher{})
 		question.CheckDesc = getEntry.Check
 	}
+}
+
+// menuOptions is offeredOptions for a menu about to be answered. A closed one
+// with nothing to offer takes no answer, not even a default: an optional entry
+// is set empty, which settled reports, and a required one fails.
+func menuOptions(execState execCtx, getEntry config.GetEntry, scope *scope.Scope, matcher glob.Matcher, patterns string) (items []string, hintTemplates map[string]string, settled bool, err error) {
+	items, hintTemplates, noneOffered, err := offeredOptions(getEntry, scope.Vars(), matcher, patterns)
+	if err != nil || len(items) > 0 || getEntry.IsFreeform() {
+		return items, hintTemplates, false, err
+	}
+	if !getEntry.Optional {
+		if execState.noPrompts {
+			noneOffered = fmt.Errorf("--no-input: %w", noneOffered)
+		}
+		return nil, nil, false, noneOffered
+	}
+	var empty value.Value
+	if getEntry.Multi {
+		empty = value.Of([]any{})
+	}
+	scope.Set(getEntry.VarName, empty, getEntry.Secret)
+	logVar(execState, getEntry, scope, "")
+	return nil, nil, true, nil
 }
 
 // offeredOptions is the options a menu shows: its list, less what match:
@@ -419,7 +426,7 @@ func typedDefaults(options, defaults []string) []string {
 
 // validateGetValue validates check and (in noPrompts mode) options for a var already in scope.
 func validateGetValue(execState execCtx, getEntry config.GetEntry, vars map[string]value.Value) error {
-	if execState.noPrompts && getEntry.HasOptions() && !getEntry.IsFreeform() {
+	if execState.noPrompts && !getEntry.TakesText() {
 		items, err := eval.ResolveItemStrings(getEntry.FromList, getEntry.FromTmpl.Value, vars, "get "+getEntry.VarName)
 		if err != nil {
 			return err
@@ -532,12 +539,25 @@ func anyStrings(items []string) []any {
 	return out
 }
 
+// defaultValue renders a default:. Under multi: it can't be a map, which a
+// reference only shows once rendered.
+func defaultValue(getEntry config.GetEntry, vars map[string]value.Value) (value.Value, error) {
+	val, err := getEntry.DefaultTmpl.Value(vars)
+	if err != nil {
+		return value.Value{}, fmt.Errorf("get %s default: %w", getEntry.VarName, err)
+	}
+	if getEntry.Multi && val.Kind() == value.KindObject {
+		return value.Value{}, errors.New("default: can't be a map")
+	}
+	return val, nil
+}
+
 // defaultEntriesOf is a multi: entry's default as the entries the prompt
 // would start with: each as text, none twice.
 func defaultEntriesOf(getEntry config.GetEntry, vars map[string]value.Value) ([]string, error) {
-	val, err := getEntry.DefaultTmpl.Value(vars)
+	val, err := defaultValue(getEntry, vars)
 	if err != nil {
-		return nil, fmt.Errorf("get %s default: %w", getEntry.VarName, err)
+		return nil, err
 	}
 	return entriesOf(defaultList(val)), nil
 }
@@ -559,7 +579,7 @@ func entriesOf(list value.Value) []string {
 // others after them, and a path's entries are the same only once resolved.
 func defaultEntries(getEntry config.GetEntry, val value.Value, vars map[string]value.Value, base string) ([]string, error) {
 	entries := entriesOf(defaultList(val))
-	if !getEntry.IsPath() && (!getEntry.HasOptions() || getEntry.IsFreeform()) {
+	if !getEntry.IsPath() && getEntry.TakesText() {
 		entries = ask.Entries(entries, getEntry.Secret)
 	}
 	if getEntry.IsPath() {

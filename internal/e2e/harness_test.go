@@ -321,7 +321,7 @@
 // 296. stop a freeform menu with no options falling back to the typing row in runner.getInteractive -> get_freeform_test.go (FreeformWithNoOptionsIsTheTypingRowAlone)
 // 297. let the cursor stay on an option when a search matches nothing on a freeform menu, in tui.promptModel.updateMenuWithTyping -> prompt_freeform_test.go (FreeformSearchFillsTheTypingRowAndTheCursorLandsOnItWhenNothingMatches)
 // 298. filter the options while writing on the typing row in tui.promptModel.updateMenuWithTyping -> prompt_freeform_test.go (FreeformWritingOnTheRowDoesNotFilterTheOptions)
-// 299. send the cursor to the first option after clearing written text in tui.promptModel.clearTextStayOnWrittenRow -> prompt_freeform_test.go (FreeformEscAndBackspaceClearASearchBackToTheFirstOptionButKeepTheCursorOnWrittenText)
+// 299. send the cursor to the first option after clearing written text in tui.promptModel.eraseText -> prompt_freeform_test.go (FreeformEscAndBackspaceClearASearchBackToTheFirstOptionButKeepTheCursorOnWrittenText)
 // 300. show a freeform secret's search text in tui.promptModel.shownText -> prompt_freeform_test.go (FreeformSecretKeepsOptionsReadableAndHidesTypedTextAlsoWhileSearching)
 // 301. leave multi text out of the judge's menu path in ask.Question.Judge -> get_entries_test.go (MultiTextBuildsAListFromTypedEntries)
 // 302. skip the typed-entry duplicate check in ask.Question.judgeMenu -> ask freeform_test.go (Judge_MultiListsOptionsInTheirOrderThenEntriesAsAddedEachOnce), get_entries_test.go (MultiFreeformStoresOptionsInTheirOrderThenTypedEntriesInTheOrderAddedEachOnce)
@@ -333,7 +333,7 @@
 // 308. skip ticking an option or earlier entry that the added text equals in tui.promptModel.addTyped -> prompt_entries_test.go (MultiTextEqualToAnOptionOrAnEarlierEntryTicksThatOneInstead)
 // 309. show a secret typed entry as typed in tui.promptModel.shownItem -> prompt_entries_test.go (MultiTypedEntriesOfASecretShowAsDotsWhateverTheirLengthAndAreStoredExactly)
 // 310. drop the starting entries from the browser's answer in browser.PromptAsk -> browser_entries_test.go (UntickingAStartingEntryDropsIt)
-// 311. keep the typed text after adding it in tui.promptModel.clearTextAndLeaveRow -> prompt_entries_test.go (MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere)
+// 311. keep the typed text after adding it in tui.promptModel.finishEntry -> prompt_entries_test.go (MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere)
 // 312. drop the default entries of multi text in runner.getInteractive -> get_entries_test.go (MultiTextDefaultTakesAListAPlainValueOrJSONTextWithPromptsOnAndOff)
 // 313. use the menu's empty-multi refusal for multi text in ask.Question.judgeMenu -> get_entries_test.go (MultiTextWithNothingAddedIsRefusedOrSkippedWhenOptional), prompt_entries_test.go (MultiTextStartsWithItsDefaultEntriesTickedAndRefusesNothingTicked)
 // 314. name enter "tick" instead of "add" on the typing row in tui.promptModel.enterVerb -> prompt_entries_test.go (MultiKeyHintsNameWhatEnterDoesNow)
@@ -379,6 +379,10 @@
 // 354. start a single choice without a default with nothing chosen, in page.html menu() menuDraft -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 355. leave a single choice where it was while a search matches, in page.html menu() searched -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 356. keep the search's choice when the search is cleared, in page.html menu() searched -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 357. keep a secret single choice's option default off the page in browser.startMenu -> browser_freeform_test.go (SecretFreeformDefaultReachesThePageOnlyAsTheOptionItNames)
+// 358. let a secret option default count as a hidden typed one, in page.html menu() hiddenDefault -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 359. let a multi: default referring to a map count as an entry in runner.defaultValue -> get_entries_test.go (MultiDefaultReferringToAMapFailsNamingTheVariable)
+// 360. take no answer for an optional entry before looking at its menu in runner.getFromNoPrompts -> get_answers_test.go (OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPromptsOnOrOff)
 package e2e
 
 import (

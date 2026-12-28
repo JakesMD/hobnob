@@ -34,8 +34,8 @@ type Prompt struct {
 	Kind    string `json:"kind"`
 	VarName string `json:"varName"`
 	Info    string `json:"info"`
-	// Default is empty for a secret, which never reaches the page; HasDefault
-	// says there is one.
+	// Default is empty for a secret's typed text, which never reaches the
+	// page; HasDefault says there is one.
 	Default    string `json:"default,omitempty"`
 	HasDefault bool   `json:"hasDefault,omitempty"`
 	Secret     bool   `json:"secret,omitempty"`
@@ -301,11 +301,10 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 }
 
 // startMenu says where a menu opens, and returns the typed entries the
-// server keeps for the page to name by handle. A freeform menu's secret
-// default stays off the page: a single choice shows only that there is one,
-// since whether it is an option would give its text away. A multi prompt shows
-// a starting option ticked, as its menu does, and each starting typed entry as
-// a handle without text.
+// server keeps for the page to name by handle. A starting option is chosen or
+// ticked, secret or not. A freeform menu's secret typed default stays off the
+// page: a single choice shows only that there is one, and a multi prompt shows
+// each as a handle without text.
 func startMenu(prompt *Prompt, q ask.Question) []string {
 	hidden := q.Secret && q.TakesText()
 	switch {
@@ -321,12 +320,13 @@ func startMenu(prompt *Prompt, q ask.Question) []string {
 			prompt.Entries = append(prompt.Entries, TypedEntry{ID: i, Text: entry})
 		}
 		return slices.Clone(q.Entries)
-	case hidden:
-		prompt.HasDefault = len(q.Picks) > 0 || len(q.Entries) > 0 || q.Default != ""
 	case len(q.Picks) > 0:
 		prompt.Default, prompt.HasDefault = q.Picks[0], true
 	case q.Freeform && q.Default != "":
-		prompt.Default, prompt.HasDefault = q.Default, true
+		prompt.HasDefault = true
+		if !hidden {
+			prompt.Default = q.Default
+		}
 	}
 	return nil
 }

@@ -321,11 +321,11 @@ function menu(s) {
   const typing = p.freeform && !p.multi;
   const adding = p.freeform && p.multi;
   const hasField = typing || adding;
-  const hiddenDefault = p.freeform && p.secret && p.hasDefault;
+  const hiddenDefault = p.freeform && p.secret && p.hasDefault && p.default === undefined;
   // A redraw of the same menu, such as after a refusal, gives the typing row its focus back.
   const refocus = typingRow && menuDraft.id === p.id;
   if (menuDraft.id !== p.id) {
-    const typedStart = typing && p.hasDefault && (p.secret || !names.includes(p.default));
+    const typedStart = typing && p.hasDefault && !names.includes(p.default);
     menuDraft = { id: p.id, filter: '', at: -1, typed: false,
       picks: p.multi ? [...(p.defaults || [])] : p.hasDefault && !typedStart ? [p.default] : typedStart ? [] : names.slice(0, 1),
       before: null,
