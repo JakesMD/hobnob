@@ -99,6 +99,8 @@ func newTypingInput(q ask.Question) textinput.Model {
 	return input
 }
 
+func (model promptModel) closed() bool { return model.done || model.quit }
+
 func (model promptModel) finished() error {
 	if model.quit {
 		return errAborted

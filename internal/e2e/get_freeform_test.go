@@ -1,7 +1,6 @@
 package e2e
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
@@ -50,7 +49,7 @@ func TestE2E_Get_FreeformMenuStoresAnOptionOrTypedText(t *testing.T) {
 }
 
 func TestE2E_Get_ClosedMenuStillRefusesTypedText(t *testing.T) {
-	// given a menu without freeform:, when the answers are text that isn't an option and then an option, then the first is refused and the second stored
+	// given a menu without freeform:, when text that isn't an option is typed and then an option picked, then the text is only a search and the option is stored
 	// (why: menus stay closed unless the author opens them)
 	// Arrange
 	c := Case{
@@ -66,9 +65,6 @@ func TestE2E_Get_ClosedMenuStillRefusesTypedText(t *testing.T) {
 	// Assert
 	res.OK(t)
 	res.Lines(t, "branch=[main]")
-	if got := res.Prompts[0].Refusals; len(got) != 1 || got[0] != `"fix/x" is not one of the options` {
-		t.Errorf("refusals = %q", got)
-	}
 }
 
 func TestE2E_Get_FreeformTypedAnswerMustPassMatchAndCheck(t *testing.T) {
@@ -145,7 +141,7 @@ func TestE2E_Get_FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow(t *testing
 	c := Case{
 		Yml:     yml,
 		Args:    []string{"t"},
-		Answers: map[string][]string{"OUT": {"fix/x"}, "IN": {"develop"}},
+		Answers: map[string][]string{"OUT": {startingAnswer}, "IN": {startingAnswer}},
 		TTY:     true,
 	}
 
@@ -155,12 +151,8 @@ func TestE2E_Get_FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow(t *testing
 	// Assert
 	res.OK(t)
 	res.Lines(t, "out=[fix/x] in=[develop]")
-	if out := res.Prompts[0]; out.Default != "fix/x" || len(out.Picks) != 0 {
-		t.Errorf("OUT default = %q, picks = %q, want the text fix/x and no pick", out.Default, out.Picks)
-	}
-	if in := res.Prompts[1]; in.Default != "develop" || !slices.Equal(in.Picks, []string{"develop"}) {
-		t.Errorf("IN default = %q, picks = %q, want the pick develop", in.Default, in.Picks)
-	}
+	res.Opened(t, 0, "  main", "  develop", "▶ other › fix/x")
+	res.Opened(t, 1, "  main", "▶ develop", "  other › type your own")
 }
 
 func TestE2E_Get_FreeformValueFromOutsideNeedNotBeAnOptionButMustPassMatch(t *testing.T) {

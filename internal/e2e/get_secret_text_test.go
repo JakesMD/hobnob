@@ -1,7 +1,6 @@
 package e2e
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
@@ -92,8 +91,10 @@ func TestE2E_Get_MultiFreeformDefaultEqualToAnOptionAfterTrimmingStartsTicked(t 
 				      - run: echo "l={{.L | join "|"}}"
 			`
 			want := "x"
+			opened := []string{"  ○ a", "  ○ b", "▶ ◉ x", "  other › type your own"}
 			if name == "variable" {
 				want = "b|x"
+				opened = []string{"  ○ a", "▶ ◉ b", "  ◉ x", "  other › type your own"}
 			}
 			c := Case{Yml: yml, Args: []string{"t"}, Answers: map[string][]string{"L": {startingAnswer}}, TTY: true}
 
@@ -106,9 +107,7 @@ func TestE2E_Get_MultiFreeformDefaultEqualToAnOptionAfterTrimmingStartsTicked(t 
 			off.OK(t)
 			res.Lines(t, "l="+want)
 			off.Lines(t, "l="+want)
-			if p := res.Prompts[0]; len(p.Entries) != 0 || !slices.Equal(p.Picks, strings.Split(want, "|")) {
-				t.Errorf("started with picks %q and entries %q, want picks %q and no entries", p.Picks, p.Entries, want)
-			}
+			res.Opened(t, 0, opened...)
 		})
 	}
 }
@@ -135,7 +134,7 @@ func TestE2E_Get_SecretFreeformDefaultKeepsItsSpacesAtThePromptAndWithPromptsOff
 	`
 
 	// Act
-	on := Run(t, Case{Yml: single, Args: []string{"t"}, Answers: map[string][]string{"K": {" x "}}, TTY: true})
+	on := Run(t, Case{Yml: single, Args: []string{"t"}, Answers: map[string][]string{"K": {startingAnswer}}, TTY: true})
 	offSingle := Yml(t, single, "t", "--no-input")
 	offMulti := Yml(t, multi, "t", "--no-input")
 
@@ -144,9 +143,7 @@ func TestE2E_Get_SecretFreeformDefaultKeepsItsSpacesAtThePromptAndWithPromptsOff
 		res.OK(t)
 		res.Out(t, "t │ exact")
 	}
-	if got := on.Prompts[0].Default; got != " x " {
-		t.Errorf("the row started with %q, want the exact text", got)
-	}
+	on.Opened(t, 0, "  a", "▶ other › ••••")
 }
 
 func TestE2E_Get_OptionInfoThatIsAMapOrAListFailsAtLoadNamingTheVariable(t *testing.T) {

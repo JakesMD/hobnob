@@ -147,6 +147,8 @@ func (m pathModel) renderRow(rows []pathRow) func(i int) string {
 	}
 }
 
+func (m pathModel) closed() bool { return m.done || m.quit }
+
 func (m pathModel) finished() error {
 	if m.quit {
 		return errAborted

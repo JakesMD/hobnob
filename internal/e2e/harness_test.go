@@ -396,18 +396,17 @@ package e2e
 import (
 	"bytes"
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"github.com/jakesmd/hobnob/internal/app"
 	"github.com/jakesmd/hobnob/internal/ask"
-	"github.com/jakesmd/hobnob/internal/runner"
 	"github.com/jakesmd/hobnob/internal/termsim"
 	"github.com/jakesmd/hobnob/internal/tui"
 	"github.com/jakesmd/hobnob/internal/value"
@@ -431,7 +430,7 @@ type Case struct {
 	Files    Files               // multi-file, inline; wins over Yml if both set
 	Dir      string              // OR: copy this internal/e2e/testdata subdirectory in
 	Args     []string            // as the user types, without --file
-	Answers  map[string][]string // fake prompt answers by var name; consumed in order, re-tried against check:
+	Answers  map[string][]string // what is typed or picked at the prompts, by var name; consumed in order, the next after a refusal
 	TaskPick string              // answer for the interactive task-select picker
 	Env      map[string]string   // the ONLY env vars visible to the run (plus PATH/HOME/TMPDIR)
 	TTY      bool                // App.IsTerminal (default false). Set true to reach get:'s interactive
@@ -489,18 +488,16 @@ func screenOf(cols, rows int) (screen *tui.Screen, resize func(cols, rows int)) 
 type PromptCall struct {
 	VarName  string
 	Info     string
-	Default  string
 	Items    []string
 	Hints    map[string]string
 	Multi    bool
 	Freeform bool
-	Picks    []string // the options a menu started chosen or ticked
-	Entries  []string // the typed entries a multi prompt started with
 	Secret   bool
 	Optional bool
 	Task     string
 	Type     string   // "file" or "dir" for a picker, "say" for a say: step (Info is its message), empty for a text prompt or menu
-	Refusals []string // what the judge refused of the answers offered before the one it took
+	Opened   []string // the lines inside the prompt's card as it opened
+	Refusals []string // the refusals the prompt showed, unwrapped, in order
 
 	// What the picker's predicates reported for each Case.Probe path (keyed as
 	// given). Nil when the picker got no predicate.
@@ -571,7 +568,7 @@ func Yml(t *testing.T, yml string, args ...string) *Result {
 }
 
 // Run writes c's files into a fresh temp dir, points a real app.Run at them
-// with every seam (terminal, prompts, task picker, environment, cwd)
+// with every seam (terminal, keyboard, task picker, environment, cwd)
 // substituted, and captures exactly what got printed.
 //
 // Every seam Run touches — os.Stdout/os.Stderr, os.Environ, the process cwd,
@@ -872,7 +869,9 @@ func copyTestdataDir(t *testing.T, name, destRoot string) {
 	}
 }
 
-// promptState is the fake runner.Prompts a case's terminal run draws with, plus the fake task-select. It is not itself concurrency
+// promptState is the person at a case's terminal: it puts each question to
+// the real terminal prompt with scripted keys, and records it. It also stands
+// in for the task-select. It is not itself concurrency
 // -safe against Run() calls in other tests — Run's envMu lock already
 // prevents that — but the drain goroutines in captureOutput never touch it,
 // so no locking is needed for those.
@@ -898,37 +897,42 @@ func (s *promptState) record(c PromptCall) {
 	s.calls = append(s.calls, c)
 }
 
-// Ask answers as a plain answer feeder (a picker's answers are paths, relative ones from the invocation directory): it offers each
-// answer for q.VarName to the question's judge in turn, as a person retyping
-// after a refusal would, and takes the first one the judge doesn't refuse.
-// Menu answers are option names and picker answers paths, comma-separated under multi:; on a freeform menu any other text is typed. It fails loudly
-// rather than hanging if every answer is exhausted without success.
+// Ask puts q to the real terminal prompt, with a keyboard giving the answers
+// for q.VarName in turn, as a person retyping after a refusal would, until the
+// prompt closes. It fails loudly rather than hanging if every answer is
+// exhausted without success.
 func (s *promptState) Ask(ctx context.Context, q ask.Question) (value.Value, error) {
 	s.t.Helper()
-	if q.VarName == s.interrupt {
-		return value.Value{}, runner.ErrInterrupted
-	}
-	answers := s.answers[q.VarName]
+	var opened []string
 	var refusals []string
-	for i := s.askIdx[q.VarName]; i < len(answers); i++ {
-		answer, refusal := answerFrom(q, answers[i])
-		if refusal == "" {
-			if verdict := q.Judge(answer); verdict.Refusal != "" {
-				refusal = verdict.Refusal
-			} else {
-				s.askIdx[q.VarName] = i + 1
-				call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Start.Text + strings.Join(q.Start.Picks, ","), Items: q.Options, Hints: q.Hints, Multi: q.Multi, Freeform: q.Freeform, Picks: q.Start.Picks, Entries: q.Start.Entries, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
-				if q.Path != nil {
-					s.describePicker(&call, q.Path)
-				}
-				s.record(call)
-				return verdict.Value, nil
-			}
+	terminal := tui.Terminal{Keys: func(screen string, press func(tea.KeyMsg) string) {
+		if q.VarName == s.interrupt {
+			press(tea.KeyMsg{Type: tea.KeyCtrlC})
+			return
 		}
-		refusals = append(refusals, refusal)
+		opened = shownOn(screen)
+		k := newKeyboard(s.t, q, screen, press)
+		answers := s.answers[q.VarName]
+		for k.open() {
+			i := s.askIdx[q.VarName]
+			if i >= len(answers) {
+				s.t.Fatalf("unexpected prompt for %q (task %q): no answer was accepted (refusals: %q), or none were provided", q.VarName, q.Task, k.refusals)
+			}
+			s.askIdx[q.VarName] = i + 1
+			k.answer(answers[i])
+		}
+		refusals = k.refusals
+	}}
+	answer, err := terminal.Ask(ctx, q)
+	if err != nil {
+		return value.Value{}, err
 	}
-	s.t.Fatalf("unexpected prompt for %q (task %q): no answer was accepted (refusals: %q), or none were provided", q.VarName, q.Task, refusals)
-	return value.Value{}, errors.New("unreachable")
+	call := PromptCall{VarName: q.VarName, Info: q.Info, Items: q.Options, Hints: q.Hints, Multi: q.Multi, Freeform: q.Freeform, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Opened: opened, Refusals: refusals}
+	if q.Path != nil {
+		s.describePicker(&call, q.Path)
+	}
+	s.record(call)
+	return answer, nil
 }
 
 // describePicker records what a picker question carried: its kind, defaults
@@ -938,7 +942,6 @@ func (s *promptState) describePicker(call *PromptCall, rules *ask.PathRules) {
 	if rules.Dir {
 		call.Type = "dir"
 	}
-	call.Default = strings.Join(rules.Defaults, ",")
 	for _, p := range s.probe {
 		full := filepath.Join(s.dir, p)
 		info, err := os.Stat(full)
@@ -960,56 +963,18 @@ func (s *promptState) describePicker(call *PromptCall, rules *ask.PathRules) {
 	}
 }
 
-// startingAnswer is the fake answer of a person who confirms a multi prompt
-// as it opened.
-const startingAnswer = "<starting answer>"
-
-// answerFrom is what the person did for one fake answer. A multi prompt's
-// answer is comma-separated: each part naming an option ticks it, and any
-// other part is typed into the typing row and added, as the judge rules on
-// adding it, so a refusal of that is returned as is.
-func answerFrom(q ask.Question, raw string) (answer ask.Answer, refusal string) {
-	switch {
-	case q.Path != nil:
-		if raw == "" {
-			return ask.Answer{}, ""
-		}
-		if q.Multi {
-			return ask.Answer{Picks: strings.Split(raw, ",")}, ""
-		}
-		return ask.Answer{Picks: []string{raw}}, ""
-	case q.Multi && raw == startingAnswer:
-		return ask.Answer{Picks: q.Start.Picks, Entries: q.Start.Entries}, ""
-	case q.Multi:
-		rows := slices.Clone(q.Start.Entries)
-		for _, part := range strings.Split(raw, ",") {
-			if part == "" {
-				continue
-			}
-			addition := q.Add(rows, part)
-			switch {
-			case addition.Refusal != "":
-				return ask.Answer{}, addition.Refusal
-			case addition.Option:
-				answer.Picks = append(answer.Picks, addition.Entry)
-			default:
-				rows = append(rows, addition.Entry)
-				answer.Entries = append(answer.Entries, addition.Entry)
-			}
-		}
-		return answer, ""
-	case !q.IsMenu() || q.Freeform && !slices.Contains(q.Options, raw):
-		return ask.Answer{Text: raw}, ""
-	case raw == "":
-		return ask.Answer{}, ""
-	}
-	return ask.Answer{Picks: []string{raw}}, ""
-}
-
-// Say continues, unless the case interrupts its say: message.
+// Say shows the real terminal card and presses Enter, or CTRL+C when the case
+// interrupts its say: message.
 func (s *promptState) Say(ctx context.Context, message, task string) error {
+	key := tea.KeyEnter
 	if s.interrupt == interruptSay {
-		return runner.ErrInterrupted
+		key = tea.KeyCtrlC
+	}
+	terminal := tui.Terminal{Keys: func(_ string, press func(tea.KeyMsg) string) {
+		press(tea.KeyMsg{Type: key})
+	}}
+	if err := terminal.Say(ctx, message, task); err != nil {
+		return err
 	}
 	s.record(PromptCall{Type: "say", Info: message, Task: task})
 	return nil

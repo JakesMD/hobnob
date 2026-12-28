@@ -1,7 +1,6 @@
 package e2e
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
@@ -179,9 +178,7 @@ func TestE2E_Get_MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStor
 	off.OK(t)
 	res.Lines(t, "labels=bug|docs|zed|alpha")
 	off.Lines(t, "labels=bug|docs|zed|alpha")
-	if got := res.Prompts[0].Entries; !slices.Equal(got, []string{"zed", "alpha"}) {
-		t.Errorf("starting entries = %q, want zed and alpha", got)
-	}
+	res.Opened(t, 0, "▶ ◉ bug", "  ◉ docs", "  ○ chore", "  ◉ zed", "  ◉ alpha", "  other › type your own")
 }
 
 func TestE2E_Get_MultiTextDefaultTakesAListAPlainValueOrJSONTextWithPromptsOnAndOff(t *testing.T) {
@@ -255,9 +252,7 @@ func TestE2E_Get_SecretMultiTextKeepsEachEntryExactAndMasksTheList(t *testing.T)
 	// Assert
 	res.OK(t)
 	res.Out(t, "t │ exact")
-	if got := res.Prompts[0].Entries; len(got) != 1 || got[0] != " one " {
-		t.Errorf("starting entries = %q, want the exact text", got)
-	}
+	res.Opened(t, 0, "  ◉ ••••", "▶ + type your own")
 }
 
 func TestE2E_Get_MultiDefaultReferringToAMapFailsNamingTheVariable(t *testing.T) {

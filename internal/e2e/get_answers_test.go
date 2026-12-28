@@ -253,23 +253,25 @@ func TestE2E_Get_TabsAroundATextAnswerAreRemovedAndALoneTabIsEmpty(t *testing.T)
 	}
 }
 
-func TestE2E_Get_SecretAnswerKeepsItsTabs(t *testing.T) {
-	// given a secret get:, when the answer has tabs around it, then they are
-	// kept (why: a secret's exact text is the answer)
+func TestE2E_Browser_SecretAnswerKeepsItsTabs(t *testing.T) {
+	// given a secret get:, when the page's answer has tabs around it, then
+	// they are kept (why: a secret's exact text is the answer; the terminal's
+	// text box can't hold a tab, so only the page can send one)
 	// Arrange
-	c := Case{
-		Yml: `
-			tasks:
-			  t:
-			    steps:
-			      - get:
-			          - PW: { secret: true }
-			      - run: '[ "{{.PW}}" = "$(printf "\tpw\t")" ] && echo exact'
-		`,
-		Args:    []string{"t"},
-		Answers: map[string][]string{"PW": {"\tpw\t"}},
-		TTY:     true,
-	}
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - PW: { secret: true }
+		      - run: '[ "{{.PW}}" = "$(printf "\tpw\t")" ] && echo exact'
+	`
+	c := Case{Yml: yml, Args: []string{"--browser", "t"}, Browser: func(b *Browser) {
+		tab := b.Open()
+		asked := tab.Screen(browser.ScreenPrompt)
+		b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": "\tpw\t"})
+		tab.Screen(browser.ScreenDone)
+	}}
 
 	// Act
 	res := Run(t, c)
@@ -384,16 +386,15 @@ func TestE2E_Get_TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret(t *testing.
 
 	// Act
 	off := Yml(t, yml, "t", "--no-input")
-	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true, Answers: map[string][]string{"NAME": {""}, "PW": {""}}})
+	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true, Answers: map[string][]string{"NAME": {startingAnswer}, "PW": {startingAnswer}}})
 
 	// Assert
 	off.OK(t)
 	off.Out(t, "t │ ok")
 	on.OK(t)
 	on.Out(t, "t │ ok")
-	if got := on.Prompts[0].Default; got != "ada" {
-		t.Errorf("text prompt started with %q, want %q", got, "ada")
-	}
+	on.Opened(t, 0, "› ada")
+	on.Opened(t, 1, "› ••••")
 }
 
 func TestE2E_Get_MapDefaultFailsAtLoadNamingTheVariable(t *testing.T) {

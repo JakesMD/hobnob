@@ -3,6 +3,7 @@ package e2e
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -783,15 +784,18 @@ func TestE2E_GetPath_MultiDefaultTakesAListAPlainValueAndJSONText(t *testing.T) 
 	// Act
 	off := Run(t, Case{Files: files, Args: []string{"t", "--no-input"}})
 	on := Run(t, Case{Files: files, Args: []string{"t"}, TTY: true, Answers: map[string][]string{
-		"AS_LIST": {"a.txt,b.txt"}, "AS_PLAIN": {"a.txt"}, "AS_JSON": {"a.txt,b.txt"},
+		"AS_LIST": {startingAnswer}, "AS_PLAIN": {startingAnswer}, "AS_JSON": {startingAnswer},
 	}})
 
 	// Assert
 	off.OK(t)
 	off.Lines(t, "list=2 plain=1 json=2")
 	on.OK(t)
-	if got := []string{on.Prompts[0].Default, on.Prompts[1].Default, on.Prompts[2].Default}; got[0] != "a.txt,b.txt" || got[1] != "a.txt" || got[2] != "a.txt,b.txt" {
-		t.Errorf("pickers started with %q, want [a.txt,b.txt a.txt a.txt,b.txt]", got)
+	both := []string{"▶ ◉ a.txt", "  ◉ b.txt", "  ○ hobnob.yml"}
+	for i, want := range [][]string{both, {"▶ ◉ a.txt", "  ○ b.txt", "  ○ hobnob.yml"}, both} {
+		if got := on.Prompts[i].Opened; !slices.Equal(got[len(got)-len(want):], want) {
+			t.Errorf("picker %d opened showing %q, want it to end %q", i, got, want)
+		}
 	}
 }
 

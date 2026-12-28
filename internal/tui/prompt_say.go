@@ -15,6 +15,8 @@ func newSayModel(frame card) sayModel {
 	return sayModel{frame: frame}
 }
 
+func (model sayModel) closed() bool { return model.done || model.quit }
+
 func (model sayModel) finished() error {
 	if model.quit {
 		return errAborted
