@@ -126,7 +126,7 @@ func TestE2E_Get_FreeformDefaultOutsideTheOptionsIsAcceptedWithPromptsOff(t *tes
 	open.OK(t)
 	open.Lines(t, "branch=[fix/x]")
 	shut.Fails(t)
-	shut.Err(t, `--no-input: BRANCH value " fix/x " not in options`)
+	shut.Err(t, `get BRANCH: --no-input: " fix/x " is not one of the options`)
 }
 
 func TestE2E_Get_FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow(t *testing.T) {
@@ -187,7 +187,7 @@ func TestE2E_Get_FreeformValueFromOutsideNeedNotBeAnOptionButMustPassMatch(t *te
 	off.OK(t)
 	off.Lines(t, "branch=[fix/z]")
 	refused.Fails(t)
-	refused.Err(t, `get BRANCH: "docs/z" doesn't match fix/*`)
+	refused.Err(t, `get BRANCH: validation failed: must match fix/*`)
 }
 
 func TestE2E_Get_FreeformWithNoOptionsIsTheTypingRowAlone(t *testing.T) {

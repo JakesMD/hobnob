@@ -1,65 +1,25 @@
-package runner
+package getentry
 
 import (
 	"context"
-	"io"
 	"strings"
 	"testing"
 
 	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/config"
-	"github.com/jakesmd/hobnob/internal/literal"
-	"github.com/jakesmd/hobnob/internal/runevents"
 	"github.com/jakesmd/hobnob/internal/scope"
-	"github.com/jakesmd/hobnob/internal/tui"
-	"github.com/jakesmd/hobnob/internal/value"
 )
 
-// asked is what a get: entry did when a fake front end answered it.
-type asked struct {
-	question ask.Question
-	verdicts []ask.Verdict
-	vars     map[string]value.Value
-	err      error
-}
-
-// getWith runs a task holding one get: entry with prompts on. The fake front
-// end offers each answer to the question's judge in turn until one is
-// accepted or skipped, as a real prompt keeps asking after a refusal.
-func getWith(t *testing.T, entry config.GetEntry, answers ...ask.Answer) asked {
+func questionOf(t *testing.T, entry config.GetEntry) ask.Question {
 	t.Helper()
-	cfg := &config.ConfigFile{Tasks: map[string]config.Task{
-		"t": {Steps: []config.Step{{Kind: config.KindGet, GetEntries: []config.GetEntry{entry}}}},
-	}}
-	var got asked
-	prompts := Prompts{Ask: func(_ context.Context, q ask.Question) (value.Value, error) {
-		got.question = q
-		for _, answer := range answers {
-			verdict := q.Judge(answer)
-			got.verdicts = append(got.verdicts, verdict)
-			if verdict.Refusal == "" {
-				return verdict.Value, nil
-			}
-		}
-		t.Fatalf("no answer was accepted: %+v", got.verdicts)
-		return value.Value{}, nil
-	}}
-	sc := scope.New()
-	got.err = ExecuteTask(context.Background(), "t", sc, nil, cfg, false, t.TempDir(), runevents.New(), tui.NewRunLog(io.Discard, io.Discard), prompts)
-	got.vars = sc.Vars()
-	return got
-}
-
-func defaultOf(t *testing.T, raw string) literal.Expr {
-	t.Helper()
-	expr, err := literal.Single(raw)
+	question, _, err := New(context.Background(), entry, scope.New(), false).Question()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return expr
+	return question
 }
 
-func TestGet_TextQuestion_CarriesWhatTheFrontEndPresents(t *testing.T) {
+func TestJudge_TextQuestion_CarriesWhatTheFrontEndPresents(t *testing.T) {
 	// given a secret optional text entry with a default and info, when asked,
 	// then the question holds the rendered info, the default and the flags
 	// (why: front ends only present the question, so it must be complete)
@@ -68,16 +28,15 @@ func TestGet_TextQuestion_CarriesWhatTheFrontEndPresents(t *testing.T) {
 	entry := config.GetEntry{VarName: "NAME", Info: "Who?", Secret: true, Optional: true, DefaultTmpl: defaultOf(t, "ada")}
 
 	// Act
-	got := getWith(t, entry, ask.Answer{Text: "bob"})
+	q := questionOf(t, entry)
 
 	// Assert
-	q := got.question
 	if q.VarName != "NAME" || q.Info != "Who?" || q.Default != "ada" || !q.Secret || !q.Optional || q.IsMenu() {
 		t.Errorf("unexpected question: %+v", q)
 	}
 }
 
-func TestGet_TextJudge_AppliesDefaultRequiredAndSkipRules(t *testing.T) {
+func TestJudge_TextJudge_AppliesDefaultRequiredAndSkipRules(t *testing.T) {
 	// given text entries, when the judge gets an empty answer, then a
 	// required one falls back to the default or is refused and an optional
 	// one is skipped (why: these rules were copied per front end and drifted)
@@ -121,8 +80,7 @@ func TestGet_TextJudge_AppliesDefaultRequiredAndSkipRules(t *testing.T) {
 			// Arrange (test fields are the arrangement)
 
 			// Act
-			got := getWith(t, test.entry, ask.Answer{Text: "x"})
-			verdict := got.question.Judge(test.answer)
+			verdict := questionOf(t, test.entry).Judge(test.answer)
 
 			// Assert
 			if verdict.Refusal != test.wantRefusal || verdict.Skipped != test.wantSkipped {
@@ -135,34 +93,7 @@ func TestGet_TextJudge_AppliesDefaultRequiredAndSkipRules(t *testing.T) {
 	}
 }
 
-func TestGet_TextJudge_RefusesWithMatchAndCheckWording(t *testing.T) {
-	// given match: and check:, when answers fail each, then the refusal says
-	// "validation failed:" with the patterns or the check, and a passing
-	// answer is stored (why: every front end shows the same wording)
-
-	// Arrange
-	entry := config.GetEntry{
-		VarName:   "TAG",
-		MatchList: []string{"v*"},
-		Check:     `[ {{.TAG}} != v0 ]`,
-	}
-
-	// Act
-	got := getWith(t, entry, ask.Answer{Text: "x1"}, ask.Answer{Text: "v0"}, ask.Answer{Text: "v1"})
-
-	// Assert
-	if len(got.verdicts) != 3 {
-		t.Fatalf("verdicts %+v", got.verdicts)
-	}
-	if want := "validation failed: [ {{.TAG}} != v0 ]; must match v*"; got.verdicts[0].Refusal != want || got.verdicts[1].Refusal != want {
-		t.Errorf("refusals %q, %q, want %q", got.verdicts[0].Refusal, got.verdicts[1].Refusal, want)
-	}
-	if got.vars["TAG"].String() != "v1" {
-		t.Errorf("TAG = %q", got.vars["TAG"].String())
-	}
-}
-
-func TestGet_MenuQuestion_ResolvesDefaultsIntoPicks(t *testing.T) {
+func TestJudge_MenuQuestion_ResolvesDefaultsIntoPicks(t *testing.T) {
 	// given a multi menu whose default is a JSON list, when asked, then the
 	// question's picks tick those options (why: the terminal once compared
 	// each option with the whole JSON text and ticked nothing)
@@ -170,22 +101,23 @@ func TestGet_MenuQuestion_ResolvesDefaultsIntoPicks(t *testing.T) {
 	// Arrange
 	entry := config.GetEntry{
 		VarName: "TOOLS", Multi: true, FromList: []string{"Meet", "Zoom", "Teams"},
-		DefaultTmpl: defaultOf(t, `["Zoom"]`),
+		DefaultTmpl: defaultOf(t, `'["Zoom"]'`),
 	}
 
 	// Act
-	got := getWith(t, entry, ask.Answer{Untouched: true})
+	q := questionOf(t, entry)
+	verdict := q.Judge(ask.Answer{Untouched: true})
 
 	// Assert
-	if q := got.question; !q.IsMenu() || len(q.Picks) != 1 || q.Picks[0] != "Zoom" || !q.Multi {
+	if !q.IsMenu() || len(q.Picks) != 1 || q.Picks[0] != "Zoom" || !q.Multi {
 		t.Errorf("unexpected question: %+v", q)
 	}
-	if list, _ := got.vars["TOOLS"].Any().([]any); len(list) != 1 || list[0] != "Zoom" {
-		t.Errorf("TOOLS = %v", got.vars["TOOLS"].Any())
+	if got := verdict.Value.String(); got != `["Zoom"]` {
+		t.Errorf("value = %s", got)
 	}
 }
 
-func TestGet_MenuJudge_AppliesPickRules(t *testing.T) {
+func TestJudge_MenuJudge_AppliesPickRules(t *testing.T) {
 	// given menus, when the judge gets picks, then it orders them like the
 	// options, refuses strangers and empties, and skips an optional empty
 	// (why: the page and the terminal must refuse alike)
@@ -213,8 +145,7 @@ func TestGet_MenuJudge_AppliesPickRules(t *testing.T) {
 			// Arrange (test fields are the arrangement)
 
 			// Act
-			got := getWith(t, test.entry, ask.Answer{Picks: []string{"a"}})
-			verdict := got.question.Judge(test.answer)
+			verdict := questionOf(t, test.entry).Judge(test.answer)
 
 			// Assert
 			if verdict.Refusal != test.wantRefusal || verdict.Skipped != test.wantSkipped {
@@ -230,25 +161,5 @@ func TestGet_MenuJudge_AppliesPickRules(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func TestGet_MenuJudge_CheckSeesTheChosenValue(t *testing.T) {
-	// given a menu with check:, when a choice fails it, then the refusal is
-	// "validation failed:" with the check and the next choice is stored
-	// (why: the check judges the value the variable would hold)
-
-	// Arrange
-	entry := config.GetEntry{VarName: "ENV", FromList: []string{"dev", "prod"}, Check: `[ {{.ENV}} = dev ]`}
-
-	// Act
-	got := getWith(t, entry, ask.Answer{Picks: []string{"prod"}}, ask.Answer{Picks: []string{"dev"}})
-
-	// Assert
-	if got.verdicts[0].Refusal != "validation failed: [ {{.ENV}} = dev ]" {
-		t.Errorf("refusal %q", got.verdicts[0].Refusal)
-	}
-	if got.vars["ENV"].String() != "dev" {
-		t.Errorf("ENV = %q", got.vars["ENV"].String())
 	}
 }

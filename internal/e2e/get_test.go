@@ -154,7 +154,7 @@ func TestE2E_Get_SelectFromListValidatesPresetAgainstOptions(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, `MOTOR value "Q-Axis" not in options`)
+	res.Err(t, `get MOTOR: --no-input: "Q-Axis" is not one of the options`)
 }
 
 func TestE2E_Get_SelectFromBareVarReference(t *testing.T) {
@@ -209,7 +209,7 @@ func TestE2E_Get_MultiSelectValidatesEachElement(t *testing.T) {
 	ok.OK(t)
 	ok.Lines(t, `tags=["alpha","gamma"]`)
 	bad.Fails(t)
-	bad.Err(t, `TAGS value "nope" not in options`)
+	bad.Err(t, `get TAGS: --no-input: "nope" is not one of the options`)
 }
 
 func TestE2E_Get_MultiPresetFromCLIBecomesAList(t *testing.T) {
@@ -863,5 +863,5 @@ func TestE2E_Get_MultiDefaultOutsideAClosedMenuStillFailsWithPromptsOff(t *testi
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "PICKED", `"c" not in options`)
+	res.Err(t, `get PICKED: --no-input: "c" is not one of the options`)
 }

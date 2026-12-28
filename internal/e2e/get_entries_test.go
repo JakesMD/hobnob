@@ -138,7 +138,7 @@ func TestE2E_Get_MatchRefusesADefaultEntryOnConfirmAndWithPromptsOff(t *testing.
 		t.Errorf("refusals = %q", got)
 	}
 	off.Fails(t)
-	off.Err(t, `get LABELS: "docs/x" doesn't match bug, fix/*`)
+	off.Err(t, `get LABELS: --no-input: "docs/x" must match bug, fix/*`)
 }
 
 func TestE2E_Get_CheckSeesTheWholeListOfOptionsAndTypedEntries(t *testing.T) {
@@ -228,7 +228,7 @@ func TestE2E_Get_ValuesFromOutsideForMultiFreeformNeedNotBeOptionsButMustPassMat
 	ok.OK(t)
 	ok.Lines(t, "labels=bug|fix/z")
 	bad.Fails(t)
-	bad.Err(t, `get LABELS: "docs/z" doesn't match bug, fix/*`)
+	bad.Err(t, `get LABELS: "docs/z" must match bug, fix/*`)
 }
 
 func TestE2E_Get_SecretMultiTextKeepsEachEntryExactAndMasksTheList(t *testing.T) {

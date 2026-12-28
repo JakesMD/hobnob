@@ -237,7 +237,7 @@ func TestE2E_Match_MultiPresetItemFails(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, `get TAGS: "x2" doesn't match v*`)
+	res.Err(t, `get TAGS: "x2" must match v*`)
 }
 
 func TestE2E_Match_PresetValueMustMatch(t *testing.T) {
@@ -261,9 +261,9 @@ func TestE2E_Match_PresetValueMustMatch(t *testing.T) {
 
 	// Assert
 	off.Fails(t)
-	off.Err(t, `get TAG: "main" doesn't match v*`)
+	off.Err(t, `get TAG: validation failed: must match v*`)
 	on.Fails(t)
-	on.Err(t, `get TAG: "main" doesn't match v*`)
+	on.Err(t, `get TAG: validation failed: must match v*`)
 	on.Prompted(t /* none */)
 	ok.OK(t)
 }
@@ -287,5 +287,5 @@ func TestE2E_Match_DefaultWithPromptsOffMustMatch(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, `get TAG: "main" doesn't match v*`)
+	res.Err(t, `get TAG: --no-input: validation failed: must match v*`)
 }

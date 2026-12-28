@@ -147,6 +147,26 @@ func Masked(text string, secret bool) string {
 
 func (q Question) quoted(text string) string { return Masked(text, q.Secret) }
 
+// NotAnOption is the refusal of a value that isn't one of the options.
+func NotAnOption(text string, secret bool) string {
+	return Masked(text, secret) + " is not one of the options"
+}
+
+// Rule judges a value nobody answered the prompt with: each entry of a multi
+// list against Match, then the whole against Check. It returns the refusal, or
+// "" when the value stands.
+func (q Question) Rule(v value.Value) string {
+	if q.Multi && q.Match != nil {
+		entries, _ := v.Any().([]any)
+		for _, entry := range entries {
+			if text := value.Of(entry).String(); !q.Match(text) {
+				return q.refusedEntry(text)
+			}
+		}
+	}
+	return q.checked(v).Refusal
+}
+
 // judgeMenu rules on a menu's answer, and on multi text, which is a menu with
 // no options.
 func (q Question) judgeMenu(answer Answer) Verdict {
@@ -174,12 +194,12 @@ func (q Question) judgeMenu(answer Answer) Verdict {
 	}
 	for _, pick := range chosen {
 		if !slices.Contains(q.Options, pick) {
-			return Verdict{Refusal: q.quoted(pick) + " is not one of the options"}
+			return Verdict{Refusal: NotAnOption(pick, q.Secret)}
 		}
 	}
 	for _, entry := range typedEntries {
 		if !q.TakesText() {
-			return Verdict{Refusal: q.quoted(entry) + " is not one of the options"}
+			return Verdict{Refusal: NotAnOption(entry, q.Secret)}
 		}
 		if q.Match != nil && !q.Match(entry) {
 			return Verdict{Refusal: q.refusedEntry(entry)}
@@ -220,7 +240,7 @@ func (q Question) Add(entries []string, text string) Addition {
 	case slices.Contains(q.Options, entry):
 		return Addition{Entry: entry, Option: true}
 	case !q.TakesText():
-		return Addition{Entry: entry, Refusal: q.quoted(entry) + " is not one of the options"}
+		return Addition{Entry: entry, Refusal: NotAnOption(entry, q.Secret)}
 	case slices.Contains(entries, entry):
 		return Addition{Entry: entry, Existing: true}
 	case q.Match != nil && !q.Match(entry):

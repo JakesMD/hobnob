@@ -91,6 +91,7 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 					return nil, fmt.Errorf("get entry %q default: %w", entry.VarName, err)
 				}
 				entry.DefaultTmpl = tmpl
+				entry.DefaultWritten = true
 				defaultIsList = fieldVal.Kind == yaml.SequenceNode
 			case "secret":
 				entry.Secret = parseBool(fieldVal)

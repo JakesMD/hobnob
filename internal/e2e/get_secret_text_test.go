@@ -39,12 +39,12 @@ func TestE2E_Get_ErrorsWithPromptsOffNeverQuoteASecret(t *testing.T) {
 	for name, c := range map[string]struct {
 		modifiers, arg, want string
 	}{
-		"default":     {`match: "b*", default: hunter2`, "", "**** doesn't match b*"},
-		"outside":     {`match: "b*"`, "P=hunter2", "**** doesn't match b*"},
-		"not option":  {`options: [a, b]`, "P=hunter2", "value **** not in options"},
+		"default":     {`match: "b*", default: hunter2`, "", "get P: --no-input: validation failed: must match b*"},
+		"outside":     {`match: "b*"`, "P=hunter2", "get P: validation failed: must match b*"},
+		"not option":  {`options: [a, b]`, "P=hunter2", "get P: --no-input: **** is not one of the options"},
 		"not a list":  {`multi: true`, "P=hunter2", "got ****"},
-		"list entry":  {`multi: true, match: "b*"`, `P=["hunter2"]`, "**** doesn't match b*"},
-		"list option": {`multi: true, options: [a]`, `P=["hunter2"]`, "value **** not in options"},
+		"list entry":  {`multi: true, match: "b*"`, `P=["hunter2"]`, "get P: **** must match b*"},
+		"list option": {`multi: true, options: [a]`, `P=["hunter2"]`, "get P: --no-input: **** is not one of the options"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
@@ -177,10 +177,11 @@ func TestE2E_Get_OptionInfoThatIsAMapOrAListFailsAtLoadNamingTheVariable(t *test
 }
 
 func TestE2E_Get_BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff(t *testing.T) {
-	// given required entries whose default: is only spaces, or with multi: a list with nothing left, when the prompt starts with it and when run --no-input, then the prompt refuses it and --no-input fails naming the variable
+	// given required entries whose default: is only spaces, or with multi: a list with nothing left, when the prompt starts with it and when run --no-input, then the prompt refuses it and --no-input fails with the same refusal, naming the variable
 	// (why: a blank default is no default, so both modes agree)
 	for name, c := range map[string]struct{ modifiers, first, refusal string }{
 		"text":       {`default: "  "`, "", "an answer is required"},
+		"empty text": {`default: ""`, "", "an answer is required"},
 		"multi text": {`multi: true, default: [""]`, startingAnswer, "add at least one entry"},
 		"multi list": {`multi: true, default: ["  ", " "]`, startingAnswer, "add at least one entry"},
 	} {
@@ -206,7 +207,7 @@ func TestE2E_Get_BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPro
 				t.Errorf("refusals = %q, want %q", got, c.refusal)
 			}
 			off.Fails(t)
-			off.Err(t, "--no-input: V requires input")
+			off.Err(t, "get V: --no-input: "+c.refusal)
 		})
 	}
 }

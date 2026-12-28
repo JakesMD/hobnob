@@ -361,7 +361,7 @@ func TestE2E_Get_RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithP
 
 			// Assert
 			res.Fails(t)
-			res.Err(t, "get TAG: no options")
+			res.Err(t, "get TAG: --no-input: no options")
 		})
 	}
 }

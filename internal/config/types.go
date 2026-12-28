@@ -98,8 +98,10 @@ type GetEntry struct {
 	Freeform    bool
 	Check       string
 	DefaultTmpl literal.Expr
-	Secret      bool
-	Optional    bool
+	// DefaultWritten is set when default: is written, even as "".
+	DefaultWritten bool
+	Secret         bool
+	Optional       bool
 }
 
 // HasOptions reports whether the entry is a menu, however many options it
