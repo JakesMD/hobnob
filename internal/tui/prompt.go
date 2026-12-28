@@ -35,6 +35,9 @@ type promptModel struct {
 	// search of a menu with options, until it is written there instead.
 	hasTyping bool
 	typed     textinput.Model
+	// drawnStart is the start text as the typing row holds it, which has a
+	// space for each tab and newline.
+	drawnStart string
 	// onRow says the cursor is on the typing row of a menu with options.
 	onRow bool
 	// writing says the typing row's text was started there, so it is an
@@ -75,6 +78,7 @@ func newPromptModel(q ask.Question) promptModel {
 	}
 	if model.hasTyping {
 		model.typed = newTypingInput(q)
+		model.drawnStart = model.typed.Value()
 		model.maskedDefault = q.Secret && q.Start.Text != ""
 		model.onRow = q.Start.OnText || q.Layout == ask.LayoutMultiText
 		model.writing = model.onRow
@@ -338,7 +342,7 @@ func (model *promptModel) finishEntry() {
 // the row; a refusal keeps the text.
 func (model promptModel) addTyped() promptModel {
 	options := len(model.question.Options)
-	addition := model.question.Add(model.items[options:], model.typed.Value())
+	addition := model.question.Add(model.items[options:], model.typedText())
 	if addition.Refusal != "" {
 		model.errMsg = addition.Refusal
 		return model
@@ -367,13 +371,21 @@ func (model promptModel) confirm() (tea.Model, tea.Cmd) {
 		return model.judge(model.ticked())
 	}
 	if model.onTypingRow() {
-		return model.judge(ask.Answer{Text: model.typed.Value()})
+		return model.judge(ask.Answer{Text: model.typedText()})
 	}
 	rows := model.rows()
 	if len(rows) == 0 {
 		return model, nil
 	}
 	return model.judge(ask.Answer{Picks: []string{model.items[rows[model.cursor].index]}})
+}
+
+// typedText is the typing row's answer: the start text exactly, until edited.
+func (model promptModel) typedText() string {
+	if model.typed.Value() == model.drawnStart {
+		return model.question.Start.Text
+	}
+	return model.typed.Value()
 }
 
 // judge takes the verdict on answer: a refusal shows on the error line, an
@@ -482,7 +494,7 @@ func (model promptModel) spaceVerb() string {
 }
 
 func (model promptModel) typingView(innerWidth int) string {
-	maskedDefault := model.maskedDefault && model.typed.Value() == model.question.Start.Text
+	maskedDefault := model.maskedDefault && model.typed.Value() == model.drawnStart
 	label := model.typingLabel()
 	if !model.hasOptions() {
 		if model.question.Layout == ask.LayoutMultiText {

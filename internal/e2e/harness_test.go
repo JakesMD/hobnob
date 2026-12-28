@@ -391,6 +391,7 @@
 // 366. start the typed entries unticked in page.html menu() menuDraft     -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 367. show multi text as a text box in page.html ask                     -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 368. give multi text no typing row in page.html menu() adding           -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 369. answer with the drawn text in tui.promptModel.typedText, losing a default's tabs -> get_answers_test.go (AcceptedTextDefaultKeepsItsTabsAndNewlines)
 package e2e
 
 import (

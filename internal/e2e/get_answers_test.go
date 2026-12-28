@@ -471,3 +471,50 @@ func TestE2E_Get_OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrO
 	off.OK(t)
 	off.Out(t, "got=[][][]")
 }
+
+func TestE2E_Get_AcceptedTextDefaultKeepsItsTabsAndNewlines(t *testing.T) {
+	// given text defaults holding a tab and a newline, secret and on a
+	// freeform typing row too, when each prompt is accepted as it opened or
+	// prompts are off, then the variable is the same exact text (why: a
+	// terminal line cannot draw those, but must not rewrite the answer)
+	for mode, args := range map[string][]string{"prompts on": {"t"}, "prompts off": {"t", "--no-input"}} {
+		t.Run(mode, func(t *testing.T) {
+			// Arrange
+			c := Case{
+				Yml: `
+					tasks:
+					  t:
+					    steps:
+					      - get:
+					          - NAME:
+					              default: "a\tb\nc"
+					          - PW:
+					              secret: true
+					              default: " d\te\nf "
+					          - ENV:
+					              options: [dev]
+					              freeform: true
+					              default: "g\th\ni"
+					      - run: '[ "{{.NAME}}" = "$(printf "a\tb\nc")" ] && echo name exact'
+					      - run: '[ "{{.PW}}" = "$(printf " d\te\nf ")" ] && echo secret exact'
+					      - run: '[ "{{.ENV}}" = "$(printf "g\th\ni")" ] && echo freeform exact'
+				`,
+				Args: args,
+				TTY:  true,
+			}
+			if mode == "prompts on" {
+				c.Answers = map[string][]string{"NAME": {startingAnswer}, "PW": {startingAnswer}, "ENV": {startingAnswer}}
+			}
+
+			// Act
+			res := Run(t, c)
+
+			// Assert
+			res.OK(t)
+			res.Lines(t, "name exact", "secret exact", "freeform exact")
+			if mode == "prompts on" {
+				res.Opened(t, 1, "› ••••")
+			}
+		})
+	}
+}
