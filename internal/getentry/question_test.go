@@ -12,7 +12,7 @@ import (
 
 func questionOf(t *testing.T, entry config.GetEntry) ask.Question {
 	t.Helper()
-	question, _, err := New(context.Background(), entry, scope.New(), false).Question()
+	question, _, err := New(context.Background(), entry, scope.New(), "", false).Question()
 	if err != nil {
 		t.Fatal(err)
 	}

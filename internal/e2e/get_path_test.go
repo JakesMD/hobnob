@@ -164,7 +164,7 @@ func TestE2E_GetPath_SymlinkToDirectoryFailsAsAFile(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get CONF:", "link is a directory; CONF needs a file")
+	res.Err(t, "get CONF:", "link is a directory, not a file")
 }
 
 func TestE2E_GetPath_FilePresetThatIsADirectoryFails(t *testing.T) {
@@ -186,7 +186,7 @@ func TestE2E_GetPath_FilePresetThatIsADirectoryFails(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get CONF: "+filepath.Join(res.Dir, "sub")+" is a directory; CONF needs a file")
+	res.Err(t, "get CONF: "+filepath.Join(res.Dir, "sub")+" is a directory, not a file")
 }
 
 func TestE2E_GetPath_DirPresetThatIsAFileFails(t *testing.T) {
@@ -207,7 +207,7 @@ func TestE2E_GetPath_DirPresetThatIsAFileFails(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get OUT:", "is a file; OUT needs a directory")
+	res.Err(t, "get OUT:", "is a file, not a directory")
 }
 
 func TestE2E_GetPath_MissingPresetFails(t *testing.T) {
@@ -373,7 +373,7 @@ func TestE2E_GetPath_EmptyPresetNotOptionalFails(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get OUT: no directory given")
+	res.Err(t, "get OUT: an answer is required")
 }
 
 func TestE2E_GetPath_EmptyMultiPresetNotOptionalFails(t *testing.T) {
@@ -396,7 +396,7 @@ func TestE2E_GetPath_EmptyMultiPresetNotOptionalFails(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get SRCS: no file given")
+	res.Err(t, "get SRCS: an answer is required")
 }
 
 func TestE2E_GetPath_DirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T) {
@@ -419,7 +419,7 @@ func TestE2E_GetPath_DirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "CONF requires input")
+	res.Err(t, "get CONF: --no-input: an answer is required")
 }
 
 func TestE2E_GetPath_DirectoryDefaultOptionalIsEmptyWithPromptsOff(t *testing.T) {
@@ -468,7 +468,7 @@ func TestE2E_GetPath_MultiDirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T)
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "CONF requires input", "its default is a directory")
+	res.Err(t, "get CONF: --no-input: an answer is required")
 }
 
 func TestE2E_GetPath_MultiDirectoryDefaultOptionalIsEmptyWithPromptsOff(t *testing.T) {
@@ -541,7 +541,7 @@ func TestE2E_GetPath_BadDefaultFailsWithPromptsOff(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get OUT:", "nowhere doesn't exist")
+	res.Err(t, "get OUT: --no-input: ", "nowhere doesn't exist")
 }
 
 func TestE2E_GetPath_OptionalWithDefaultUsesDefaultWithPromptsOff(t *testing.T) {
@@ -848,7 +848,7 @@ func TestE2E_GetPath_MultiDirectoryDefaultIsNoAnswerInEveryFormWithPromptsOff(t 
 
 		// Assert
 		failed.Fails(t)
-		failed.Err(t, "CONF requires input", "its default is a directory")
+		failed.Err(t, "get CONF: --no-input: an answer is required")
 		empty.OK(t)
 		empty.Lines(t, "conf=[]")
 	}

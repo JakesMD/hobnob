@@ -15,8 +15,11 @@ const noInput = "--no-input: "
 // Preset rules on a value that is already set, by a command-line argument or
 // a higher layer. Under multi: the accepted value is it read as a list.
 func (j Judge) Preset(val value.Value) (ask.Verdict, error) {
+	if j.entry.IsPath() {
+		return j.presetPath(val)
+	}
 	if j.entry.Multi {
-		list, refusal := j.List(val)
+		list, refusal := j.list(val)
 		if refusal != "" {
 			return ask.Verdict{Refusal: refusal}, nil
 		}
@@ -32,21 +35,25 @@ func (j Judge) Preset(val value.Value) (ask.Verdict, error) {
 	return ask.Verdict{Refusal: refusal}, nil
 }
 
-// Default rules on a text or menu entry's answer when prompts are off: its
-// default:, or none.
+// Default rules on the entry's answer when prompts are off: its default:, or
+// none.
 func (j Judge) Default() (ask.Verdict, error) {
+	if j.entry.DefaultTmpl.IsZero() && !j.entry.DefaultWritten {
+		return j.unanswered(), nil
+	}
+	if j.entry.IsPath() {
+		return j.defaultPath()
+	}
 	val := value.Str("")
 	if !j.entry.DefaultTmpl.IsZero() {
 		var err error
-		if val, err = j.DefaultValue(); err != nil {
+		if val, err = j.defaultValue(); err != nil {
 			return ask.Verdict{}, err
 		}
-	} else if !j.entry.DefaultWritten {
-		return j.Unanswered(), nil
 	}
 	var offered []string
 	if j.entry.HasOptions() {
-		matcher, patterns, err := ResolveMatch(j.entry, j.scope.Vars())
+		matcher, patterns, err := resolveMatch(j.entry, j.scope.Vars())
 		if err != nil {
 			return ask.Verdict{}, err
 		}
@@ -77,9 +84,9 @@ func (j Judge) Default() (ask.Verdict, error) {
 	return ask.Verdict{Refusal: noInput + refusal}, nil
 }
 
-// Unanswered rules on an entry that has nothing to answer it with while
+// unanswered rules on an entry that has nothing to answer it with while
 // prompts are off.
-func (j Judge) Unanswered() ask.Verdict {
+func (j Judge) unanswered() ask.Verdict {
 	if j.entry.Optional {
 		return j.noAnswer()
 	}
@@ -118,11 +125,7 @@ func (j Judge) rule(val value.Value) (refusal string, notAnOption bool, err erro
 		return "", false, nil
 	}
 	question := ask.Question{Multi: j.entry.Multi, Secret: j.entry.Secret}
-	if j.entry.IsPath() { // match: is one of the path rules
-		j.SetCheck(&question)
-		return question.Rule(val), false, nil
-	}
-	matcher, patterns, err := ResolveMatch(j.entry, j.scope.Vars())
+	matcher, patterns, err := resolveMatch(j.entry, j.scope.Vars())
 	if err != nil {
 		return "", false, err
 	}
@@ -165,11 +168,11 @@ func (j Judge) menuValueMustBeAnOption(val value.Value) (refusal string, err err
 	return "", nil
 }
 
-// List reads a multi: value that nobody picked at a prompt as a list. Text
+// list reads a multi: value that nobody picked at a prompt as a list. Text
 // must parse strictly as a JSON list: env files and the shell's environment
 // only give text, and multi: already declares a list, so this is no guess.
 // Any other value is refused rather than quietly becoming a list of one.
-func (j Judge) List(val value.Value) (list value.Value, refusal string) {
+func (j Judge) list(val value.Value) (list value.Value, refusal string) {
 	if list, ok := listOf(val); ok {
 		return list, ""
 	}
@@ -177,9 +180,9 @@ func (j Judge) List(val value.Value) (list value.Value, refusal string) {
 	return value.Value{}, fmt.Sprintf("multi: %s must be a JSON list, like %s='[\"a\",\"b\"]', got %s", name, name, ask.Masked(val.String(), j.entry.Secret))
 }
 
-// DefaultValue renders the default:. Under multi: it can't be a map, which a
+// defaultValue renders the default:. Under multi: it can't be a map, which a
 // reference only shows once rendered.
-func (j Judge) DefaultValue() (value.Value, error) {
+func (j Judge) defaultValue() (value.Value, error) {
 	val, err := j.entry.DefaultTmpl.Value(j.scope.Vars())
 	if err != nil {
 		return value.Value{}, fmt.Errorf("get %s default: %w", j.entry.VarName, err)
@@ -190,9 +193,9 @@ func (j Judge) DefaultValue() (value.Value, error) {
 	return val, nil
 }
 
-// DefaultEntries reads a multi: default the way an author may write it (a
+// defaultEntries reads a multi: default the way an author may write it (a
 // list, empty, JSON list text, or one entry) as text entries, none twice.
-func DefaultEntries(val value.Value) []string {
+func defaultEntries(val value.Value) []string {
 	list, ok := listOf(val)
 	if !ok {
 		list = value.Of([]any{val.Any()})
@@ -211,7 +214,7 @@ func DefaultEntries(val value.Value) []string {
 // defaultList is a menu's or multi text's default as a prompt would answer
 // it: the options' own order with any other entries after them.
 func (j Judge) defaultList(val value.Value) (value.Value, error) {
-	entries := DefaultEntries(val)
+	entries := defaultEntries(val)
 	if j.entry.TakesText() {
 		entries = ask.Entries(entries, j.entry.Secret)
 	}

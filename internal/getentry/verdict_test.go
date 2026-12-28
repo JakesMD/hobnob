@@ -45,7 +45,7 @@ func typedVerdict(t *testing.T, entry config.GetEntry, answer ask.Answer) string
 
 func presetVerdict(t *testing.T, entry config.GetEntry, noPrompts bool, preset value.Value) string {
 	t.Helper()
-	verdict, err := New(context.Background(), entry, scope.New(), noPrompts).Preset(preset)
+	verdict, err := New(context.Background(), entry, scope.New(), "", noPrompts).Preset(preset)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func presetVerdict(t *testing.T, entry config.GetEntry, noPrompts bool, preset v
 
 func defaultVerdict(t *testing.T, entry config.GetEntry) string {
 	t.Helper()
-	verdict, err := New(context.Background(), entry, scope.New(), true).Default()
+	verdict, err := New(context.Background(), entry, scope.New(), "", true).Default()
 	if err != nil {
 		t.Fatal(err)
 	}

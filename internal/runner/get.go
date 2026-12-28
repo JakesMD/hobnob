@@ -25,15 +25,9 @@ func execGet(execState execCtx, step config.Step, scope *scope.Scope) error {
 }
 
 func execGetEntry(execState execCtx, getEntry config.GetEntry, scope *scope.Scope) error {
-	judge := getentry.New(execState.ctx, getEntry, scope, execState.noPrompts)
+	judge := getentry.New(execState.ctx, getEntry, scope, execState.dir, execState.noPrompts)
 	if existing, exists := scope.Vars()[getEntry.VarName]; exists {
 		return acceptPreset(execState, judge, getEntry, scope, existing)
-	}
-	if getEntry.IsPath() {
-		if execState.noPrompts {
-			return getPathFromNoPrompts(execState, judge, getEntry, scope)
-		}
-		return getPathInteractive(execState, judge, getEntry, scope)
 	}
 	if execState.noPrompts {
 		verdict, err := judge.Default()
@@ -67,18 +61,12 @@ func askQuestion(execState execCtx, getEntry config.GetEntry, scope *scope.Scope
 }
 
 // acceptPreset takes a value already in scope. Setting it claims it, so a
-// later module vars: default can't swap it out from under the task. A
-// relative path from the command line or the shell is relative to where
-// hobnob was run, and the variable line says where such a value came from.
+// later module vars: default can't swap it out from under the task. The
+// variable line says where a command-line or shell value came from.
 func acceptPreset(execState execCtx, judge getentry.Judge, getEntry config.GetEntry, scope *scope.Scope, val value.Value) error {
 	source := ""
-	base := execState.dir
 	if scope.FromInvocation(getEntry.VarName) {
 		source = getSource(scope, getEntry.VarName)
-		base = scope.InvocationDir()
-	}
-	if getEntry.IsPath() {
-		return acceptPath(execState, judge, getEntry, scope, val, base, source)
 	}
 	verdict, err := judge.Preset(val)
 	if err != nil {
@@ -121,6 +109,12 @@ func getSource(scope *scope.Scope, name string) string {
 		return "from the environment"
 	}
 	return ""
+}
+
+// emptyList reports whether val is a list with nothing in it.
+func emptyList(val value.Value) bool {
+	items, ok := val.Any().([]any)
+	return ok && len(items) == 0
 }
 
 // logVar logs the value a get: entry ended up with, or that an optional

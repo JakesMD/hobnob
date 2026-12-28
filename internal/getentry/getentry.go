@@ -21,25 +21,36 @@ import (
 
 // Judge is the judge of one get: entry.
 type Judge struct {
-	ctx       context.Context
-	entry     config.GetEntry
-	scope     *scope.Scope
+	ctx   context.Context
+	entry config.GetEntry
+	scope *scope.Scope
+	// dir is the absolute folder of the asking task, for relative paths.
+	dir       string
 	noPrompts bool
 }
 
-// New is the judge of entry as seen from scope. noPrompts says the run shows
-// no prompts.
-func New(ctx context.Context, entry config.GetEntry, scope *scope.Scope, noPrompts bool) Judge {
-	return Judge{ctx: ctx, entry: entry, scope: scope, noPrompts: noPrompts}
+// New is the judge of entry as seen from scope, in a task whose folder is
+// dir. noPrompts says the run shows no prompts.
+func New(ctx context.Context, entry config.GetEntry, scope *scope.Scope, dir string, noPrompts bool) Judge {
+	return Judge{ctx: ctx, entry: entry, scope: scope, dir: dir, noPrompts: noPrompts}
 }
 
-// Question is the prompt for a text or menu entry. unasked reports an
+// Question is the entry's prompt. unasked reports an
 // optional closed menu with nothing to offer, which takes no answer.
 func (j Judge) Question() (question ask.Question, unasked bool, err error) {
 	entry, vars := j.entry, j.scope.Vars()
 	info, err := eval.EvalTemplate(entry.Info, vars)
 	if err != nil {
 		return ask.Question{}, false, fmt.Errorf("get %s info: %w", entry.VarName, err)
+	}
+
+	question = ask.Question{
+		VarName: entry.VarName, Info: info,
+		Multi: entry.Multi, Secret: entry.Secret, Optional: entry.Optional,
+	}
+	if entry.IsPath() {
+		question, err = j.pathQuestion(question)
+		return question, false, err
 	}
 
 	defaultVal := ""
@@ -50,23 +61,19 @@ func (j Judge) Question() (question ask.Question, unasked bool, err error) {
 			return ask.Question{}, false, fmt.Errorf("get %s default: %w", entry.VarName, err)
 		}
 		if entry.Multi {
-			val, err := j.DefaultValue()
+			val, err := j.defaultValue()
 			if err != nil {
 				return ask.Question{}, false, err
 			}
-			defaults = DefaultEntries(val)
+			defaults = defaultEntries(val)
 		}
 	}
 
-	matcher, patterns, err := ResolveMatch(entry, vars)
+	matcher, patterns, err := resolveMatch(entry, vars)
 	if err != nil {
 		return ask.Question{}, false, err
 	}
 
-	question = ask.Question{
-		VarName: entry.VarName, Info: info,
-		Multi: entry.Multi, Secret: entry.Secret, Optional: entry.Optional,
-	}
 	switch {
 	case entry.HasOptions():
 		options, hintTemplates, unasked, err := j.offered(matcher, patterns)
@@ -108,11 +115,11 @@ func (j Judge) setRules(question *ask.Question, matcher glob.Matcher, patterns s
 			question.Match = matcher.Text
 			question.MatchDesc = matchDesc(patterns)
 		}
-		j.SetCheck(question)
+		j.setCheck(question)
 		return
 	}
 	if !typed {
-		j.SetCheck(question)
+		j.setCheck(question)
 		return
 	}
 	var parts []string
@@ -123,8 +130,8 @@ func (j Judge) setRules(question *ask.Question, matcher glob.Matcher, patterns s
 	question.CheckDesc = strings.Join(append(parts, matchDesc(patterns)), "; ")
 }
 
-// SetCheck gives question the entry's check: alone.
-func (j Judge) SetCheck(question *ask.Question) {
+// setCheck gives question the entry's check: alone.
+func (j Judge) setCheck(question *ask.Question) {
 	if j.entry.Check != "" {
 		question.Check = j.check(glob.Matcher{})
 		question.CheckDesc = j.entry.Check
@@ -207,9 +214,9 @@ func (j Judge) renderHints(templates map[string]string) (map[string]string, erro
 	return hints, nil
 }
 
-// ResolveMatch renders entry's match: patterns and compiles them. patterns is
+// resolveMatch renders entry's match: patterns and compiles them. patterns is
 // their text, for error messages.
-func ResolveMatch(entry config.GetEntry, vars map[string]value.Value) (glob.Matcher, string, error) {
+func resolveMatch(entry config.GetEntry, vars map[string]value.Value) (glob.Matcher, string, error) {
 	ctxName := "get " + entry.VarName + " match"
 	patterns, err := eval.ResolveItemStrings(entry.MatchList, entry.MatchTmpl.Value, vars, ctxName)
 	if err != nil {
