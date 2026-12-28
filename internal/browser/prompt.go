@@ -266,9 +266,9 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 			configure = append(configure, func(open *openPrompt) { open.add = adder(q, &typed) })
 		}
 	} else {
-		prompt.Kind, prompt.HasDefault = KindText, q.Default != ""
+		prompt.Kind, prompt.HasDefault = KindText, q.Start.Text != ""
 		if !q.Secret {
-			prompt.Default = q.Default
+			prompt.Default = q.Start.Text
 		}
 	}
 	var answer value.Value
@@ -309,23 +309,23 @@ func startMenu(prompt *Prompt, q ask.Question) []string {
 	hidden := q.Secret && q.TakesText()
 	switch {
 	case q.Multi && hidden:
-		prompt.Defaults = q.Picks
-		for i := range q.Entries {
+		prompt.Defaults = q.Start.Picks
+		for i := range q.Start.Entries {
 			prompt.Entries = append(prompt.Entries, TypedEntry{ID: i})
 		}
-		return slices.Clone(q.Entries)
+		return slices.Clone(q.Start.Entries)
 	case q.Multi:
-		prompt.Defaults = q.Picks
-		for i, entry := range q.Entries {
+		prompt.Defaults = q.Start.Picks
+		for i, entry := range q.Start.Entries {
 			prompt.Entries = append(prompt.Entries, TypedEntry{ID: i, Text: entry})
 		}
-		return slices.Clone(q.Entries)
-	case len(q.Picks) > 0:
-		prompt.Default, prompt.HasDefault = q.Picks[0], true
-	case q.Freeform && q.Default != "":
+		return slices.Clone(q.Start.Entries)
+	case len(q.Start.Picks) > 0:
+		prompt.Default, prompt.HasDefault = q.Start.Picks[0], true
+	case q.Freeform && q.Start.Text != "":
 		prompt.HasDefault = true
 		if !hidden {
-			prompt.Default = q.Default
+			prompt.Default = q.Start.Text
 		}
 	}
 	return nil

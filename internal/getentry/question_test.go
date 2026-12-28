@@ -31,7 +31,7 @@ func TestJudge_TextQuestion_CarriesWhatTheFrontEndPresents(t *testing.T) {
 	q := questionOf(t, entry)
 
 	// Assert
-	if q.VarName != "NAME" || q.Info != "Who?" || q.Default != "ada" || !q.Secret || !q.Optional || q.IsMenu() {
+	if q.VarName != "NAME" || q.Info != "Who?" || q.Start.Text != "ada" || !q.Secret || !q.Optional || q.IsMenu() {
 		t.Errorf("unexpected question: %+v", q)
 	}
 }
@@ -109,7 +109,7 @@ func TestJudge_MenuQuestion_ResolvesDefaultsIntoPicks(t *testing.T) {
 	verdict := q.Judge(ask.Answer{Untouched: true})
 
 	// Assert
-	if !q.IsMenu() || len(q.Picks) != 1 || q.Picks[0] != "Zoom" || !q.Multi {
+	if !q.IsMenu() || len(q.Start.Picks) != 1 || q.Start.Picks[0] != "Zoom" || !q.Multi {
 		t.Errorf("unexpected question: %+v", q)
 	}
 	if got := verdict.Value.String(); got != `["Zoom"]` {

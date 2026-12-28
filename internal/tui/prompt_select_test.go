@@ -7,14 +7,21 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/config"
 	"github.com/jakesmd/hobnob/internal/value"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
 
 func menu(varName, info string, items []string, multi bool, picks ...string) promptModel {
-	return newPromptModel(ask.Question{VarName: varName, Info: info, Options: items, Multi: multi, Picks: picks})
+	entry := config.GetEntry{VarName: varName, Info: info, FromList: items, Multi: multi}
+	switch {
+	case len(picks) > 0 && multi:
+		entry.DefaultTmpl = defaultOf(picks)
+	case len(picks) > 0:
+		entry.DefaultTmpl = defaultOf(picks[0])
+	}
+	return newPromptModel(asked(entry))
 }
 
 func TestNewPromptModel_MultiWithDefault_PreSelectsDefault(t *testing.T) {

@@ -6,18 +6,21 @@ import (
 	"testing"
 
 	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/config"
 	"github.com/jakesmd/hobnob/internal/value"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
 
 func labelMenu() ask.Question {
-	return ask.Question{
-		VarName: "LABELS", Options: []string{"bug", "docs", "chore"}, Multi: true, Freeform: true,
-	}
+	return asked(config.GetEntry{
+		VarName: "LABELS", FromList: []string{"bug", "docs", "chore"}, Multi: true, Freeform: true,
+	})
 }
 
-func multiText() ask.Question { return ask.Question{VarName: "TAGS", Multi: true} }
+func multiTextEntry() config.GetEntry { return config.GetEntry{VarName: "TAGS", Multi: true} }
+
+func multiText() ask.Question { return asked(multiTextEntry()) }
 
 func answerList(t *testing.T, model promptModel) []string {
 	t.Helper()
@@ -198,8 +201,9 @@ func TestPromptModel_MultiTextStartsWithItsDefaultEntriesTickedAndRefusesNothing
 	// given multi text with default entries, when it opens and each is unticked, then they show ticked, enter confirms them as they are, and with none ticked enter is refused
 	// (why: defaults are one key away and an empty list is never an answer)
 	// Arrange
-	q := multiText()
-	q.Entries = []string{"x", "y"}
+	entry := multiTextEntry()
+	entry.DefaultTmpl = defaultOf([]string{"x", "y"})
+	q := asked(entry)
 	opened := newPromptModel(q)
 	model := pressSel(pressSel(opened, key(tea.KeyUp)), key(tea.KeyUp))
 	model = pressSel(pressSel(pressSel(pressSel(model, key(tea.KeySpace)), key(tea.KeyDown)), key(tea.KeySpace)), key(tea.KeyDown))
@@ -224,9 +228,10 @@ func TestPromptModel_MultiTypedEntriesOfASecretShowAsDotsWhateverTheirLengthAndA
 	// given secret multi text with a default entry, when another is typed with spaces around it and added, then both rows show as •••• and the answer holds the exact texts
 	// (why: nobody behind the person can read the secrets)
 	// Arrange
-	q := multiText()
-	q.Secret = true
-	q.Entries = []string{"hunter2"}
+	entry := multiTextEntry()
+	entry.Secret = true
+	entry.DefaultTmpl = defaultOf([]string{"hunter2"})
+	q := asked(entry)
 	model := newPromptModel(q)
 
 	// Act

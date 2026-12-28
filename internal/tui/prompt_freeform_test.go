@@ -5,19 +5,22 @@ import (
 	"testing"
 
 	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/config"
 	"github.com/jakesmd/hobnob/internal/value"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-func freeformBranches() ask.Question {
-	return ask.Question{
-		VarName:  "BRANCH",
-		Options:  []string{"main", "fix/crash-on-start", "fix/empty-filter", "develop"},
-		Hints:    map[string]string{"fix/crash-on-start": "last week", "fix/empty-filter": "2 weeks ago"},
-		Freeform: true,
+func freeformBranchesEntry() config.GetEntry {
+	return config.GetEntry{
+		VarName:   "BRANCH",
+		FromList:  []string{"main", "fix/crash-on-start", "fix/empty-filter", "develop"},
+		FromHints: []string{"", "last week", "2 weeks ago", ""},
+		Freeform:  true,
 	}
 }
+
+func freeformBranches() ask.Question { return asked(freeformBranchesEntry()) }
 
 func key(kind tea.KeyType) tea.KeyMsg { return tea.KeyMsg{Type: kind} }
 
@@ -75,7 +78,7 @@ func TestPromptModel_FreeformWritingOnTheRowDoesNotFilterTheOptions(t *testing.T
 	// given a freeform menu with the cursor moved down onto the typing row, when text is typed there, then every option stays listed and enter takes the text
 	// (why: moving down first means writing an answer, not searching)
 	// Arrange
-	model := newPromptModel(ask.Question{VarName: "B", Options: []string{"main", "develop"}, Freeform: true})
+	model := newPromptModel(asked(config.GetEntry{VarName: "B", FromList: []string{"main", "develop"}, Freeform: true}))
 	model = pressSel(pressSel(pressSel(model, key(tea.KeyDown)), key(tea.KeyDown)), key(tea.KeyDown))
 
 	// Act
@@ -96,7 +99,7 @@ func TestPromptModel_FreeformEscAndBackspaceClearASearchBackToTheFirstOptionButK
 	// given a freeform menu with a search that matched nothing and with text written on the row, when esc clears the first and backspace empties the second, then the cursor returns to the first option after the search and stays on the row after the written text
 	// (why: clearing a search starts over, clearing an answer keeps writing it)
 	// Arrange
-	base := newPromptModel(ask.Question{VarName: "B", Options: []string{"main", "develop"}, Freeform: true})
+	base := newPromptModel(asked(config.GetEntry{VarName: "B", FromList: []string{"main", "develop"}, Freeform: true}))
 	searched := typeInto(base, "zz")
 	written := typeInto(pressSel(pressSel(pressSel(base, key(tea.KeyDown)), key(tea.KeyDown)), key(tea.KeyDown)), "a")
 
@@ -161,8 +164,9 @@ func TestPromptModel_FreeformDefaultOutsideTheOptionsStartsOnTheRowWithTheOption
 	// given a freeform menu whose default is not an option, when it opens, then the row holds it with the cursor on it, every option is listed and enter takes it
 	// (why: a suggested value is accepted with one key)
 	// Arrange
-	q := freeformBranches()
-	q.Default = "fix/other"
+	entry := freeformBranchesEntry()
+	entry.DefaultTmpl = defaultOf("fix/other")
+	q := asked(entry)
 
 	// Act
 	model := newPromptModel(q)
@@ -196,11 +200,11 @@ func TestPromptModel_FreeformEmptyRowIsNeverAnAnswer(t *testing.T) {
 	}
 }
 
-func TestPromptModel_FreeformWithNoOptionsIsTheTypingRowAlone(t *testing.T) {
-	// given a freeform question with no options, when it draws and text is typed, then it is a text box with the plain "›" row
+func TestPromptModel_FreeformWithEveryOptionFilteredOutIsTheTypingRowAlone(t *testing.T) {
+	// given a freeform menu whose match: leaves no option, when it draws and text is typed, then it is a text box with the plain "›" row
 	// (why: an empty list leaves people able to answer)
 	// Arrange
-	model := newPromptModel(ask.Question{VarName: "B", Freeform: true})
+	model := newPromptModel(asked(config.GetEntry{VarName: "B", Freeform: true, FromList: []string{"main"}, MatchList: []string{"x*"}}))
 
 	// Act
 	model = typeInto(model, "x")
@@ -220,7 +224,7 @@ func TestPromptModel_FreeformSecretKeepsOptionsReadableAndHidesTypedTextAlsoWhil
 	// given a secret freeform menu, when text is searched and when it is written on the row, then the options stay readable and the text shows only as dots
 	// (why: someone behind the person can read the choices but not the secret)
 	// Arrange
-	q := ask.Question{VarName: "PW", Options: []string{"alpha", "beta"}, Freeform: true, Secret: true}
+	q := asked(config.GetEntry{VarName: "PW", FromList: []string{"alpha", "beta"}, Freeform: true, Secret: true})
 	searching := typeInto(newPromptModel(q), "alp")
 	nothing := typeInto(newPromptModel(q), "qq")
 
@@ -240,7 +244,7 @@ func TestPromptModel_FreeformSecretDefaultOutsideTheOptionsShowsAsAMask(t *testi
 	// given a secret freeform menu whose default is not an option, when it opens, then the row shows a fixed mask and never the text
 	// (why: the default's length and text stay hidden)
 	// Arrange
-	q := ask.Question{VarName: "PW", Options: []string{"alpha"}, Freeform: true, Secret: true, Default: "hunter2"}
+	q := asked(config.GetEntry{VarName: "PW", FromList: []string{"alpha"}, Freeform: true, Secret: true, DefaultTmpl: defaultOf("hunter2")})
 
 	// Act
 	view := newPromptModel(q).View()
@@ -270,5 +274,21 @@ func TestPromptModel_KeyHintsNameWhatEnterDoesOnTheTypingRow(t *testing.T) {
 	}
 	if !strings.Contains(rowHints, "enter confirm") || strings.Contains(rowHints, "enter select") {
 		t.Errorf("view %q, want enter confirm", rowHints)
+	}
+}
+
+func TestPromptModel_FreeformDefaultNamingAnOptionStartsOnThatOption(t *testing.T) {
+	// given a freeform menu whose default is an option, when it opens, then the cursor is on that option and the typing row is empty
+	// (why: an option is chosen, not typed out)
+	// Arrange
+	entry := freeformBranchesEntry()
+	entry.DefaultTmpl = defaultOf("develop")
+
+	// Act
+	view := newPromptModel(asked(entry)).View()
+
+	// Assert
+	if !strings.Contains(view, "▶ develop") || !strings.Contains(view, "  other › type your own") {
+		t.Errorf("view %q, want the cursor on develop and the typing row empty", view)
 	}
 }

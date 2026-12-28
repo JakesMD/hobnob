@@ -18,13 +18,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// PromptAsk shows q in the terminal: a picker when it has path rules, else the
-// prompt model, which is a menu when q has options and a text box when it has
-// none. It returns what q's judge accepted, or the empty value for a skipped
+// PromptAsk shows q in the terminal: a picker, or else the prompt model in
+// q's layout. It returns what q's judge accepted, or the empty value for a skipped
 // optional question.
 func PromptAsk(ctx context.Context, q ask.Question) (value.Value, error) {
 	var model tea.Model = newPromptModel(q)
-	if q.Path != nil {
+	if q.Layout == ask.LayoutPicker {
 		model = newPathModel(q)
 	}
 	result, err := tea.NewProgram(model, tea.WithContext(ctx)).Run()
@@ -79,14 +78,14 @@ func newPromptModel(q ask.Question) promptModel {
 	selected := make(map[int]bool)
 	items := slices.Clone(q.Options)
 	for i, item := range q.Options {
-		if len(q.Picks) > 0 && item == q.Picks[0] {
+		if len(q.Start.Picks) > 0 && item == q.Start.Picks[0] {
 			cursor = i
 		}
-		if q.Multi && slices.Contains(q.Picks, item) {
+		if q.Multi && slices.Contains(q.Start.Picks, item) {
 			selected[i] = true
 		}
 	}
-	for _, entry := range q.Entries {
+	for _, entry := range q.Start.Entries {
 		selected[len(items)] = true
 		items = append(items, entry)
 	}
@@ -95,12 +94,12 @@ func newPromptModel(q ask.Question) promptModel {
 		items:     items,
 		listState: listState{cursor: cursor, offset: scrollTo(cursor, 0, menuListHeight)},
 		selected:  selected,
-		hasTyping: q.TakesText(),
+		hasTyping: q.Layout != ask.LayoutClosedMenu,
 	}
 	if model.hasTyping {
 		model.typed = newTypingInput(q)
-		model.maskedDefault = q.Secret && q.Default != ""
-		model.onRow = q.IsMenu() && q.Default != "" || q.Multi && !q.IsMenu()
+		model.maskedDefault = q.Secret && q.Start.Text != ""
+		model.onRow = q.Start.OnText || q.Layout == ask.LayoutMultiText
 		model.writing = model.onRow
 	}
 	return model
@@ -113,12 +112,12 @@ func newTypingInput(q ask.Question) textinput.Model {
 		input.EchoMode = textinput.EchoPassword
 		input.EchoCharacter = '•'
 	}
-	if q.IsMenu() || q.Multi {
+	if q.Layout != ask.LayoutTextBox {
 		input.Prompt = ""
 		input.Placeholder = typingPlaceholder
 		input.PlaceholderStyle = SInfo
 	}
-	input.SetValue(q.Default)
+	input.SetValue(q.Start.Text)
 	input.Focus()
 	return input
 }
@@ -140,7 +139,7 @@ func (model promptModel) Init() tea.Cmd {
 // hasOptions says the prompt lists rows above any typing row: options, or the
 // typed entries of a multi prompt.
 func (model promptModel) hasOptions() bool {
-	return model.question.IsMenu() || len(model.items) > 0
+	return model.question.Layout.ListsOptions() || len(model.items) > 0
 }
 
 // onTypingRow says the cursor is on the typing row, so keys edit its text.
@@ -504,10 +503,10 @@ func (model promptModel) spaceVerb() string {
 }
 
 func (model promptModel) typingView(innerWidth int) string {
-	maskedDefault := model.maskedDefault && model.typed.Value() == model.question.Default
+	maskedDefault := model.maskedDefault && model.typed.Value() == model.question.Start.Text
 	label := model.typingLabel()
 	if !model.hasOptions() {
-		if model.question.Multi {
+		if model.question.Layout == ask.LayoutMultiText {
 			return cursorPrefix(true) + SArrow.Render(label) + model.typed.View()
 		}
 		if maskedDefault {
@@ -536,7 +535,7 @@ func (model promptModel) typingView(innerWidth int) string {
 // typingLabel leads the typing row of a prompt that lists rows: "other ›"
 // beside options, "+" for multi text.
 func (model promptModel) typingLabel() string {
-	if model.question.IsMenu() {
+	if model.question.Layout.ListsOptions() {
 		return "other › "
 	}
 	return "+ "
