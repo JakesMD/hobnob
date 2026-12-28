@@ -9,9 +9,16 @@ package runevents
 
 import (
 	"fmt"
+	"io"
 	"sync"
 	"time"
 )
+
+// OutputWriter takes a command's output; Flush ends a line left unfinished.
+type OutputWriter interface {
+	io.Writer
+	Flush()
+}
 
 // Listener hears every event of a run, one at a time and in order. Nop lets
 // an implementation take only the events it shows.

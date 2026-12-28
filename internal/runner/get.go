@@ -8,14 +8,13 @@ import (
 	"github.com/jakesmd/hobnob/internal/config"
 	"github.com/jakesmd/hobnob/internal/getentry"
 	"github.com/jakesmd/hobnob/internal/scope"
-	"github.com/jakesmd/hobnob/internal/tui"
 	"github.com/jakesmd/hobnob/internal/value"
 )
 
 func execGet(execState execCtx, step config.Step, scope *scope.Scope) error {
 	for _, getEntry := range step.GetEntries {
 		if err := execGetEntry(execState, getEntry, scope); err != nil {
-			if errors.Is(err, ErrInterrupted) || tui.IsInterrupted(err) {
+			if errors.Is(err, ErrInterrupted) {
 				return err
 			}
 			return fmt.Errorf("get %s: %w", getEntry.VarName, err)
@@ -49,11 +48,9 @@ func execGetEntry(execState execCtx, getEntry config.GetEntry, scope *scope.Scop
 
 func askQuestion(execState execCtx, getEntry config.GetEntry, scope *scope.Scope, question ask.Question) error {
 	question.Task = execState.task
-	resume := execState.log.Pause()
 	val, err := execState.prompts.Ask(execState.ctx, question)
-	resume()
 	if err != nil {
-		return wrapPromptErr("get "+getEntry.VarName, err)
+		return err
 	}
 	scope.Set(getEntry.VarName, val, getEntry.Secret)
 	logVar(execState, getEntry, scope, "")

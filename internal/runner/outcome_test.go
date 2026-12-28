@@ -23,7 +23,7 @@ func (o *outcomeListener) Call(task, called string)       { o.called = append(o.
 func runWithListener(t *testing.T, cfg *config.ConfigFile, task string) (*outcomeListener, error) {
 	t.Helper()
 	listener := &outcomeListener{}
-	err := ExecuteTask(context.Background(), task, scope.New(), nil, cfg, true, t.TempDir(), runevents.New(listener), tui.NewRunLog(os.Stdout, os.Stderr), TerminalPrompts())
+	err := ExecuteTask(context.Background(), task, scope.New(), nil, cfg, true, t.TempDir(), runevents.New(listener), tui.NewRunLog(os.Stdout, os.Stderr), nil)
 	return listener, err
 }
 

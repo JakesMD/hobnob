@@ -136,6 +136,28 @@ func TestE2E_Log_InterruptedRunSaysStoppingOnceThenEndsEveryTaskStopped(t *testi
 	res.streamMatches(t, "stderr", res.Stderr, `(?m)^leaf ✗ stopped after `+secs+`\ntop ✗ stopped after `+secs+`\n$`)
 }
 
+func TestE2E_Log_InterruptAtASayMessageEndsTheTaskStopped(t *testing.T) {
+	// given a say: step, when the person presses CTRL+C at it,
+	// then the task ends "stopped" and nothing after it runs (why: stopping at
+	// a message is stopping the run)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - say: Ready?
+		      - run: echo after
+	`
+
+	// Act
+	res := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true, Interrupt: interruptSay})
+
+	// Assert
+	res.Fails(t)
+	res.streamMatches(t, "stderr", res.Stderr, `(?m)^t ✗ stopped after `+secs+`\n$`)
+	res.NotOut(t, "$ echo after")
+}
+
 func TestE2E_Log_SoftCallThatFailsEndsTheCallingStepWithABang(t *testing.T) {
 	// given a soft: true call: whose callee fails, when executed, then the
 	// callee's end lines come first, then the caller's step ends with "!" and

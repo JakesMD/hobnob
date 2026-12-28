@@ -242,7 +242,7 @@ func (s *state) settle(open *openPrompt, change func()) error {
 }
 
 // PromptAsk puts q to the person in the page: a menu when it has options,
-// else a text field. Its signature is runner.AskFunc's. The page only reads
+// else a text field. The page only reads
 // what the person did into an ask.Answer; q's judge rules on it. A secret
 // is masked on the rail, and its default never reaches the page.
 func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, error) {
@@ -433,8 +433,7 @@ func shown(answer value.Value) string {
 	return strings.Join(parts, ", ")
 }
 
-// PromptSay shows message in the page until the person continues. Its
-// signature is runner.SayPromptFunc's.
+// PromptSay shows message in the page until the person continues.
 func (s *state) PromptSay(ctx context.Context, message, _ string) error {
 	_, err := s.ask(ctx, Prompt{Kind: KindSay, Info: message}, func(json.RawMessage) (RailEntry, string, bool) {
 		return RailEntry{}, "", true

@@ -1,8 +1,6 @@
 package tui
 
 import (
-	"context"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -17,27 +15,6 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 )
-
-// PromptAsk shows q in the terminal: a picker, or else the prompt model in
-// q's layout. It returns what q's judge accepted, or the empty value for a skipped
-// optional question.
-func PromptAsk(ctx context.Context, q ask.Question) (value.Value, error) {
-	var model tea.Model = newPromptModel(q)
-	if q.Layout == ask.LayoutPicker {
-		model = newPathModel(q)
-	}
-	result, err := tea.NewProgram(model, tea.WithContext(ctx)).Run()
-	if err != nil {
-		return value.Value{}, err
-	}
-	switch final := result.(type) {
-	case promptModel:
-		return final.answer, final.finished()
-	case pathModel:
-		return final.answer, final.finished()
-	}
-	return value.Value{}, fmt.Errorf("unexpected prompt model %T", result)
-}
 
 const secretDefaultMask = "••••"
 
@@ -124,7 +101,7 @@ func newTypingInput(q ask.Question) textinput.Model {
 
 func (model promptModel) finished() error {
 	if model.quit {
-		return fmt.Errorf("aborted")
+		return errAborted
 	}
 	return nil
 }

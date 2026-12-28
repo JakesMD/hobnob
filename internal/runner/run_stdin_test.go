@@ -58,7 +58,7 @@ func TestExecRun_TerminalStdin_ForwardsKeysToTheCommand(t *testing.T) {
 
 	// Act
 	go func() {
-		done <- ExecuteTask(context.Background(), "t", scope.New(), nil, cfg, true, dir, runevents.New(), tui.NewRunLog(os.Stdout, os.Stderr), TerminalPrompts())
+		done <- ExecuteTask(context.Background(), "t", scope.New(), nil, cfg, true, dir, runevents.New(), tui.NewRunLog(os.Stdout, os.Stderr), nil)
 	}()
 	time.Sleep(200 * time.Millisecond)
 	_, _ = keys.WriteString("bob\n")
@@ -94,7 +94,7 @@ func TestExecRun_TerminalStdin_CtrlCReachesHobnobNotTheCommand(t *testing.T) {
 
 	// Act
 	go func() {
-		done <- ExecuteTask(context.Background(), "t", scope.New(), nil, cfg, true, dir, runevents.New(), tui.NewRunLog(os.Stdout, os.Stderr), TerminalPrompts())
+		done <- ExecuteTask(context.Background(), "t", scope.New(), nil, cfg, true, dir, runevents.New(), tui.NewRunLog(os.Stdout, os.Stderr), nil)
 	}()
 	time.Sleep(200 * time.Millisecond)
 	_, _ = keys.Write([]byte{3})
@@ -129,7 +129,7 @@ func TestExecRun_TerminalStdin_ShowsWhatTheCommandWritesToItsTerminalWhenStdoutI
 
 	// Act
 	go func() {
-		done <- ExecuteTask(context.Background(), "t", scope.New(), nil, cfg, true, dir, runevents.New(), tui.NewRunLog(os.Stdout, os.Stderr), TerminalPrompts())
+		done <- ExecuteTask(context.Background(), "t", scope.New(), nil, cfg, true, dir, runevents.New(), tui.NewRunLog(os.Stdout, os.Stderr), nil)
 	}()
 	seen := make(chan string, 1)
 	go func() {

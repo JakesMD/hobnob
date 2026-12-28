@@ -8,11 +8,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-// IsInterrupted reports whether err came from a prompt being torn down by ctx
-// cancellation (a tea.Program's WithContext, or a browser prompt's context),
-// rather than the user declining the prompt normally.
+// IsInterrupted reports whether err came from the person stopping at a prompt
+// with CTRL+C, or from the prompt being torn down by ctx cancellation (a
+// tea.Program's WithContext, or a browser prompt's context).
 func IsInterrupted(err error) bool {
-	return errors.Is(err, tea.ErrProgramKilled) || errors.Is(err, context.Canceled)
+	return errors.Is(err, errAborted) || errors.Is(err, tea.ErrProgramKilled) || errors.Is(err, context.Canceled)
 }
 
 var (
