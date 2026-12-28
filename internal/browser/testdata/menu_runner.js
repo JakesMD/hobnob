@@ -80,9 +80,9 @@ for (const secret of [false, true]) {
   const label = secret ? 'a secret default' : 'a default that is not an option';
   const prompt = secret ? { secret: true, hasDefault: true } : { default: 'custom', hasDefault: true };
   const answer = secret ? 'null' : '{"text":"custom"}';
-  scenario(`searching with ${label} never submits the search`, async ({ eq }) => {
+  scenario(`searching with ${label} chooses the top match, not the search text`, async ({ eq }) => {
     open(prompt); typeIn(search(), 'fix'); fire(cont(), 'click');
-    eq(lastPost(), answer);
+    eq(lastPost(), '"fix/empty-filter"');
   });
   scenario(`clearing the search with esc gives ${label} back`, async ({ eq }) => {
     open(prompt); typeIn(search(), 'fix'); key(search(), 'Escape');
@@ -98,9 +98,9 @@ for (const secret of [false, true]) {
     open(prompt); key(search(), 'Enter');
     eq(lastPost(), answer);
   });
-  scenario(`enter after an arrow key takes the highlighted option with ${label}`, async ({ eq }) => {
-    open(prompt); key(search(), 'ArrowDown'); key(search(), 'Enter');
-    eq(lastPost(), '"fix/crash-on-start"');
+  scenario(`up from Other with ${label} chooses the last option`, async ({ eq }) => {
+    open(prompt); key(search(), 'ArrowDown'); key(search(), 'ArrowUp'); key(search(), 'Enter');
+    eq(lastPost(), '"delta"');
   });
   scenario(`enter after typing takes the highlighted option with ${label}`, async ({ eq }) => {
     open(prompt); typeIn(search(), 'fix'); key(search(), 'Enter');
@@ -127,10 +127,10 @@ for (const secret of [false, true]) {
   });
 }
 
-scenario('text typed in the field stays the answer while a search matches, and comes back when it is cleared', async ({ eq }) => {
+scenario('a search chooses its top match over text typed in the field, and clearing it gives the text back', async ({ eq }) => {
   open({});
   typeIn(field(), 'mine'); typeIn(search(), 'fix'); fire(cont(), 'click');
-  eq(lastPost(), '{"text":"mine"}');
+  eq(lastPost(), '"fix/empty-filter"');
   key(search(), 'Escape'); eq(field().value, 'mine'); fire(cont(), 'click');
   eq(lastPost(), '{"text":"mine"}');
 });
@@ -139,6 +139,43 @@ scenario('a secret default is not used after the person typed in the field and p
   open({ secret: true, hasDefault: true });
   typeIn(field(), 'typed'); clickCard('alpha'); fire(other(), 'click'); fire(cont(), 'click');
   eq(lastPost(), '{"text":"typed"}');
+});
+const closed = { freeform: false };
+const marked = () => cards().filter(c => c.className.split(' ').includes('at')).length;
+scenario('a single choice without a default starts on its first option, chosen', async ({ eq }) => {
+  open(closed);
+  eq(JSON.stringify(optionsOn()), '["main"]'); eq(marked(), 0); eq(cont().disabled, false);
+  fire(cont(), 'click'); eq(lastPost(), '"main"');
+});
+scenario('a single choice starts on its default, chosen and not outlined', async ({ eq }) => {
+  open({ ...closed, hasDefault: true, default: 'develop' });
+  eq(JSON.stringify(optionsOn()), '["develop"]'); eq(marked(), 0);
+});
+scenario('arrow keys move a single choice and enter submits it', async ({ eq }) => {
+  open(closed);
+  key(search(), 'ArrowDown'); key(search(), 'ArrowDown');
+  eq(JSON.stringify(optionsOn()), '["fix/empty-filter"]'); eq(marked(), 0);
+  key(search(), 'ArrowUp'); key(search(), 'Enter');
+  eq(lastPost(), '"fix/crash-on-start"');
+});
+scenario('down past the last option moves a freeform single choice to Other', async ({ eq }) => {
+  open({});
+  for (let i = 0; i < OPTIONS.length; i++) key(search(), 'ArrowDown');
+  eq(JSON.stringify(optionsOn()), '[]'); eq(other().className, 'card other on');
+});
+scenario('esc after a search gives back the choice from before it', async ({ eq }) => {
+  open({ ...closed, hasDefault: true, default: 'develop' });
+  typeIn(search(), 'fix'); eq(JSON.stringify(optionsOn()), '["fix/empty-filter"]');
+  key(search(), 'Escape'); eq(JSON.stringify(optionsOn()), '["develop"]');
+});
+scenario('an arrow key during a search keeps the new choice when the search is cleared', async ({ eq }) => {
+  open(closed);
+  typeIn(search(), 'fix'); key(search(), 'ArrowDown'); key(search(), 'Escape');
+  eq(JSON.stringify(optionsOn()), '["fix/crash-on-start"]');
+});
+scenario('a closed single choice whose search matches nothing has no answer', async ({ eq }) => {
+  open(closed);
+  typeIn(search(), 'zzz'); eq(cont().disabled, true);
 });
 
 const multi = { multi: true, defaults: [], entries: [] };

@@ -373,9 +373,12 @@
 // 348. keep the old Refusal after an add that succeeds in browser.state.addEntry -> browser_entries_test.go (AnAddThatSucceedsClearsTheEarlierRefusal)
 // 349. leave a secret multi menu's starting options out of Defaults, or send them as typed entries, in browser.startMenu -> browser_entries_test.go (SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked)
 // 350. make the search text a single choice's answer while options still match, in page.html menu() nothingMatches -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
-// 351. let enter in the untouched search box take the highlighted option, not the starting answer, in page.html menu() keys -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 351. let enter in a single choice's search box take the top match, not the choice, in page.html menu() keys -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 352. clear the field after an add whatever it holds by then, in page.html menu() add -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 353. lose a secret default once an option was picked and Other is clicked again, in page.html menu() answer -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 354. start a single choice without a default with nothing chosen, in page.html menu() menuDraft -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 355. leave a single choice where it was while a search matches, in page.html menu() searched -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 356. keep the search's choice when the search is cleared, in page.html menu() searched -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 package e2e
 
 import (
