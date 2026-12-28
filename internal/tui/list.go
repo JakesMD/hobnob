@@ -25,6 +25,7 @@ func matchRows(items []string, query string) []listRow {
 		row   listRow
 		score int
 	}
+	query = strings.TrimSpace(query)
 	var hits []scored
 	for i, item := range items {
 		score, positions, ok := fuzzyMatch(query, item)
@@ -142,7 +143,7 @@ func renderWindow(total, offset, height int, row func(i int) string) []string {
 func filterLine(text string, ruleWidth int) []string {
 	return []string{
 		SArrow.Render("› ") + sPathInput.Render(text) + sPathMatch.Render("▏"),
-		SInfo.Render(strings.Repeat("─", ruleWidth)),
+		SInfo.Render(strings.Repeat("─", max(0, ruleWidth))),
 	}
 }
 
@@ -177,8 +178,14 @@ func fuzzyMatch(query, target string) (score int, positions []int, ok bool) {
 }
 
 func highlightMatch(text string, positions []int) string {
+	return highlightWith(text, positions, func(r string) string { return r })
+}
+
+// highlightWith is text with the runes at positions highlighted and the others
+// drawn by plain.
+func highlightWith(text string, positions []int, plain func(string) string) string {
 	if len(positions) == 0 {
-		return text
+		return plain(text)
 	}
 	set := map[int]bool{}
 	for _, p := range positions {
@@ -189,7 +196,7 @@ func highlightMatch(text string, positions []int) string {
 		if set[i] {
 			b.WriteString(sPathMatch.Render(string(r)))
 		} else {
-			b.WriteRune(r)
+			b.WriteString(plain(string(r)))
 		}
 	}
 	return b.String()

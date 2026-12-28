@@ -34,7 +34,7 @@ Stuck or want early feedback? Open a draft PR. Great for getting a second opinio
 
 Build, test, and everything else lives in `hobnob.yml`. Run `hobnob <task>` to get started.
 
-Run `hobnob go:check` before pushing: it vets, lints and tests. Linting needs [golangci-lint](https://golangci-lint.run) v2 installed, and its findings, including each test's shape, are the rules.
+Run `hobnob go:check` before pushing: it vets, lints and tests. Tests need [Node](https://nodejs.org) installed, since the browser page's search runs under it. Linting needs [golangci-lint](https://golangci-lint.run) v2 installed, and its findings, including each test's shape, are the rules.
 
 ---
 

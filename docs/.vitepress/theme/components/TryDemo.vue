@@ -530,8 +530,10 @@ function selectCard(p: Extract<Prompt, { kind: 'select' }>): CardRow[] {
     ]),
   ]
   const hints: Hint[] = [['', 'type to filter'], ['↑↓', 'move']]
-  if (p.multi) hints.push(['tab', 'toggle'], ['enter', 'confirm', submit])
-  else hints.push(['enter', 'select'])
+  if (!p.multi) hints.push(['enter', 'select'])
+  else if (p.filter) hints.push(['enter', 'tick'])
+  else hints.push(['space', rows[p.cursor] && p.picked[rows[p.cursor].index] ? 'untick' : 'tick'], ['enter', 'confirm', submit])
+  if (p.filter) hints.push(['esc', 'clear'])
   return card({ task: p.task, varName: p.varName, info: p.info, body, hints })
 }
 
@@ -570,17 +572,27 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
+function tickHighlighted(p: Extract<Prompt, { kind: 'select' }>) {
+  const row = menuRows(p)[p.cursor]
+  if (!row) return
+  p.picked[row.index] = true
+  setFilter(p, '')
+  moveMenu(p, row.index)
+}
+
 function onMenuKey(p: Extract<Prompt, { kind: 'select' }>, e: KeyboardEvent): boolean {
   if (e.key === 'ArrowUp') moveMenu(p, p.cursor - 1)
   else if (e.key === 'ArrowDown') moveMenu(p, p.cursor + 1)
   else if (e.key === 'Backspace') p.filter && setFilter(p, [...p.filter].slice(0, -1).join(''))
   else if (e.key === 'Escape') setFilter(p, '')
-  else if (e.key === 'Tab') {
+  else if (e.key === 'Tab') return true
+  else if (e.key === 'Enter') {
+    if (p.multi && p.filter) tickHighlighted(p)
+    else submit()
+  } else if (e.key === ' ' && p.multi && !p.filter) {
     const row = menuRows(p)[p.cursor]
-    if (!p.multi || !row) return true
-    p.picked[row.index] = !p.picked[row.index]
-  } else if (e.key === 'Enter') submit()
-  else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (row) p.picked[row.index] = !p.picked[row.index]
+  } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
     if (e.key !== ' ' || p.filter) setFilter(p, p.filter + e.key)
   } else return false
   return true

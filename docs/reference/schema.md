@@ -90,9 +90,10 @@ argument. See [Running commands](../guide/commands.md).
 | ----------- | ----------------------------------------------------------------- |
 | `info:`     | Prompt text.                                                      |
 | `type:`     | `text` (the default), `file` or `dir`. `file` and `dir` turn it into a picker that stores absolute paths. Not with `options:`. |
-| `default:`  | Pre-filled value, used as-is when prompts are off. For `type: file`, a directory is where to start browsing; for `type: dir`, a directory is the answer, already selected. |
-| `options:`  | Turns it into a select. A list literal or a variable holding one. |
-| `multi:`    | Multi-select, or several picks with `type: file\|dir`; the result is an array. |
+| `default:`  | Pre-filled value, used when prompts are off; a list with `multi:`. For `type: file`, a directory is where to start browsing; for `type: dir`, a directory is the answer, already selected. |
+| `options:`  | Turns it into a select. A list literal or a variable holding one. An item can be `name: info`. |
+| `freeform:` | With `options:`, also takes a typed answer. |
+| `multi:`    | Multi-select, or several picks with `type: file\|dir`; the result is an array. Without `options:` or `type:`, a list typed in. |
 | `match:`    | One pattern, a list, or a variable holding a list. The answer must match: menus and pickers hide what doesn't, text is asked again. |
 | `check:`    | Shell condition the answer must satisfy (exit 0).                 |
 | `secret:`   | Mask wherever hobnob shows it; command output is not.             |

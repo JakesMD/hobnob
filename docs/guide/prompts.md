@@ -78,10 +78,130 @@ tasks:
 │    ○ music                                                               │
 │                                                                          │
 ╰──────────────────────────────────────────────────────────────────────────╯
- type to filter • ↑↓ move • tab toggle • enter confirm
+ type to filter • ↑↓ move • space tick • enter confirm
 ```
 
-Type to filter a menu, and tab toggles an item in a `multi:` menu.
+Type to filter a menu. In a `multi:` menu, space ticks or unticks the
+highlighted item, and enter confirms.
+
+## Explaining the options
+
+Write an option as `name: info` and the info shows beside the name. Only the
+name is stored. Plain strings can be mixed in:
+
+```yaml
+tasks:
+  switch:
+    steps:
+      - get:
+          - BRANCH:
+              info: Which branch?
+              options:
+                - main: 2 hours ago
+                - fix/crash-on-start: last week
+                - develop
+```
+
+```
+╭─ switch » BRANCH ────────────────────────────────────────────────────────╮
+│                                                                          │
+│  Which branch?                                                           │
+│                                                                          │
+│  ▶ main                2 hours ago                                       │
+│    fix/crash-on-start  last week                                         │
+│    develop                                                               │
+│                                                                          │
+╰──────────────────────────────────────────────────────────────────────────╯
+```
+
+Typing searches the name and the info together. The info is a
+[template](./templates.md), so it can show a value from an earlier step.
+
+## Letting people type their own answer
+
+A menu is closed: the answer must be one of the options. Add `freeform: true`
+and the options become suggestions, so the person picks one or types their
+own:
+
+```yaml
+tasks:
+  switch:
+    steps:
+      - get:
+          - BRANCH:
+              info: Which branch?
+              options:
+                - main: 2 hours ago
+                - fix/crash-on-start: last week
+                - develop
+              freeform: true
+```
+
+```
+╭─ switch » BRANCH ────────────────────────────────────────────────────────╮
+│                                                                          │
+│  Which branch?                                                           │
+│                                                                          │
+│  › fix▏                                                                  │
+│  ──────────────────────────────────────────────────────────────────────  │
+│  ▶ fix/crash-on-start  last week                                         │
+│    other › fix                                                           │
+│                                                                          │
+╰──────────────────────────────────────────────────────────────────────────╯
+ type to filter • ↑↓ move • enter select • esc clear
+```
+
+Under the options sits an `other ›` row. What you type searches the options
+and fills that row too, and when nothing matches, enter takes the text. To
+type an answer without searching, move down to the row first. A typed answer
+still has to pass `match:` and `check:`.
+
+## Letting people type several answers
+
+With `multi: true`, enter on the `other ›` row adds what you typed as a ticked
+row, ready for the next one. Enter on the empty row confirms. Here `urgent`
+was added:
+
+```yaml
+tasks:
+  label:
+    steps:
+      - get:
+          - LABELS:
+              info: Which labels?
+              options: [bug, chore]
+              multi: true
+              freeform: true
+```
+
+```
+╭─ label » LABELS ─────────────────────────────────────────────────────────╮
+│                                                                          │
+│  Which labels?                                                           │
+│                                                                          │
+│    ○ bug                                                                 │
+│    ○ chore                                                               │
+│    ◉ urgent                                                              │
+│  ▶ other › type your own                                                 │
+│                                                                          │
+╰──────────────────────────────────────────────────────────────────────────╯
+ ↑↓ move • enter confirm
+```
+
+Without `options:`, `multi: true` gives a list you build by typing:
+
+```yaml
+tasks:
+  label:
+    steps:
+      - get:
+          - LABELS:
+              info: Which labels?
+              multi: true
+```
+
+The answer is the ticked options in their own order, then your entries in the
+order you added them.
 
 ## Menus from live data
 
@@ -268,8 +388,9 @@ Each entry under `get:` is a variable name. On its own, as in
 | ----------- | -------------------------------------------------------------------------------------- |
 | `info:`     | The question to show.                                                                  |
 | `type:`     | `file` or `dir` turns it into a picker (see [Picking a file or directory](#picking-a-file-or-directory)). `text` is the default. |
-| `default:`  | The answer filled in to start with. For `type: file`, a directory says where to start; for `type: dir`, a directory is the answer, already selected. |
-| `options:`  | Turns it into a menu. A list, or a variable holding one. Not with `type:`.             |
+| `default:`  | The answer filled in to start with; a list with `multi:`. For `type: file`, a directory says where to start; for `type: dir`, a directory is the answer, already selected. |
+| `options:`  | Turns it into a menu. A list, or a variable holding one. Not with `type:`. |
+| `freeform:` | With `options:`, also takes a typed answer (see [Letting people type their own answer](#letting-people-type-their-own-answer)). |
 | `multi:`    | Lets the person pick several options or paths. The answer is a list.                   |
 | `match:`    | Patterns the answer must match. A menu or picker hides what doesn't.                   |
 | `check:`    | A shell condition the answer must pass.                                                |
@@ -296,7 +417,7 @@ without waiting.
 - **A value that's already set still has to pass `match:` and `check:`**, or
   the step fails, with prompts on or off. The same goes for a `default:` used
   when prompts are off. When prompts are off, it must also be one of the
-  `options:`.
+  `options:`, unless the menu is `freeform:`.
 - **`check:` never filters.** It only judges the final answer, and with
   `multi:` it sees the whole list. `match:` is what narrows the menu.
 - **CTRL+C is the only key that aborts the run.** In a menu, `q` is just a
@@ -304,26 +425,41 @@ without waiting.
 - **A choice that fails `check:` stays in the menu**, like a text answer.
 - **With `optional: true`, esc skips the prompt**, after clearing any filter
   text first.
+- **In a `multi:` menu, enter with filter text ticks the highlighted match**
+  and clears the filter.
 - **A text prompt starts filled in with its `default:`**, so enter keeps it.
   With `optional: true`, enter on an empty field skips the prompt. Without it,
   enter on an empty field with no `default:` stays open with `✗ an answer is
   required`.
-- **A menu starts with its `default:` chosen.** With `multi:` the default is a
-  JSON list of options (`'["history","music"]'`) or one option, and text that
-  isn't an option is ignored.
-- **A `multi:` value that's already set or comes from `default:` must be a
-  list**, or text that's a JSON list, such as `CATEGORIES='["history","music"]'`
-  on the command line or in your shell. Other text, like `CATEGORIES=history`,
-  stops the task. An empty value means no picks.
+- **White space around a typed answer is removed**, and around a text
+  prompt's `default:`, unless the prompt is `secret: true`. A `default:` of
+  only spaces counts as none.
+- **A menu starts with its `default:` chosen.** On a `freeform:` menu, a
+  `default:` that isn't an option starts on the `other ›` row, or with
+  `multi:` as a ticked entry. Other menus ignore it.
+- **With `multi:`, `default:` is a list**, one value, or text that's a JSON
+  list (`'["history","music"]'`). A list `default:` without `multi:`, or a
+  map, stops the file from loading. A `default:` that refers to a map stops
+  the task.
+- **A `multi:` value that's already set must be a list**, or text that's a
+  JSON list, such as `CATEGORIES='["history","music"]'` on the command line or
+  in your shell. Other text, like `CATEGORIES=history`, stops the task. An
+  empty value means no picks.
 - **With `optional: true` and no answer**, the variable is set but empty
   (`[]` with `multi:`), and `match:` and `check:` are skipped. On an optional
   `multi:` menu, enter with nothing toggled counts as no answer, like esc.
   Without `optional: true`, enter with nothing toggled stays open with
   `✗ pick at least one option`.
-- **A menu with nothing left after `match:`** stops the task, naming the
-  variable and the patterns. With `optional: true` the variable is set empty
-  instead, without asking.
+- **A menu with nothing to offer** (an empty `options:` list, or one `match:`
+  left empty) stops the task, naming the variable. With `optional: true` the
+  variable is set empty instead, without asking. A `freeform:` menu becomes a
+  text box.
 - **With `multi:`, each item must match on its own.**
+- **With `secret: true`, a `freeform:` menu's options stay readable.** Only
+  typed text is hidden.
+- **An option's info is only shown.** `match:`, `default:` and the stored
+  answer see the name alone. An option with more than one pair stops the file
+  from loading.
 - **Put `get:` steps early**, so nobody waits on a slow command before
   they're asked anything.
 

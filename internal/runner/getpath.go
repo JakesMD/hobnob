@@ -80,12 +80,20 @@ func acceptPath(execState execCtx, getEntry config.GetEntry, scope *scope.Scope,
 }
 
 // isDirDefault reports whether a type: file entry's default names a
-// directory, which means "start browsing here" and not an answer.
+// directory, alone or as the only entry of a multi: list, which means "start
+// browsing here" and not an answer.
 func isDirDefault(getEntry config.GetEntry, val value.Value, base string) bool {
 	if getEntry.Type != config.GetTypeFile || val.IsEmpty() {
 		return false
 	}
-	abs, err := ask.PathRules{}.Resolve(val.String(), base)
+	named := val.String()
+	if items, ok := val.Any().([]any); ok {
+		if len(items) != 1 {
+			return false
+		}
+		named = value.Of(items[0]).String()
+	}
+	abs, err := ask.PathRules{}.Resolve(named, base)
 	if err != nil {
 		return false
 	}
@@ -107,14 +115,10 @@ func getPathInteractive(execState execCtx, getEntry config.GetEntry, scope *scop
 		if err != nil {
 			return fmt.Errorf("get %s default: %w", name, err)
 		}
-		if !val.IsEmpty() {
-			if items, ok := val.Any().([]any); ok {
-				for _, item := range items {
-					defaults = append(defaults, value.Of(item).String())
-				}
-			} else {
-				defaults = []string{val.String()}
-			}
+		if getEntry.Multi {
+			defaults = entriesOf(defaultList(val))
+		} else if !val.IsEmpty() {
+			defaults = []string{val.String()}
 		}
 	}
 	rules, err := pathRules(execState, getEntry, scope, defaults)
