@@ -61,7 +61,7 @@ func TestQuestion_Judge_MultiAppliesMatchToEveryTypedEntryOnConfirm(t *testing.T
 	// (why: a default can't slip past match:)
 	// Arrange
 	q := Question{
-		Options: []string{"fix/a"}, Multi: true, Freeform: true, Picks: []string{"fix/a"}, Entries: []string{"fix/b", "docs/c"},
+		Options: []string{"fix/a"}, Multi: true, Freeform: true, Start: Start{Picks: []string{"fix/a"}, Entries: []string{"fix/b", "docs/c"}},
 		Match: func(entry string) bool { return strings.HasPrefix(entry, "fix/") }, MatchDesc: "must match fix/*",
 	}
 

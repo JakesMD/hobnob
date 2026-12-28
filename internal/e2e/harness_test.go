@@ -317,7 +317,7 @@
 // 292. leave a closed menu open to typed text in ask.Question.judgeMenu -> get_freeform_test.go (ClosedMenuStillRefusesTypedText), ask freeform_test.go (Judge_TypedTextOnAMenu)
 // 293. drop match: from a freeform menu's Check in getentry.Judge.setRules -> get_freeform_test.go (FreeformTypedAnswerMustPassMatchAndCheck)
 // 294. keep checking a freeform default against the options under --no-input in getentry.Judge.menuValueMustBeAnOption -> get_freeform_test.go (FreeformDefaultOutsideTheOptionsIsAcceptedWithPromptsOff)
-// 295. fill a freeform default that isn't an option in as a pick, not typed text, in getentry.freeformStart -> get_freeform_test.go (FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow)
+// 295. fill a freeform default that isn't an option in as a pick, not typed text, in getentry.menuStart -> get_freeform_test.go (FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow)
 // 296. stop a freeform menu with no options falling back to the typing row in getentry.Judge.Question -> get_freeform_test.go (FreeformWithNoOptionsIsTheTypingRowAlone)
 // 297. let the cursor stay on an option when a search matches nothing on a freeform menu, in tui.promptModel.updateMenuWithTyping -> prompt_freeform_test.go (FreeformSearchFillsTheTypingRowAndTheCursorLandsOnItWhenNothingMatches)
 // 298. filter the options while writing on the typing row in tui.promptModel.updateMenuWithTyping -> prompt_freeform_test.go (FreeformWritingOnTheRowDoesNotFilterTheOptions)
@@ -915,7 +915,7 @@ func (s *promptState) ask(ctx context.Context, q ask.Question) (value.Value, err
 				refusal = verdict.Refusal
 			} else {
 				s.askIdx[q.VarName] = i + 1
-				call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Default + strings.Join(q.Picks, ","), Items: q.Options, Hints: q.Hints, Multi: q.Multi, Freeform: q.Freeform, Picks: q.Picks, Entries: q.Entries, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
+				call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Start.Text + strings.Join(q.Start.Picks, ","), Items: q.Options, Hints: q.Hints, Multi: q.Multi, Freeform: q.Freeform, Picks: q.Start.Picks, Entries: q.Start.Entries, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
 				if q.Path != nil {
 					s.describePicker(&call, q.Path)
 				}
@@ -977,9 +977,9 @@ func answerFrom(q ask.Question, raw string) (answer ask.Answer, refusal string) 
 		}
 		return ask.Answer{Picks: []string{raw}}, ""
 	case q.Multi && raw == startingAnswer:
-		return ask.Answer{Picks: q.Picks, Entries: q.Entries}, ""
+		return ask.Answer{Picks: q.Start.Picks, Entries: q.Start.Entries}, ""
 	case q.Multi:
-		rows := slices.Clone(q.Entries)
+		rows := slices.Clone(q.Start.Entries)
 		for _, part := range strings.Split(raw, ",") {
 			if part == "" {
 				continue

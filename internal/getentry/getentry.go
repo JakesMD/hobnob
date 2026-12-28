@@ -15,15 +15,23 @@ import (
 	"github.com/jakesmd/hobnob/internal/config"
 	"github.com/jakesmd/hobnob/internal/eval"
 	"github.com/jakesmd/hobnob/internal/glob"
-	"github.com/jakesmd/hobnob/internal/scope"
 	"github.com/jakesmd/hobnob/internal/value"
 )
+
+// Scope is what the judge reads of the scope an entry is asked in; a
+// *scope.Scope is one.
+type Scope interface {
+	Vars() map[string]value.Value
+	Mask(text string) string
+	InvocationDir() string
+	FromInvocation(varName string) bool
+}
 
 // Judge is the judge of one get: entry.
 type Judge struct {
 	ctx   context.Context
 	entry config.GetEntry
-	scope *scope.Scope
+	scope Scope
 	// dir is the absolute folder of the asking task, for relative paths.
 	dir       string
 	noPrompts bool
@@ -31,7 +39,7 @@ type Judge struct {
 
 // New is the judge of entry as seen from scope, in a task whose folder is
 // dir. noPrompts says the run shows no prompts.
-func New(ctx context.Context, entry config.GetEntry, scope *scope.Scope, dir string, noPrompts bool) Judge {
+func New(ctx context.Context, entry config.GetEntry, scope Scope, dir string, noPrompts bool) Judge {
 	return Judge{ctx: ctx, entry: entry, scope: scope, dir: dir, noPrompts: noPrompts}
 }
 
@@ -49,6 +57,7 @@ func (j Judge) Question() (question ask.Question, unasked bool, err error) {
 		Multi: entry.Multi, Secret: entry.Secret, Optional: entry.Optional,
 	}
 	if entry.IsPath() {
+		question.Layout = ask.LayoutPicker
 		question, err = j.pathQuestion(question)
 		return question, false, err
 	}
@@ -89,17 +98,14 @@ func (j Judge) Question() (question ask.Question, unasked bool, err error) {
 			defaultVal = ask.Trim(defaultVal, entry.Secret)
 			defaults = ask.Entries(defaults, entry.Secret)
 		}
-		question.Picks = menuPicks(options, entry.Multi, defaultVal, defaults)
-		switch {
-		case question.Freeform && entry.Multi:
-			question.Entries = typedDefaults(options, defaults)
-		case question.Freeform:
-			question.Picks, question.Default = freeformStart(question.Picks, defaultVal)
-		}
+		question.Layout = layoutOf(question)
+		question.Start = menuStart(question, defaultVal, defaults)
 	case entry.Multi:
-		question.Entries = ask.Entries(defaults, entry.Secret)
+		question.Layout = ask.LayoutMultiText
+		question.Start.Entries = ask.Entries(defaults, entry.Secret)
 	default:
-		question.Default = ask.Trim(defaultVal, entry.Secret)
+		question.Layout = ask.LayoutTextBox
+		question.Start.Text = ask.Trim(defaultVal, entry.Secret)
 	}
 	j.setRules(&question, matcher, patterns)
 	return question, false, nil
@@ -229,6 +235,38 @@ func resolveMatch(entry config.GetEntry, vars map[string]value.Value) (glob.Matc
 	return matcher, strings.Join(patterns, ", "), nil
 }
 
+// layoutOf names the layout of a question whose entry has options:, by what
+// is left of them after match:. A freeform menu with none left is no menu.
+func layoutOf(q ask.Question) ask.Layout {
+	switch {
+	case q.IsMenu() && !q.Freeform:
+		return ask.LayoutClosedMenu
+	case q.IsMenu() && q.Multi:
+		return ask.LayoutFreeformMulti
+	case q.IsMenu():
+		return ask.LayoutFreeformSingle
+	case q.Multi:
+		return ask.LayoutMultiText
+	}
+	return ask.LayoutTextBox
+}
+
+// menuStart is where a question whose entry has options: opens, given a
+// freeform one's defaults already trimmed. A default naming an option picks
+// it. On a freeform question any other default is typed: an entry under
+// multi:, else the text on the typing row.
+func menuStart(q ask.Question, defaultVal string, defaults []string) ask.Start {
+	start := ask.Start{Picks: menuPicks(q.Options, q.Multi, defaultVal, defaults)}
+	switch {
+	case q.Freeform && q.Multi:
+		start.Entries = typedDefaults(q.Options, defaults)
+	case q.Freeform && len(start.Picks) == 0:
+		start.Text = defaultVal
+		start.OnText = q.Layout == ask.LayoutFreeformSingle && defaultVal != ""
+	}
+	return start
+}
+
 // menuPicks is the options a menu starts ticked or chosen: under multi the
 // options among defaults, otherwise the one option defaultVal names. Anything
 // that isn't an option is dropped.
@@ -247,16 +285,6 @@ func menuPicks(items []string, multi bool, defaultVal string, defaults []string)
 		picks = picks[:1]
 	}
 	return picks
-}
-
-// freeformStart is where a freeform menu opens, given its default already
-// trimmed: a default naming an option picked it, and any other default is
-// text on the typing row.
-func freeformStart(picks []string, defaultVal string) (start []string, typed string) {
-	if len(picks) > 0 {
-		return picks, ""
-	}
-	return nil, defaultVal
 }
 
 // typedDefaults is the entries of a multi default, already counted by

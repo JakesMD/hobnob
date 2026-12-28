@@ -13,9 +13,43 @@ import (
 	"github.com/jakesmd/hobnob/internal/value"
 )
 
-// Question is one get: entry's prompt. It is a text prompt unless it has
-// Options.
+// Layout names the shape of a prompt. A front end decides what to show by it.
+type Layout string
+
+const (
+	LayoutPicker         Layout = "picker"
+	LayoutTextBox        Layout = "text-box"
+	LayoutClosedMenu     Layout = "closed-menu"
+	LayoutFreeformSingle Layout = "freeform-single"
+	LayoutFreeformMulti  Layout = "freeform-multi"
+	LayoutMultiText      Layout = "multi-text"
+)
+
+// ListsOptions reports whether the prompt is a menu: it lists options.
+func (l Layout) ListsOptions() bool {
+	return l == LayoutClosedMenu || l == LayoutFreeformSingle || l == LayoutFreeformMulti
+}
+
+// Start is the answer a prompt opens with, the default already resolved. A
+// picker's is in its PathRules.
+type Start struct {
+	// Picks are the options a menu starts chosen or ticked, in option order.
+	Picks []string `json:"picks,omitempty"`
+	// Entries are the typed entries a multi prompt starts with, ticked, in
+	// order and trimmed without duplicates already (a secret's keep their
+	// exact text).
+	Entries []string `json:"entries,omitempty"`
+	// Text is the text a text box, or a freeform single's typing row, starts
+	// filled with.
+	Text string `json:"text,omitempty"`
+	// OnText says a freeform single starts on Text and not on an option.
+	OnText bool `json:"onText,omitempty"`
+}
+
+// Question is one get: entry's prompt.
 type Question struct {
+	Layout  Layout
+	Start   Start
 	VarName string
 	// Info is rendered already.
 	Info string
@@ -30,16 +64,6 @@ type Question struct {
 	Multi    bool
 	Secret   bool
 	Optional bool
-	// Default is the text a text prompt, or a freeform menu's typing row,
-	// starts filled with.
-	Default string
-	// Picks are the options a menu starts chosen or ticked, in option
-	// order, with the default already resolved.
-	Picks []string
-	// Entries are the typed entries a multi prompt starts with, ticked, in
-	// order and trimmed without duplicates already (a secret's keep their
-	// exact text).
-	Entries []string
 	// Match, when set, rules on one typed entry of a multi prompt (match:);
 	// MatchDesc is what a refusal says it needed. A single answer's match: is
 	// part of Check.
@@ -98,13 +122,13 @@ func (q Question) Judge(answer Answer) Verdict {
 func (q Question) judgeText(answer Answer) Verdict {
 	text := q.trimmed(answer.Text)
 	if answer.Untouched {
-		text = q.Default
+		text = q.Start.Text
 	}
 	if text == "" && q.Optional {
 		return q.skipped()
 	}
 	if text == "" {
-		text = q.Default
+		text = q.Start.Text
 	}
 	if text == "" {
 		return Verdict{Refusal: "an answer is required"}
@@ -172,7 +196,7 @@ func (q Question) Rule(v value.Value) string {
 func (q Question) judgeMenu(answer Answer) Verdict {
 	chosen, entries, typed := answer.Picks, answer.Entries, answer.Text
 	if answer.Untouched {
-		chosen, entries, typed = q.Picks, q.Entries, q.Default
+		chosen, entries, typed = q.Start.Picks, q.Start.Entries, q.Start.Text
 	}
 	if q.Multi && typed != "" {
 		entries, typed = append(slices.Clone(entries), typed), ""

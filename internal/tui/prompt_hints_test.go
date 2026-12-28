@@ -5,16 +5,17 @@ import (
 	"testing"
 
 	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/config"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
 
 func branchesWithHints() ask.Question {
-	return ask.Question{
-		VarName: "BRANCH",
-		Options: []string{"main", "fix/crash-on-start", "develop"},
-		Hints:   map[string]string{"main": "2 hours ago", "fix/crash-on-start": "last week"},
-	}
+	return asked(config.GetEntry{
+		VarName:   "BRANCH",
+		FromList:  []string{"main", "fix/crash-on-start", "develop"},
+		FromHints: []string{"2 hours ago", "last week", ""},
+	})
 }
 
 func TestPromptModel_HintsLineUpInAColumnBesideTheNames(t *testing.T) {
