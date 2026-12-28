@@ -10,8 +10,11 @@ const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html
 class Node {
   constructor(tag) {
     this.tag = tag; this.children = []; this.attrs = {}; this.listeners = {}; this.style = {};
-    this.className = ''; this.value = ''; this.placeholder = ''; this.disabled = false; this.text = '';
+    this.className = ''; this.typed = ''; this.placeholder = ''; this.disabled = false; this.text = '';
   }
+  // A single-line input drops the newlines of any value it is given.
+  get value() { return this.typed; }
+  set value(v) { this.typed = this.tag === 'input' ? String(v).replace(/[\r\n]/g, '') : v; }
   append(kid) { this.children.push(typeof kid === 'string' ? Object.assign(new Node('#text'), { text: kid }) : kid); }
   replaceChildren(...kids) { this.children = []; kids.forEach(k => this.append(k)); }
   setAttribute(k, v) { this.attrs[k] = v; }
@@ -240,6 +243,26 @@ for (const l of layouts) {
   scenario(l.name, async ({ eq }) => {
     open(l.prompt); l.check(eq); eq(cont().disabled, false); fire(cont(), 'click');
     eq(lastPost(), l.posts);
+  });
+}
+
+const lines = 'a\tb\r\nc';
+const textDefaults = [
+  { name: 'a text box', prompt: { layout: 'text-box', options: undefined, start: { text: lines } }, row: textField, posts: JSON.stringify(lines) },
+  { name: 'a freeform typing row', prompt: { start: { text: lines, onText: true } }, row: field, posts: JSON.stringify({ text: lines }) },
+];
+for (const d of textDefaults) {
+  scenario(`${d.name} accepted as it opened posts its default's tabs and newlines`, async ({ eq }) => {
+    open(d.prompt); eq(d.row().value, 'a\tbc'); fire(cont(), 'click');
+    eq(lastPost(), d.posts);
+  });
+  scenario(`${d.name} edited and put back posts its default's tabs and newlines`, async ({ eq }) => {
+    open(d.prompt); typeIn(d.row(), 'a\tbcd'); typeIn(d.row(), 'a\tbc'); fire(cont(), 'click');
+    eq(lastPost(), d.posts);
+  });
+  scenario(`${d.name} that was edited posts what it shows`, async ({ eq }) => {
+    open(d.prompt); typeIn(d.row(), 'a\tbcd'); fire(cont(), 'click');
+    eq(lastPost(), d.posts.replace(JSON.stringify(lines), JSON.stringify('a\tbcd')));
   });
 }
 

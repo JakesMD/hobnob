@@ -302,6 +302,10 @@ function tasks(s) {
 
 let draft = { id: null, text: '', touched: false };
 
+// typedText is what an input holding typed answers: the start exactly while it
+// shows the start, since an input drops the newlines of the text it is given.
+const typedText = (typed, start = '') => typed === start.replace(/[\r\n]/g, '') ? start : typed;
+
 // menuDraft is what the person has done at the open menu. text is the typing
 // row's text and own says it is the answer, which a freeform menu's single
 // choice uses. typed says the person typed in the row, which a secret default
@@ -427,7 +431,8 @@ function menu(s) {
   };
   // write is the person typing in the typing row, which doesn't filter.
   const write = (text) => {
-    d.text = field.value = text;
+    field.value = text;
+    d.text = typedText(text, p.start.text);
     d.typed = true;
     d.before = null;
     if (!adding) {
@@ -579,7 +584,7 @@ function textBox(s) {
     autocomplete: 'off', spellcheck: 'false', placeholder: p.textHidden ? '••••' : '',
     onkeydown: (event) => { if (event.key === 'Enter') send(); } });
   field.value = draft.text;
-  field.addEventListener('input', () => { draft.text = field.value; draft.touched = true; ready(); });
+  field.addEventListener('input', () => { draft.text = typedText(field.value, start); draft.touched = true; ready(); });
   ready();
   setTimeout(() => field.focus(), 0);
   const buttons = [];
