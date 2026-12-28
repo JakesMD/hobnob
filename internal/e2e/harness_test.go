@@ -200,7 +200,7 @@
 // 175. send a secret prompt's default to the page in browser.state.PromptAsk -> browser_prompt_test.go (SecretPromptIsHiddenAndMaskedOnTheRailAndInTheLog)
 // 176. put a secret answer on the rail unmasked in browser.state.PromptAsk    -> browser_prompt_test.go (SecretPromptIsHiddenAndMaskedOnTheRailAndInTheLog)
 // 177. drop the prompt id check in browser.state.openPrompt                   -> browser_prompt_test.go (AnswerToAPromptThatIsNotOpenIsRefused)
-// 178. pass runner.TerminalPrompts() instead of browserPrompts in browserFrontEnd.Begin -> browser_prompt_test.go (TextPromptShowsInfoAndDefaultAndTakesTheAnswer)
+// 178. pass a terminalAdapter instead of browserAdapter in browserFrontEnd.Begin -> browser_prompt_test.go (TextPromptShowsInfoAndDefaultAndTakesTheAnswer)
 // 179. drop the stop call for the first press in browser.Server.Cancel -> browser_test.go (CancelStopsAStepGracefullyAndTheResultIsCancelled)
 // 180. drop the kill call for a later press in browser.Server.Cancel -> browser_test.go (SecondCancelForceStopsAStepThatIgnoresTheFirst)
 // 181. never set cancelling in browser.Server.Cancel -> browser_test.go (SecondCancelForceStopsAStepThatIgnoresTheFirst)
@@ -387,6 +387,9 @@
 // 362. treat a written default: "" as no default: in getentry.Judge.Default -> get_secret_text_test.go (BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff)
 // 363. leave --no-input: off a path default's refusal in getentry.Judge.defaultPath -> getentry/path_test.go (APathRefusalReadsTheSameWhateverTheSource)
 // 364. accept an empty preset on a required path entry in getentry.Judge.presetPath -> get_path_test.go (EmptyPresetNotOptionalFails, EmptyMultiPresetNotOptionalFails)
+// 365. leave the status line up while a prompt is open (drop the Pause in app.terminalAdapter.Ask) -> app/prompts_test.go (TerminalAdapterTakesTheStatusLineDownWhileAPromptIsUp)
+// 366. pass a prompt's error on unread in app.runError -> app/prompts_test.go (TerminalAdapterReadsAKilledPromptAsAnInterruption)
+// 367. leave errAborted out of tui.IsInterrupted -> tui/terminal_test.go (CtrlCAtAPromptIsAnInterruption)
 package e2e
 
 import (
@@ -401,8 +404,6 @@ import (
 	"sync"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
-
 	"github.com/jakesmd/hobnob/internal/app"
 	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/runner"
@@ -415,6 +416,9 @@ import (
 // os.Stdout/Stderr, and the working directory. Tests in this package must
 // never call t.Parallel() — see the note on Run below.
 var envMu sync.Mutex
+
+// interruptSay is the Case.Interrupt that stops the run at a say: message.
+const interruptSay = "say:"
 
 // Files maps a relative path to file content. "hobnob.yml" is the entry
 // point app.Run is pointed at.
@@ -433,7 +437,7 @@ type Case struct {
 	// path at all — like the real CLI, a non-terminal stdin skips straight to
 	// getFromNoPrompts regardless of Answers, so any test asserting on a
 	// prompt (Answers, TaskPick, .Prompted) needs TTY: true.
-	Interrupt string      // var name whose text prompt ends as if CTRL+C had torn it down
+	Interrupt string      // var name, or interruptSay, whose prompt ends as if CTRL+C had stopped the run
 	Probe     []string    // paths (relative to the temp root) a picker's Included/Excluded predicates are asked about; the answers land in PromptCall.Included/Excluded
 	Cwd       string      // subdir of the temp root to chdir into (default: the root itself)
 	Discover  bool        // omit --file, exercise findTaskfile's upward walk
@@ -628,12 +632,10 @@ func Run(t *testing.T, c Case) *Result {
 
 	state := newPromptState(t, c.Answers)
 	state.dir, state.probe, state.interrupt = dir, c.Probe, c.Interrupt
-	restorePrompts := runner.SetPrompts(state.ask, state.say)
-	defer restorePrompts()
-
 	a := app.New("v0.0.0-test")
 	a.IsTerminal = func() bool { return c.TTY }
 	a.Screen = func() *tui.Screen { return c.Screen }
+	a.TerminalPrompts = state
 	restoreStdin := feedStdin(t, c.Stdin)
 	defer restoreStdin()
 	a.SelectTask = func(ctx context.Context, tasks []tui.TaskItem) (string, error) {
@@ -869,8 +871,7 @@ func copyTestdataDir(t *testing.T, name, destRoot string) {
 	}
 }
 
-// promptState backs the fake prompt implementations installed via
-// runner.SetPrompts, plus the fake task-select. It is not itself concurrency
+// promptState is the fake runner.Prompts a case's terminal run draws with, plus the fake task-select. It is not itself concurrency
 // -safe against Run() calls in other tests — Run's envMu lock already
 // prevents that — but the drain goroutines in captureOutput never touch it,
 // so no locking is needed for those.
@@ -896,15 +897,15 @@ func (s *promptState) record(c PromptCall) {
 	s.calls = append(s.calls, c)
 }
 
-// ask implements runner.AskFunc as a plain answer feeder (a picker's answers are paths, relative ones from the invocation directory): it offers each
+// Ask answers as a plain answer feeder (a picker's answers are paths, relative ones from the invocation directory): it offers each
 // answer for q.VarName to the question's judge in turn, as a person retyping
 // after a refusal would, and takes the first one the judge doesn't refuse.
 // Menu answers are option names and picker answers paths, comma-separated under multi:; on a freeform menu any other text is typed. It fails loudly
 // rather than hanging if every answer is exhausted without success.
-func (s *promptState) ask(ctx context.Context, q ask.Question) (value.Value, error) {
+func (s *promptState) Ask(ctx context.Context, q ask.Question) (value.Value, error) {
 	s.t.Helper()
 	if q.VarName == s.interrupt {
-		return value.Value{}, tea.ErrProgramKilled
+		return value.Value{}, runner.ErrInterrupted
 	}
 	answers := s.answers[q.VarName]
 	var refusals []string
@@ -1004,8 +1005,11 @@ func answerFrom(q ask.Question, raw string) (answer ask.Answer, refusal string) 
 	return ask.Answer{Picks: []string{raw}}, ""
 }
 
-// say implements runner.SayPromptFunc: the person always continues.
-func (s *promptState) say(ctx context.Context, message, task string) error {
+// Say continues, unless the case interrupts its say: message.
+func (s *promptState) Say(ctx context.Context, message, task string) error {
+	if s.interrupt == interruptSay {
+		return runner.ErrInterrupted
+	}
 	s.record(PromptCall{Type: "say", Info: message, Task: task})
 	return nil
 }

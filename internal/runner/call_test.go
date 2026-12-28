@@ -34,7 +34,7 @@ func TestExecCall_Soft_DoesNotSwallowInterrupt(t *testing.T) {
 	defer cancel()
 
 	// Act
-	err := ExecuteTask(ctx, "t", scope.New(), nil, cfg, true, t.TempDir(), runevents.New(), tui.NewRunLog(os.Stdout, os.Stderr), TerminalPrompts())
+	err := ExecuteTask(ctx, "t", scope.New(), nil, cfg, true, t.TempDir(), runevents.New(), tui.NewRunLog(os.Stdout, os.Stderr), nil)
 
 	// Assert
 	if !errors.Is(err, ErrInterrupted) {

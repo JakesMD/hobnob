@@ -15,14 +15,6 @@ import (
 	"github.com/jakesmd/hobnob/internal/tui"
 )
 
-// browserPrompts is what a --browser run asks its answers through.
-func browserPrompts(server *browser.Server) runner.Prompts {
-	return runner.Prompts{
-		Ask: server.PromptAsk,
-		Say: server.PromptSay,
-	}
-}
-
 // openBrowser opens url with the platform's opener.
 func openBrowser(url string) error {
 	opener := "xdg-open"
@@ -89,7 +81,7 @@ func (b *browserFrontEnd) Begin(ctx context.Context, cfg *config.ConfigFile, nam
 		Ctx:           runCtx,
 		Events:        runevents.New(log, server),
 		Log:           log,
-		Prompts:       browserPrompts(server),
+		Prompts:       browserAdapter{server},
 		AlwaysPrompts: true,
 		Done: func(ctx context.Context) bool {
 			server.ClearInterrupt()

@@ -9,7 +9,6 @@ import (
 	"github.com/jakesmd/hobnob/internal/cli"
 	"github.com/jakesmd/hobnob/internal/config"
 	"github.com/jakesmd/hobnob/internal/runevents"
-	"github.com/jakesmd/hobnob/internal/runner"
 	"github.com/jakesmd/hobnob/internal/tui"
 )
 
@@ -40,7 +39,7 @@ func (t *terminalFrontEnd) Begin(ctx context.Context, _ *config.ConfigFile, _ st
 		Ctx:     ctx,
 		Events:  runevents.New(log),
 		Log:     log,
-		Prompts: runner.TerminalPrompts(),
+		Prompts: terminalAdapter{log, t.app.TerminalPrompts},
 		Done:    func(context.Context) bool { return false },
 	}, nil
 }

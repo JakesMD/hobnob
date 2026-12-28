@@ -10,7 +10,6 @@ import (
 
 	"github.com/jakesmd/hobnob/internal/config"
 	"github.com/jakesmd/hobnob/internal/runevents"
-	"github.com/jakesmd/hobnob/internal/runner"
 	"github.com/jakesmd/hobnob/internal/scope"
 	"github.com/jakesmd/hobnob/internal/tui"
 )
@@ -62,10 +61,9 @@ func (f *fakeFrontEnd) Begin(ctx context.Context, cfg *config.ConfigFile, name s
 		return frontRun{}, f.beginErr
 	}
 	return frontRun{
-		Ctx:     ctx,
-		Events:  runevents.New(outcomeRecorder{outcomes: &f.outcomes}),
-		Log:     tui.NewRunLog(os.Stdout, os.Stderr),
-		Prompts: runner.TerminalPrompts(),
+		Ctx:    ctx,
+		Events: runevents.New(outcomeRecorder{outcomes: &f.outcomes}),
+		Log:    tui.NewRunLog(os.Stdout, os.Stderr),
 		Done: func(context.Context) bool {
 			f.waits++
 			again := len(f.again) > 0 && f.again[0]

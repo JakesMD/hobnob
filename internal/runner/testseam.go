@@ -4,15 +4,6 @@ import (
 	"time"
 )
 
-// SetPrompts substitutes the terminal prompt implementations that
-// TerminalPrompts returns, and returns a func that restores them. Test-only
-// seam: a caller handing ExecuteTask its own Prompts is unaffected.
-func SetPrompts(ask AskFunc, say SayPromptFunc) (restore func()) {
-	orig := terminalPrompts
-	terminalPrompts = Prompts{Ask: ask, Say: say}
-	return func() { terminalPrompts = orig }
-}
-
 // SetLeftoverGrace shortens how long a run: step's leftover processes get
 // after SIGTERM before they're killed, and returns a func that restores it.
 // Test-only seam.

@@ -255,23 +255,24 @@ func (l *RunLog) outputPrefix(task string) string { return lead(task, SInfo.Rend
 
 // Output returns the writers for a command's stdout and stderr, each line
 // prefixed "task │".
-func (l *RunLog) Output(task string) (stdout, stderr *LineWriter) {
+func (l *RunLog) Output(task string) (stdout, stderr runevents.OutputWriter) {
 	prefix := l.outputPrefix(task)
 	if l.live == nil {
 		return NewLineWriter(l.stdout, prefix), NewLineWriter(l.stderr, prefix)
 	}
+	var out, errOut *LineWriter
 	restart := func() []byte {
-		stdout.Restart()
-		stderr.Restart()
+		out.Restart()
+		errOut.Restart()
 		return []byte(prefix)
 	}
-	stdout = NewLineWriter(liveWriter{l.live, l.stdout, restart}, prefix)
-	stderr = NewLineWriter(liveWriter{l.live, l.stderr, restart}, prefix)
+	out = NewLineWriter(liveWriter{l.live, l.stdout, restart}, prefix)
+	errOut = NewLineWriter(liveWriter{l.live, l.stderr, restart}, prefix)
 	if l.screen != nil {
 		width := func() int { cols, _ := l.screen.Size(); return cols }
-		stdout.Watch(width)
-		stderr.Watch(width)
-		stdout.now, stderr.now = l.live.now, l.live.now
+		out.Watch(width)
+		errOut.Watch(width)
+		out.now, errOut.now = l.live.now, l.live.now
 	}
-	return stdout, stderr
+	return out, errOut
 }

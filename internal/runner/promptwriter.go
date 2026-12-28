@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"io"
 
-	"github.com/jakesmd/hobnob/internal/tui"
+	"github.com/jakesmd/hobnob/internal/runevents"
 )
 
 // promptWriter keeps a --quiet step's output in held but shows a trailing
@@ -12,7 +12,7 @@ import (
 // read, sudo and [y/N] don't look hung. Whole lines stay hidden.
 type promptWriter struct {
 	held  io.Writer
-	shown *tui.LineWriter
+	shown runevents.OutputWriter
 
 	open bool // a partial line is showing
 }

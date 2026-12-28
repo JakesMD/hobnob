@@ -149,7 +149,7 @@ func (m pathModel) renderRow(rows []pathRow) func(i int) string {
 
 func (m pathModel) finished() error {
 	if m.quit {
-		return fmt.Errorf("aborted")
+		return errAborted
 	}
 	return nil
 }

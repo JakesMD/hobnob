@@ -40,7 +40,7 @@ func TestExecRun_PTY_CtxCancelled_KillsWholeProcessGroup(t *testing.T) {
 
 	// Act
 	log := watchedLog()
-	err := ExecuteTask(ctx, "t", scope.New(), nil, cfg, true, dir, runevents.New(log), log, TerminalPrompts())
+	err := ExecuteTask(ctx, "t", scope.New(), nil, cfg, true, dir, runevents.New(log), log, nil)
 
 	// Assert
 	if !errors.Is(err, ErrInterrupted) {
@@ -67,7 +67,7 @@ func TestKillRunningStep_PTY_ForceKillsGroupThatIgnoredSIGTERM(t *testing.T) {
 	log := watchedLog()
 	done := make(chan error, 1)
 	go func() {
-		done <- ExecuteTask(ctx, "t", scope.New(), nil, cfg, true, dir, runevents.New(log), log, TerminalPrompts())
+		done <- ExecuteTask(ctx, "t", scope.New(), nil, cfg, true, dir, runevents.New(log), log, nil)
 	}()
 	time.Sleep(150 * time.Millisecond) // let ctx cancel and the ignored SIGTERM land
 

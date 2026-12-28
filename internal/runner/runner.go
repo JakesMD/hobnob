@@ -14,7 +14,6 @@ import (
 	"github.com/jakesmd/hobnob/internal/literal"
 	"github.com/jakesmd/hobnob/internal/runevents"
 	"github.com/jakesmd/hobnob/internal/scope"
-	"github.com/jakesmd/hobnob/internal/tui"
 	"github.com/jakesmd/hobnob/internal/value"
 )
 
@@ -35,18 +34,6 @@ func (e reportedError) Unwrap() error { return e.err }
 func Reported(err error) bool {
 	var reported reportedError
 	return errors.As(err, &reported)
-}
-
-// wrapPromptErr classifies the error of a prompt for what: one caused by
-// ctx cancellation (the prompt was torn down mid-input, e.g. a SIGTERM
-// arriving while a get: step is blocked waiting on the user) becomes
-// ErrInterrupted so callers treat it like any other graceful-shutdown exit,
-// rather than an ordinary "aborted" prompt failure.
-func wrapPromptErr(what string, err error) error {
-	if tui.IsInterrupted(err) {
-		return fmt.Errorf("%w: %v", ErrInterrupted, err)
-	}
-	return fmt.Errorf("%s: %w", what, err)
 }
 
 // runningStepMu guards runningStepPID. execRun clears the PID before reaping
@@ -131,7 +118,7 @@ type execCtx struct {
 	dir        string
 	memo       *callMemo
 	events     *runevents.Stream
-	log        *tui.RunLog
+	log        Log
 	prompts    Prompts
 	softs      *int
 }
@@ -162,8 +149,8 @@ func CheckTask(taskName string, cfg *config.ConfigFile) error {
 // executes) and no longer, and the jobs its run: steps leave running, which
 // get SIGTERM as soon as ctx is cancelled and are stopped before it returns.
 // Every event of the run goes to events, ending with its outcome; log is the
-// terminal's side of it: output, PTY size and prompt pauses.
-func ExecuteTask(ctx context.Context, taskName string, scope *scope.Scope, fileScopes scope.FileScopes, cfg *config.ConfigFile, noPrompts bool, parentDir string, events *runevents.Stream, log *tui.RunLog, prompts Prompts) (err error) {
+// front end's side of it: output and PTY size.
+func ExecuteTask(ctx context.Context, taskName string, scope *scope.Scope, fileScopes scope.FileScopes, cfg *config.ConfigFile, noPrompts bool, parentDir string, events *runevents.Stream, log Log, prompts Prompts) (err error) {
 	defer func() { events.Finish(err, errors.Is(err, ErrInterrupted)) }()
 	if _, _, err := resolveTask(taskName, cfg); err != nil {
 		return err
