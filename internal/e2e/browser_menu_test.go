@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
@@ -42,7 +43,7 @@ func TestE2E_Browser_MenuShowsItsOptionsAndDefaultAndTakesOneChoice(t *testing.T
 	// Assert
 	res.OK(t)
 	res.Out(t, "t │ colour=blue")
-	if p := asked.Prompt; p.Kind != browser.KindMenu || p.Multi || !slices.Equal(p.Options, []string{"red", "green", "blue"}) || p.Default != "green" || !p.HasDefault {
+	if p := asked.Prompt; p.Layout != ask.LayoutClosedMenu || p.Multi || !slices.Equal(p.Options, []string{"red", "green", "blue"}) || !slices.Equal(p.Start.Picks, []string{"green"}) {
 		t.Errorf("prompt = %+v", p)
 	}
 	if want := []browser.RailEntry{{Label: "Favourite colour?", Value: "blue"}}; !equalRail(done.Rail.Answers, want) {
@@ -81,7 +82,7 @@ func TestE2E_Browser_MultiMenuHasItsDefaultTickedAndTakesSeveralChoices(t *testi
 	// Assert
 	res.OK(t)
 	res.Out(t, "t │ apps=Slack,Notion")
-	if p := asked.Prompt; !p.Multi || !slices.Equal(p.Defaults, []string{"Zoom"}) {
+	if p := asked.Prompt; !p.Multi || !slices.Equal(p.Start.Picks, []string{"Zoom"}) {
 		t.Errorf("prompt = %+v", p)
 	}
 	if len(done.Rail.Answers) != 1 || done.Rail.Answers[0].Value != "Slack, Notion" {

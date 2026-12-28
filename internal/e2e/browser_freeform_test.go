@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
@@ -38,7 +39,7 @@ func TestE2E_Browser_FreeformMenuSaysItTakesTypedAnswersAndStartsOnATypedDefault
 	// Assert
 	res.OK(t)
 	res.Out(t, "t │ branch=fix/other")
-	if p := asked.Prompt; !p.Freeform || p.Default != "fix/empty" || !p.HasDefault || !slices.Equal(p.Options, []string{"main", "develop"}) {
+	if p := asked.Prompt; p.Layout != ask.LayoutFreeformSingle || p.Start.Text != "fix/empty" || !p.Start.OnText || !slices.Equal(p.Options, []string{"main", "develop"}) {
 		t.Errorf("prompt = %+v", p)
 	}
 	if len(done.Rail.Answers) != 1 || done.Rail.Answers[0].Value != "fix/other" {
@@ -134,10 +135,10 @@ func TestE2E_Browser_SecretFreeformDefaultReachesThePageOnlyAsTheOptionItNames(t
 	option.OK(t)
 	option.Out(t, "key=staging")
 	raw, _ := json.Marshal(typedAsked)
-	if strings.Contains(string(raw), "hunter2") || !typedAsked.Prompt.HasDefault {
+	if strings.Contains(string(raw), "hunter2") || !typedAsked.Prompt.TextHidden {
 		t.Errorf("typed default's snapshot = %s", raw)
 	}
-	if p := optionAsked.Prompt; p.Default != "staging" || !p.HasDefault {
+	if p := optionAsked.Prompt; !slices.Equal(p.Start.Picks, []string{"staging"}) || p.Start.OnText || p.TextHidden {
 		t.Errorf("option default's prompt = %+v", p)
 	}
 }

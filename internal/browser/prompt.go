@@ -13,14 +13,9 @@ import (
 	"github.com/jakesmd/hobnob/internal/value"
 )
 
-// Kinds of prompt a Snapshot can carry.
-const (
-	KindText = "text"
-	// KindMenu offers options, one choice or several.
-	KindMenu = "menu"
-	// KindSay is a say: step's message: Info, with only Continue to answer it.
-	KindSay = "say"
-)
+// LayoutSay is the layout of a say: step's message: Info, with only Continue to
+// answer it. Every other prompt has its question's layout.
+const LayoutSay ask.Layout = "say"
 
 // maskedAnswer stands for a secret answer on the rail.
 const maskedAnswer = "••••"
@@ -30,42 +25,28 @@ const maskedAnswer = "••••"
 type Prompt struct {
 	// ID tells one asking from the next, so an answer to a prompt that has
 	// since gone is refused rather than given to its successor.
-	ID      int    `json:"id"`
-	Kind    string `json:"kind"`
-	VarName string `json:"varName"`
-	Info    string `json:"info"`
-	// Default is empty for a secret's typed text, which never reaches the
-	// page; HasDefault says there is one.
-	Default    string `json:"default,omitempty"`
-	HasDefault bool   `json:"hasDefault,omitempty"`
-	Secret     bool   `json:"secret,omitempty"`
-	Optional   bool   `json:"optional,omitempty"`
+	ID      int        `json:"id"`
+	Layout  ask.Layout `json:"layout"`
+	VarName string     `json:"varName"`
+	Info    string     `json:"info"`
+	// Start is the question's, less the text a secret withholds from the
+	// page: its Text is empty and each of its Entries is "".
+	Start ask.Start `json:"start"`
+	// TextHidden says Start had a Text that was withheld.
+	TextHidden bool `json:"textHidden,omitempty"`
+	Secret     bool `json:"secret,omitempty"`
+	Optional   bool `json:"optional,omitempty"`
 	// Refusal is why the last answer was refused, empty when none was.
 	Refusal string `json:"refusal,omitempty"`
 	// Picker is the folder listing of a picker prompt.
 	Picker *Picker `json:"picker,omitempty"`
 	// Multi says several may be chosen, in a menu or a picker.
 	Multi bool `json:"multi,omitempty"`
-	// Freeform says a menu also takes typed answers. Its Default is then
-	// the option the prompt starts on, or else the text it starts with.
-	Freeform bool `json:"freeform,omitempty"`
-	// Options and Defaults belong to a menu: what it offers and the options
-	// ticked to start with.
+	// Options is what a menu offers.
 	Options []string `json:"options,omitempty"`
 	// Hints is each option's info, in Options' order, "" for none; absent
 	// when no option has one.
-	Hints    []string `json:"hints,omitempty"`
-	Defaults []string `json:"defaults,omitempty"`
-	// Entries are the typed entries a multi prompt starts with, ticked. A
-	// secret's entries carry no text: the page names one by its ID.
-	Entries []TypedEntry `json:"entries,omitempty"`
-}
-
-// TypedEntry is a typed entry of a multi prompt. ID is a handle hobnob gave it,
-// which the page sends back to tick it; Text is empty for a secret.
-type TypedEntry struct {
-	ID   int    `json:"id"`
-	Text string `json:"text,omitempty"`
+	Hints []string `json:"hints,omitempty"`
 }
 
 // judge decides an answer's JSON value: a non-empty refusal keeps the prompt
@@ -92,7 +73,7 @@ var errNoSuchPrompt = errors.New("no such prompt is open")
 
 // ask shows p and blocks until it is answered, skipped or ctx ends. The
 // answer itself reaches the caller through what judge captures. Menus and
-// pickers call it with their own Kind, fields and judge.
+// pickers call it with their own fields and judge.
 func (s *state) ask(ctx context.Context, p Prompt, judge judge, configure ...func(*openPrompt)) (skipped bool, err error) {
 	open := &openPrompt{Prompt: p, judge: judge, done: make(chan promptOutcome, 1)}
 	for _, apply := range configure {
@@ -241,34 +222,33 @@ func (s *state) settle(open *openPrompt, change func()) error {
 	return err
 }
 
-// PromptAsk puts q to the person in the page: a menu when it has options,
-// else a text field. The page only reads
-// what the person did into an ask.Answer; q's judge rules on it. A secret
-// is masked on the rail, and its default never reaches the page.
+// PromptAsk puts q to the person in the page, which shows it by q's layout.
+// The page only reads what the person did into an ask.Answer; q's judge rules
+// on it. A secret is masked on the rail, and its typed start never reaches the
+// page.
 func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, error) {
-	if q.Path != nil {
-		return s.promptPath(ctx, q)
-	}
-	prompt := Prompt{VarName: q.VarName, Info: q.Info, Secret: q.Secret, Optional: q.Optional, Multi: q.Multi}
-	read := readText
-	var typed []string
+	prompt := Prompt{Layout: q.Layout, VarName: q.VarName, Info: q.Info, Secret: q.Secret, Optional: q.Optional, Multi: q.Multi}
+	var read func(json.RawMessage) (ask.Answer, string)
 	var configure []func(*openPrompt)
-	if q.IsMenu() || q.Multi {
-		prompt.Kind, prompt.Options, prompt.Freeform = KindMenu, q.Options, q.TakesText()
+	switch q.Layout {
+	case ask.LayoutPicker:
+		return s.promptPath(ctx, q)
+	case ask.LayoutTextBox:
+		prompt.Start, prompt.TextHidden = shownStart(q)
+		read = readText
+	default:
+		prompt.Start, prompt.TextHidden = shownStart(q)
+		prompt.Options = q.Options
 		if len(q.Hints) > 0 {
 			for _, option := range q.Options {
 				prompt.Hints = append(prompt.Hints, q.Hints[option])
 			}
 		}
-		typed = startMenu(&prompt, q)
+		// The page names a typed entry by its place in this list.
+		typed := slices.Clone(q.Start.Entries)
 		read = readPicks(q.Multi, &typed)
-		if q.Multi && prompt.Freeform {
+		if q.Layout == ask.LayoutFreeformMulti || q.Layout == ask.LayoutMultiText {
 			configure = append(configure, func(open *openPrompt) { open.add = adder(q, &typed) })
-		}
-	} else {
-		prompt.Kind, prompt.HasDefault = KindText, q.Start.Text != ""
-		if !q.Secret {
-			prompt.Default = q.Start.Text
 		}
 	}
 	var answer value.Value
@@ -300,35 +280,20 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 	return answer, nil
 }
 
-// startMenu says where a menu opens, and returns the typed entries the
-// server keeps for the page to name by handle. A starting option is chosen or
-// ticked, secret or not. A freeform menu's secret typed default stays off the
-// page: a single choice shows only that there is one, and a multi prompt shows
-// each as a handle without text.
-func startMenu(prompt *Prompt, q ask.Question) []string {
-	hidden := q.Secret && q.TakesText()
-	switch {
-	case q.Multi && hidden:
-		prompt.Defaults = q.Start.Picks
-		for i := range q.Start.Entries {
-			prompt.Entries = append(prompt.Entries, TypedEntry{ID: i})
-		}
-		return slices.Clone(q.Start.Entries)
-	case q.Multi:
-		prompt.Defaults = q.Start.Picks
-		for i, entry := range q.Start.Entries {
-			prompt.Entries = append(prompt.Entries, TypedEntry{ID: i, Text: entry})
-		}
-		return slices.Clone(q.Start.Entries)
-	case len(q.Start.Picks) > 0:
-		prompt.Default, prompt.HasDefault = q.Start.Picks[0], true
-	case q.Freeform && q.Start.Text != "":
-		prompt.HasDefault = true
-		if !hidden {
-			prompt.Default = q.Start.Text
-		}
+// shownStart is q's start as the page gets it. A secret's typed text stays
+// with hobnob: textHidden says there was some on a text box or typing row, and
+// each typed entry is left blank. An option a secret starts on is sent, as it
+// is on screen anyway.
+func shownStart(q ask.Question) (start ask.Start, textHidden bool) {
+	start = q.Start
+	if !q.Secret {
+		return start, false
 	}
-	return nil
+	textHidden, start.Text = start.Text != "", ""
+	if len(start.Entries) > 0 {
+		start.Entries = make([]string, len(start.Entries))
+	}
+	return start, textHidden
 }
 
 // adder rules on text added to a multi prompt, keeping each new entry in
@@ -435,7 +400,7 @@ func shown(answer value.Value) string {
 
 // PromptSay shows message in the page until the person continues.
 func (s *state) PromptSay(ctx context.Context, message, _ string) error {
-	_, err := s.ask(ctx, Prompt{Kind: KindSay, Info: message}, func(json.RawMessage) (RailEntry, string, bool) {
+	_, err := s.ask(ctx, Prompt{Layout: LayoutSay, Info: message}, func(json.RawMessage) (RailEntry, string, bool) {
 		return RailEntry{}, "", true
 	})
 	return err

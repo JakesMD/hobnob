@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
@@ -40,7 +41,7 @@ func TestE2E_Browser_MultiFreeformStartsWithItsEntriesAndTakesAddedOnesInTheOrde
 	res.OK(t)
 	res.Out(t, "t │ labels=bug|chore|wip|zed|alpha")
 	p := asked.Prompt
-	if len(p.Entries) != 1 || p.Entries[0].Text != "wip" || len(p.Defaults) != 1 || p.Defaults[0] != "docs" {
+	if !slices.Equal(p.Start.Entries, []string{"wip"}) || !slices.Equal(p.Start.Picks, []string{"docs"}) {
 		t.Errorf("starting prompt = %+v", p)
 	}
 	if first.Text != "zed" || second.Text != "alpha" || again.ID == nil || *again.ID != *first.ID {
@@ -105,7 +106,7 @@ func TestE2E_Browser_AddingAnEntryThatFailsMatchIsRefusedWithTheReasonAndTheProm
 	if !strings.Contains(refused.Prompt.Refusal, `"localhost" must match`) || !strings.Contains(bad.Refusal, "localhost") || bad.ID != nil {
 		t.Errorf("refusal = %q, reply = %+v", refused.Prompt.Refusal, bad)
 	}
-	if asked.Prompt.Kind != browser.KindMenu || !asked.Prompt.Multi || !asked.Prompt.Freeform || len(asked.Prompt.Options) != 0 {
+	if asked.Prompt.Layout != ask.LayoutMultiText || !asked.Prompt.Multi || len(asked.Prompt.Options) != 0 {
 		t.Errorf("multi text prompt = %+v", asked.Prompt)
 	}
 }
@@ -159,7 +160,7 @@ func TestE2E_Browser_UntickingAStartingEntryDropsIt(t *testing.T) {
 	c := Case{Yml: yml, Args: []string{"--browser", "t"}, Browser: func(b *Browser) {
 		tab := b.Open()
 		asked = tab.Screen(browser.ScreenPrompt)
-		b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": picked(nil, []int{asked.Prompt.Entries[1].ID}, "")})
+		b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": picked(nil, []int{1}, "")})
 		tab.Screen(browser.ScreenDone)
 	}}
 
@@ -169,8 +170,8 @@ func TestE2E_Browser_UntickingAStartingEntryDropsIt(t *testing.T) {
 	// Assert
 	res.OK(t)
 	res.Out(t, "t │ tags=y")
-	if len(asked.Prompt.Entries) != 2 || asked.Prompt.Entries[0].Text != "x" {
-		t.Errorf("entries = %+v", asked.Prompt.Entries)
+	if len(asked.Prompt.Start.Entries) != 2 || asked.Prompt.Start.Entries[0] != "x" {
+		t.Errorf("entries = %q", asked.Prompt.Start.Entries)
 	}
 }
 
@@ -197,7 +198,7 @@ func TestE2E_Browser_SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAdd
 		tab := b.Open()
 		asked = tab.Screen(browser.ScreenPrompt)
 		reply = b.Add(asked.Prompt.ID, " added-secret ")
-		keep := []int{asked.Prompt.Entries[0].ID, *reply.ID}
+		keep := []int{0, *reply.ID}
 		b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": picked([]string{"dev"}, keep, "")})
 		tab.Screen(browser.ScreenDone)
 	}}
@@ -211,8 +212,8 @@ func TestE2E_Browser_SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAdd
 	if strings.Contains(string(raw), "hunter2") {
 		t.Errorf("snapshot = %s", raw)
 	}
-	if len(asked.Prompt.Entries) != 1 || asked.Prompt.Entries[0].Text != "" || !slices.Equal(asked.Prompt.Defaults, []string{"staging"}) {
-		t.Errorf("entries = %+v, defaults = %v", asked.Prompt.Entries, asked.Prompt.Defaults)
+	if !slices.Equal(asked.Prompt.Start.Entries, []string{""}) || !slices.Equal(asked.Prompt.Start.Picks, []string{"staging"}) {
+		t.Errorf("start = %#v", asked.Prompt.Start)
 	}
 	if strings.Contains(reply.Raw, "secret") || reply.Text != "" || strings.Contains(reply.Raw, "14") {
 		t.Errorf("reply = %s", reply.Raw)
