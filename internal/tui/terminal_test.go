@@ -5,7 +5,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/config"
 )
 
 func TestCtrlCAtAPromptIsAnInterruption(t *testing.T) {
@@ -17,9 +17,11 @@ func TestCtrlCAtAPromptIsAnInterruption(t *testing.T) {
 		name  string
 		model tea.Model
 	}{
-		{"text box", newPromptModel(ask.Question{})},
-		{"menu", newPromptModel(ask.Question{Options: []string{"a"}})},
-		{"picker", newPathModel(ask.Question{Path: &ask.PathRules{Invoke: t.TempDir()}})},
+		{"text box", newPromptModel(asked(config.GetEntry{VarName: "X"}))},
+		{"closed menu", newPromptModel(asked(config.GetEntry{VarName: "X", FromList: []string{"a"}}))},
+		{"freeform menu", newPromptModel(asked(config.GetEntry{VarName: "X", FromList: []string{"a"}, Freeform: true}))},
+		{"multi text", newPromptModel(asked(config.GetEntry{VarName: "X", Multi: true}))},
+		{"picker", newPathModel(asked(config.GetEntry{VarName: "X", Type: config.GetTypeFile}))},
 		{"say", newSayModel(card{})},
 	}
 	for _, test := range tests {
