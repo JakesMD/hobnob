@@ -3,7 +3,6 @@ package tui
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/value"
@@ -42,10 +41,17 @@ type promptedModel interface {
 	closed() bool
 }
 
+// askingModel is a prompt model that asks a question, and so ends in an
+// answer or an error.
+type askingModel interface {
+	promptedModel
+	result() (value.Value, error)
+}
+
 // Ask shows q: a picker, or else the prompt model in q's layout. It returns
 // what q's judge accepted, or the empty value for a skipped optional question.
 func (t Terminal) Ask(ctx context.Context, q ask.Question) (value.Value, error) {
-	var model promptedModel = newPromptModel(q)
+	var model askingModel = newPromptModel(q)
 	if q.Layout == ask.LayoutPicker {
 		model = newPathModel(q)
 	}
@@ -53,13 +59,7 @@ func (t Terminal) Ask(ctx context.Context, q ask.Question) (value.Value, error) 
 	if err != nil {
 		return value.Value{}, err
 	}
-	switch final := result.(type) {
-	case promptModel:
-		return final.answer, final.finished()
-	case pathModel:
-		return final.answer, final.finished()
-	}
-	return value.Value{}, fmt.Errorf("unexpected prompt model %T", result)
+	return result.(askingModel).result()
 }
 
 // Say shows message in a card and waits for Enter.

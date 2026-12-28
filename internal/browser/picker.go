@@ -1,7 +1,6 @@
 package browser
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -9,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/jakesmd/hobnob/internal/ask"
-	"github.com/jakesmd/hobnob/internal/value"
 )
 
 // Picker is a picker prompt's own part of the snapshot: the Finder-style
@@ -119,48 +117,14 @@ func readPaths(multi bool) func(json.RawMessage) (ask.Answer, string) {
 	}
 }
 
-// promptPath asks for a file or folder in the page. The page only reads what
-// the person picked into an ask.Answer; q's judge rules on it, as it does
-// for the terminal.
-func (s *state) promptPath(ctx context.Context, q ask.Question) (value.Value, error) {
-	view := newPickerView(*q.Path)
-	open, selected := view.rules.Opening(q.Multi)
-	p := Prompt{Layout: q.Layout, VarName: q.VarName, Info: q.Info, Optional: q.Optional,
-		Multi: q.Multi, Picker: view.view(open, selected)}
-	read := readPaths(q.Multi)
-	var answer value.Value
-	skipped, err := s.askPicker(ctx, p, view, func(raw json.RawMessage) (RailEntry, string, bool) {
-		given, refusal := read(raw)
-		if refusal != "" {
-			return RailEntry{}, refusal, false
-		}
-		verdict := q.Judge(given)
-		if verdict.Refusal != "" {
-			return RailEntry{}, verdict.Refusal, false
-		}
-		if verdict.Skipped {
-			return RailEntry{}, "", true
-		}
-		answer = verdict.Value
-		entry := RailEntry{Label: label(q.Info, q.VarName), Value: shown(answer)}
-		if q.Secret {
-			entry.Value = maskedAnswer
-		}
-		return entry, "", false
-	}, ruling(q, read))
-	if err != nil {
-		return value.Value{}, err
-	}
-	if skipped {
-		return q.Judge(ask.Answer{}).Value, nil
-	}
-	return answer, nil
-}
-
-// askPicker is ask for a picker, which can also change its open folder.
-func (s *state) askPicker(ctx context.Context, p Prompt, view pickerView, judge judge, configure ...func(*openPrompt)) (bool, error) {
-	selected := p.Picker.Selected
-	return s.ask(ctx, p, judge, append(configure, func(open *openPrompt) {
+// showPicker puts a picker's opening listing on p, and returns what lets the
+// page open its other folders.
+func (s *state) showPicker(p *Prompt, rules ask.PathRules) func(*openPrompt) {
+	view := newPickerView(rules)
+	open, selected := view.rules.Opening(p.Multi)
+	p.Picker = view.view(open, selected)
+	selected = p.Picker.Selected
+	return func(open *openPrompt) {
 		open.browse = func(path string) error {
 			info, err := os.Stat(path)
 			if err != nil || !info.IsDir() || !filepath.IsAbs(path) {
@@ -169,7 +133,7 @@ func (s *state) askPicker(ctx context.Context, p Prompt, view pickerView, judge 
 			listing := view.view(filepath.Clean(path), selected)
 			return s.settle(open, func() { open.Picker = listing })
 		}
-	})...)
+	}
 }
 
 type openRequest struct {
