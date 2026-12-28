@@ -10,6 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/browser"
 	"github.com/jakesmd/hobnob/internal/runevents"
 	"github.com/jakesmd/hobnob/internal/runner"
 	"github.com/jakesmd/hobnob/internal/termsim"
@@ -56,6 +57,32 @@ func TestTerminalAdapterReadsAKilledPromptAsAnInterruption(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestBrowserAdapterReadsACancelledPromptAsAnInterruption(t *testing.T) {
+	// given a page prompt, when the run is cancelled while it is up, then the
+	// adapter asks and says with the runner's interruption (why: cancelling
+	// must end the run the same way in both front ends)
+	// Arrange
+	server, err := browser.Listen(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	adapter := browserAdapter{server}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	// Act
+	_, askErr := adapter.Ask(ctx, ask.Question{Layout: ask.LayoutTextBox})
+	sayErr := adapter.Say(ctx, "hello", "t")
+
+	// Assert
+	for _, err := range []error{askErr, sayErr} {
+		if !errors.Is(err, runner.ErrInterrupted) {
+			t.Errorf("err = %v, want interrupted", err)
+		}
 	}
 }
 

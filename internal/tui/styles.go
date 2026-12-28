@@ -1,19 +1,6 @@
 package tui
 
-import (
-	"context"
-	"errors"
-
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-)
-
-// IsInterrupted reports whether err came from the person stopping at a prompt
-// with CTRL+C, or from the prompt being torn down by ctx cancellation (a
-// tea.Program's WithContext, or a browser prompt's context).
-func IsInterrupted(err error) bool {
-	return errors.Is(err, errAborted) || errors.Is(err, tea.ErrProgramKilled) || errors.Is(err, context.Canceled)
-}
+import "github.com/charmbracelet/lipgloss"
 
 var (
 	SLabel   = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("14"))

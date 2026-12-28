@@ -18,6 +18,12 @@ var errAborted = errors.New("aborted")
 // errScriptEnded is a key script that returned with its prompt still open.
 var errScriptEnded = errors.New("the key script ended with the prompt still open")
 
+// IsInterrupted reports whether err came from the person stopping at a terminal
+// prompt with CTRL+C, or from the prompt being torn down by ctx cancellation.
+func IsInterrupted(err error) bool {
+	return errors.Is(err, errAborted) || errors.Is(err, tea.ErrProgramKilled) || errors.Is(err, context.Canceled)
+}
+
 // Terminal asks on the terminal the run is on.
 type Terminal struct {
 	// Keys, when set, is where prompts get their key presses instead of the
