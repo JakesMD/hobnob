@@ -9,6 +9,7 @@ import (
 func TestE2E_Browser_AcceptedTextDefaultKeepsItsTabsAndNewlines(t *testing.T) {
 	// given text defaults holding a tab and a newline, secret and on a freeform typing row too, when the page continues each prompt as it opened or prompts are off, then the variable is the same exact text
 	// (why: an input on the page cannot hold a newline, but must not rewrite the answer)
+	// Arrange
 	const yml = `
 		tasks:
 		  t:
