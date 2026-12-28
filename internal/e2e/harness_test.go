@@ -391,6 +391,12 @@
 // 366. leave the status line up while a prompt is open (drop the Pause in app.terminalAdapter.Ask) -> app/prompts_test.go (TerminalAdapterTakesTheStatusLineDownWhileAPromptIsUp)
 // 367. pass a prompt's error on unread in app.runError -> app/prompts_test.go (TerminalAdapterReadsAKilledPromptAsAnInterruption)
 // 368. leave errAborted out of tui.IsInterrupted -> tui/terminal_test.go (CtrlCAtAPromptIsAnInterruption)
+// 369. leave the layout off the page's prompt in browser.state.PromptAsk -> browser_layout_test.go (EveryLayoutReachesThePageWithItsStart)
+// 370. leave TextHidden unset for a secret's withheld text in browser.shownStart -> browser_layout_test.go (EveryLayoutReachesThePageWithItsStart)
+// 371. start a freeform single on its first option although it starts on text, in page.html menu() menuDraft -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 372. start the typed entries unticked in page.html menu() menuDraft     -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 373. show multi text as a text box in page.html ask                     -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 374. give multi text no typing row in page.html menu() adding           -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 package e2e
 
 import (
