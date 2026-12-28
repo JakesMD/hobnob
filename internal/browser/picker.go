@@ -12,9 +12,6 @@ import (
 	"github.com/jakesmd/hobnob/internal/value"
 )
 
-// KindPath is the prompt kind of a file or folder picker.
-const KindPath = "path"
-
 // Picker is a picker prompt's own part of the snapshot: the Finder-style
 // column view down to the open folder.
 type Picker struct {
@@ -139,7 +136,7 @@ func readPaths(multi bool) func(json.RawMessage) (ask.Answer, string) {
 func (s *state) promptPath(ctx context.Context, q ask.Question) (value.Value, error) {
 	view := newPickerView(*q.Path)
 	open, selected := view.start(q.Multi)
-	p := Prompt{Kind: KindPath, VarName: q.VarName, Info: q.Info, Optional: q.Optional,
+	p := Prompt{Layout: q.Layout, VarName: q.VarName, Info: q.Info, Optional: q.Optional,
 		Multi: q.Multi, Picker: view.view(open, selected)}
 	read := readPaths(q.Multi)
 	var answer value.Value

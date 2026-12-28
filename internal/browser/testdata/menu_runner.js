@@ -54,11 +54,11 @@ let page = null;
 let nextID = 0;
 function open(prompt) {
   posts.length = 0; release = null;
-  const p = { id: ++nextID, kind: 'menu', varName: 'V', options: OPTIONS, freeform: true, ...prompt };
-  vm.runInContext('menuDraft = { id: null }; typingRow = false', sandbox);
+  const p = { id: ++nextID, layout: 'freeform-single', start: {}, varName: 'V', options: OPTIONS, ...prompt };
+  vm.runInContext("menuDraft = { id: null }; typingRow = false; draft = { id: null, text: '', touched: false }", sandbox);
   sandbox.snap = { screen: 'prompt', prompt: p };
-  sandbox.render = () => { page = sandbox.menu(sandbox.snap); };
-  page = sandbox.menu(sandbox.snap);
+  sandbox.render = () => { page = sandbox.ask(sandbox.snap); };
+  page = sandbox.ask(sandbox.snap);
 }
 const find = pred => page.body.flatMap(n => n ? n.all() : []).concat(page.bar.flatMap(n => n.all())).find(pred);
 const search = () => find(n => n.attrs.class === 'search menu' || n.className === 'search menu');
@@ -78,7 +78,7 @@ const lastPost = () => JSON.stringify(posts[posts.length - 1]);
 
 for (const secret of [false, true]) {
   const label = secret ? 'a secret default' : 'a default that is not an option';
-  const prompt = secret ? { secret: true, hasDefault: true } : { default: 'custom', hasDefault: true };
+  const prompt = secret ? { secret: true, textHidden: true, start: { onText: true } } : { start: { text: 'custom', onText: true } };
   const answer = secret ? 'null' : '{"text":"custom"}';
   scenario(`searching with ${label} chooses the top match, not the search text`, async ({ eq }) => {
     open(prompt); typeIn(search(), 'fix'); fire(cont(), 'click');
@@ -136,11 +136,11 @@ scenario('a search chooses its top match over text typed in the field, and clear
 });
 
 scenario('a secret default is not used after the person typed in the field and picked Other again', async ({ eq }) => {
-  open({ secret: true, hasDefault: true });
+  open({ secret: true, textHidden: true, start: { onText: true } });
   typeIn(field(), 'typed'); clickCard('alpha'); fire(other(), 'click'); fire(cont(), 'click');
   eq(lastPost(), '{"text":"typed"}');
 });
-const closed = { freeform: false };
+const closed = { layout: 'closed-menu' };
 const marked = () => cards().filter(c => c.className.split(' ').includes('at')).length;
 scenario('a single choice without a default starts on its first option, chosen', async ({ eq }) => {
   open(closed);
@@ -148,7 +148,7 @@ scenario('a single choice without a default starts on its first option, chosen',
   fire(cont(), 'click'); eq(lastPost(), '"main"');
 });
 scenario('a single choice starts on its default, chosen and not outlined', async ({ eq }) => {
-  open({ ...closed, hasDefault: true, default: 'develop' });
+  open({ ...closed, start: { picks: ['develop'] } });
   eq(JSON.stringify(optionsOn()), '["develop"]'); eq(marked(), 0);
 });
 scenario('arrow keys move a single choice and enter submits it', async ({ eq }) => {
@@ -164,7 +164,7 @@ scenario('down past the last option moves a freeform single choice to Other', as
   eq(JSON.stringify(optionsOn()), '[]'); eq(other().className, 'card other on');
 });
 scenario('esc after a search gives back the choice from before it', async ({ eq }) => {
-  open({ ...closed, hasDefault: true, default: 'develop' });
+  open({ ...closed, start: { picks: ['develop'] } });
   typeIn(search(), 'fix'); eq(JSON.stringify(optionsOn()), '["fix/empty-filter"]');
   key(search(), 'Escape'); eq(JSON.stringify(optionsOn()), '["develop"]');
 });
@@ -178,7 +178,7 @@ scenario('a closed single choice whose search matches nothing has no answer', as
   typeIn(search(), 'zzz'); eq(cont().disabled, true);
 });
 
-const secretOption = { secret: true, hasDefault: true, default: 'develop' };
+const secretOption = { secret: true, start: { picks: ['develop'] } };
 scenario('a secret default that is an option starts chosen, and enter submits it', async ({ eq }) => {
   open(secretOption);
   eq(JSON.stringify(optionsOn()), '["develop"]'); eq(field().value, '');
@@ -189,7 +189,7 @@ scenario('Other has no hidden answer when a secret default is an option', async 
   fire(other(), 'click'); eq(cont().disabled, true);
 });
 
-const multi = { multi: true, defaults: [], entries: [] };
+const multi = { layout: 'freeform-multi', multi: true };
 scenario('text typed while an add is under way stays in the field', async ({ eq }) => {
   open(multi);
   release = [];
@@ -205,12 +205,43 @@ scenario('the text of an add that is done leaves the field', async ({ eq }) => {
   eq(field().value, ''); eq(optionsOn().length, 1);
 });
 scenario('a secret multi menu shows a default that is an option ticked, with no entry beside it', async ({ eq }) => {
-  open({ ...multi, secret: true, hasDefault: true, defaults: ['docs'], entries: [], options: ['bug', 'docs'] });
+  open({ ...multi, secret: true, start: { picks: ['docs'] }, options: ['bug', 'docs'] });
   eq(JSON.stringify(optionsOn()), '["docs"]'); eq(cards().length, 2);
   clickCard('docs'); eq(JSON.stringify(optionsOn()), '[]');
   clickCard('docs'); fire(cont(), 'click');
   eq(lastPost(), '{"picks":["docs"],"entries":[],"text":""}');
 });
+
+// Each layout continued untouched posts its start, as the terminal's enter does.
+const textField = () => find(n => n.id === 'answer');
+const layouts = [
+  { name: 'a text box starts filled', prompt: { layout: 'text-box', options: undefined, start: { text: 'ada' } },
+    check: eq => { eq(textField().value, 'ada'); eq(field(), undefined); }, posts: '"ada"' },
+  { name: 'a secret text box starts empty over its hidden text', prompt: { layout: 'text-box', options: undefined, secret: true, textHidden: true },
+    check: eq => { eq(textField().value, ''); eq(textField().attrs.placeholder, '••••'); }, posts: 'null' },
+  { name: 'a closed menu starts on its pick, with no typing row', prompt: { ...closed, start: { picks: ['beta'] } },
+    check: eq => { eq(JSON.stringify(optionsOn()), '["beta"]'); eq(field(), undefined); }, posts: '"beta"' },
+  { name: 'a ticking closed menu starts with its picks ticked', prompt: { ...closed, multi: true, start: { picks: ['alpha', 'beta'] } },
+    check: eq => { eq(JSON.stringify(optionsOn()), '["alpha","beta"]'); eq(find(n => n.id === 'add-entry'), undefined); },
+    posts: '{"picks":["alpha","beta"],"entries":[],"text":""}' },
+  { name: 'a freeform single on an option starts with it chosen', prompt: { start: { picks: ['beta'] } },
+    check: eq => { eq(JSON.stringify(optionsOn()), '["beta"]'); eq(other().className, 'card other'); eq(field().value, ''); }, posts: '"beta"' },
+  { name: 'a freeform single on text starts on Other holding it', prompt: { start: { text: 'zed', onText: true } },
+    check: eq => { eq(JSON.stringify(optionsOn()), '[]'); eq(other().className, 'card other on'); eq(field().value, 'zed'); }, posts: '{"text":"zed"}' },
+  { name: 'a freeform multi starts with its picks and entries ticked', prompt: { ...multi, start: { picks: ['beta'], entries: ['zed'] } },
+    check: eq => { eq(JSON.stringify(optionsOn()), '["beta","zed"]'); eq(field().value, ''); },
+    posts: '{"picks":["beta"],"entries":[0],"text":""}' },
+  { name: 'multi text is a typing row under its entries', prompt: { layout: 'multi-text', multi: true, options: undefined, start: { entries: ['x', 'y'] } },
+    check: eq => { eq(JSON.stringify(optionsOn()), '["x","y"]'); eq(field().value, ''); eq(find(n => n.id === 'add-entry') !== undefined, true);
+      eq(find(n => n.className === 'empty'), undefined); },
+    posts: '{"picks":[],"entries":[0,1],"text":""}' },
+];
+for (const l of layouts) {
+  scenario(l.name, async ({ eq }) => {
+    open(l.prompt); l.check(eq); eq(cont().disabled, false); fire(cont(), 'click');
+    eq(lastPost(), l.posts);
+  });
+}
 
 (async () => {
   const out = [];

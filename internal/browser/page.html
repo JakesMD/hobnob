@@ -318,19 +318,19 @@ function menu(s) {
   const names = p.options || [];
   const options = names.map((name, i) => ({ name, hint: (p.hints || [])[i] || '' }));
   // A single choice has the Other card; a multi menu has the field that adds entries.
-  const typing = p.freeform && !p.multi;
-  const adding = p.freeform && p.multi;
+  const typing = p.layout === 'freeform-single';
+  const adding = p.layout === 'freeform-multi' || p.layout === 'multi-text';
   const hasField = typing || adding;
-  const hiddenDefault = p.freeform && p.secret && p.hasDefault && p.default === undefined;
+  const hiddenDefault = typing && !!p.textHidden;
   // A redraw of the same menu, such as after a refusal, gives the typing row its focus back.
   const refocus = typingRow && menuDraft.id === p.id;
   if (menuDraft.id !== p.id) {
-    const typedStart = typing && p.hasDefault && !names.includes(p.default);
+    const start = p.start, picks = [...(start.picks || [])];
     menuDraft = { id: p.id, filter: '', at: -1, typed: false,
-      picks: p.multi ? [...(p.defaults || [])] : p.hasDefault && !typedStart ? [p.default] : typedStart ? [] : names.slice(0, 1),
+      picks: p.multi || picks.length || start.onText ? picks : names.slice(0, 1),
       before: null,
-      entries: (p.entries || []).map(e => ({ id: e.id, text: e.text || '', on: true })),
-      own: typedStart, text: typedStart && !p.secret ? p.default : '' };
+      entries: (start.entries || []).map((text, id) => ({ id, text, on: true })),
+      own: !!start.onText, text: start.text || '' };
   }
   const d = menuDraft;
   let shown = [], search = null, field = null, other = null;
@@ -566,17 +566,17 @@ function say(s) {
   return { body: [el('h1', { class: 'message' }, linked(p.info))], bar: [cancelButton(), el('div', { class: 'actions' }, [next])] };
 }
 
-function ask(s) {
-  const p = s.prompt;
-  if (p.kind === 'menu') return menu(s);
-  if (p.kind === 'say') return say(s);
-  if (draft.id !== p.id) draft = { id: p.id, text: p.default || '', touched: false };
-  const send = () => { if (!next.disabled) post('answer', { id: p.id, value: p.secret && p.hasDefault && !draft.touched ? null : draft.text }); };
-  // Empty text takes the default, so only a required prompt without one waits.
+function textBox(s) {
+  const p = s.prompt, start = p.start.text || '';
+  // A start the page never got, or one the person cleared, is still an answer.
+  const hasStart = start !== '' || !!p.textHidden;
+  if (draft.id !== p.id) draft = { id: p.id, text: start, touched: false };
+  const send = () => { if (!next.disabled) post('answer', { id: p.id, value: p.textHidden && !draft.touched ? null : draft.text }); };
+  // Empty text takes the start, so only a required prompt without one waits.
   const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
-  const ready = () => { next.disabled = !p.optional && !p.hasDefault && draft.text === ''; };
+  const ready = () => { next.disabled = !p.optional && !hasStart && draft.text === ''; };
   const field = el('input', { class: 'field', type: p.secret ? 'password' : 'text', id: 'answer',
-    autocomplete: 'off', spellcheck: 'false', placeholder: p.hasDefault && p.secret ? '••••' : '',
+    autocomplete: 'off', spellcheck: 'false', placeholder: p.textHidden ? '••••' : '',
     onkeydown: (event) => { if (event.key === 'Enter') send(); } });
   field.value = draft.text;
   field.addEventListener('input', () => { draft.text = field.value; draft.touched = true; ready(); });
@@ -589,6 +589,15 @@ function ask(s) {
     body: [el('h1', {}, p.info || p.varName), field, p.refusal ? el('div', { class: 'refusal', id: 'refusal' }, p.refusal) : null],
     bar: [cancelButton(), el('div', { class: 'actions' }, buttons)],
   };
+}
+
+function ask(s) {
+  switch (s.prompt.layout) {
+    case 'picker': return picker(s);
+    case 'say': return say(s);
+    case 'text-box': return textBox(s);
+    default: return menu(s);
+  }
 }
 
 let pick = { id: null, selected: [], open: null, filter: '' };
@@ -690,7 +699,7 @@ function render() {
   if (s.screen === 'tasks') return tasks(s);
   pickedGroup = null;
   taskFilter = '';
-  const screen = s.screen === 'prompt' ? (s.prompt.kind === 'path' ? picker(s) : ask(s)) : s.screen === 'progress' ? progress(s) : result(s);
+  const screen = s.screen === 'prompt' ? ask(s) : s.screen === 'progress' ? progress(s) : result(s);
   app.replaceChildren(el('div', { class: 'shell' }, rail(s),
     el('div', { class: 'main' }, el('main', { class: 'pagebody' }, screen.body), el('footer', { class: 'bar' }, screen.bar))));
 }

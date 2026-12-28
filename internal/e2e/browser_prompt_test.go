@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
@@ -41,7 +42,7 @@ func TestE2E_Browser_TextPromptShowsInfoAndDefaultAndTakesTheAnswer(t *testing.T
 	// Assert
 	res.OK(t)
 	res.Out(t, "t │ hello=Grace")
-	if p := asked.Prompt; p.Kind != browser.KindText || p.Info != "What is your name?" || p.Default != "Ada" || p.Secret || p.Optional {
+	if p := asked.Prompt; p.Layout != ask.LayoutTextBox || p.Info != "What is your name?" || p.Start.Text != "Ada" || p.Secret || p.Optional {
 		t.Errorf("prompt = %+v", p)
 	}
 	if want := []browser.RailEntry{{Label: "What is your name?", Value: "Grace"}}; !equalRail(done.Rail.Answers, want) {
@@ -77,7 +78,7 @@ func TestE2E_Browser_SecretPromptIsHiddenAndMaskedOnTheRailAndInTheLog(t *testin
 
 	// Assert
 	res.OK(t)
-	if p := asked.Prompt; !p.Secret || p.Default != "" || !p.HasDefault {
+	if p := asked.Prompt; !p.Secret || p.Start.Text != "" || !p.TextHidden {
 		t.Errorf("prompt = %+v", p)
 	}
 	if len(done.Rail.Answers) != 1 || done.Rail.Answers[0].Label != "TOKEN" || strings.Contains(done.Rail.Answers[0].Value, "s3cret") || done.Rail.Answers[0].Value == "" {
@@ -449,7 +450,7 @@ func TestE2E_Browser_SayShowsTheMessageAndContinueGoesOn(t *testing.T) {
 	res.OK(t)
 	res.Out(t, "t » Hello Ada")
 	res.Out(t, "t │ after")
-	if p := asked.Prompt; p.Kind != browser.KindSay || p.Info != "Hello Ada" {
+	if p := asked.Prompt; p.Layout != browser.LayoutSay || p.Info != "Hello Ada" {
 		t.Errorf("prompt = %+v", p)
 	}
 	if len(done.Rail.Answers) != 0 {
