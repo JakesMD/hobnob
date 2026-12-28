@@ -42,8 +42,19 @@ vm.runInContext(script, sandbox);
 const posts = [];
 let release = null;
 let addReply = { id: 0, text: 'x' };
+// ruled lists the answers asked about, and refuse is hobnob's word on one.
+let ruled = [];
+let refuse = () => '';
+let rulings = null;
+const settle = () => new Promise(r => setImmediate(r));
 sandbox.fetch = (url, init) => {
   const body = JSON.parse(init.body);
+  if (url.startsWith('/actions/rule')) {
+    ruled.push(body.value);
+    const refusal = refuse(body.value);
+    const reply = { ok: true, json: async () => (refusal ? { refusal } : {}) };
+    return rulings ? new Promise(resolve => { rulings.push(() => resolve(reply)); }) : Promise.resolve(reply);
+  }
   if (url.startsWith('/actions/add')) {
     const reply = { ok: true, json: async () => addReply };
     return release ? new Promise(resolve => { release.push(() => resolve(reply)); }) : Promise.resolve(reply);
@@ -55,10 +66,10 @@ sandbox.fetch = (url, init) => {
 const OPTIONS = ['main', 'fix/crash-on-start', 'fix/empty-filter', 'develop', 'alpha', 'beta', 'gamma', 'delta'];
 let page = null;
 let nextID = 0;
-function open(prompt) {
-  posts.length = 0; release = null;
+function open(prompt, word = () => '') {
+  posts.length = 0; release = null; ruled = []; refuse = word; rulings = null;
   const p = { id: ++nextID, layout: 'freeform-single', start: { picks: ['main'] }, varName: 'V', options: OPTIONS, ...prompt };
-  vm.runInContext("menuDraft = { id: null }; typingRow = false; draft = { id: null, text: '', touched: false }", sandbox);
+  vm.runInContext("menuDraft = { id: null }; ruled = { id: null }; typingRow = false; draft = { id: null, text: '', touched: false }", sandbox);
   sandbox.snap = { screen: 'prompt', prompt: p };
   sandbox.render = () => { page = sandbox.ask(sandbox.snap); };
   page = sandbox.ask(sandbox.snap);
@@ -68,6 +79,9 @@ const search = () => find(n => n.attrs.class === 'search menu' || n.className ==
 const field = () => find(n => n.id === 'other-answer');
 const cont = () => find(n => n.id === 'continue');
 const cards = () => find(n => n.className === 'cards').children;
+const refusal = () => find(n => n.id === 'refusal').textContent;
+const lastRuled = () => JSON.stringify(ruled[ruled.length - 1]);
+const needsAnswer = value => (value === '' ? 'an answer is required' : '');
 const other = () => find(n => n.className.startsWith('card other'));
 const fire = (node, type, event = {}) => (node.listeners[type] || []).forEach(fn => fn({ preventDefault() {}, ...event }));
 const typeIn = (node, text) => { node.value = text; fire(node, 'input'); };
@@ -147,7 +161,7 @@ const closed = { layout: 'closed-menu' };
 const marked = () => cards().filter(c => c.className.split(' ').includes('at')).length;
 scenario('a single choice given no pick starts with none', async ({ eq }) => {
   open({ ...closed, start: {} });
-  eq(JSON.stringify(optionsOn()), '[]'); eq(cont().disabled, true);
+  eq(JSON.stringify(optionsOn()), '[]'); eq(lastRuled(), '""');
 });
 scenario('a single choice starts on the first option it is given, chosen', async ({ eq }) => {
   open(closed);
@@ -182,7 +196,9 @@ scenario('an arrow key during a search keeps the new choice when the search is c
 });
 scenario('a closed single choice whose search matches nothing has no answer', async ({ eq }) => {
   open(closed);
-  typeIn(search(), 'zzz'); eq(cont().disabled, true);
+  refuse = needsAnswer;
+  typeIn(search(), 'zzz'); await settle();
+  eq(lastRuled(), '""'); eq(cont().disabled, true); eq(refusal(), 'an answer is required');
 });
 
 const secretOption = { secret: true, start: { picks: ['develop'] } };
@@ -193,7 +209,7 @@ scenario('a secret default that is an option starts chosen, and enter submits it
 });
 scenario('Other has no hidden answer when a secret default is an option', async ({ eq }) => {
   open(secretOption);
-  fire(other(), 'click'); eq(cont().disabled, true);
+  fire(other(), 'click'); eq(lastRuled(), '{"text":""}');
 });
 
 const multi = { layout: 'freeform-multi', multi: true, start: {} };
@@ -249,6 +265,45 @@ for (const l of layouts) {
     eq(lastPost(), l.posts);
   });
 }
+
+const picker = { layout: 'picker', options: undefined, start: {},
+  picker: { type: 'file', open: '/w', selected: [], columns: [{ path: '/w', entries: [{ name: 'a.txt', pickable: true }] }] } };
+const ruledPrompts = [
+  { name: 'a text box', prompt: { layout: 'text-box', options: undefined, start: {} }, act: () => typeIn(textField(), 'x'), asks: '"x"' },
+  { name: 'a single choice', prompt: closed, act: () => clickCard('beta'), asks: '"beta"' },
+  { name: 'a multi menu', prompt: multi, act: () => typeIn(field(), 'x'), asks: '{"picks":[],"entries":[],"text":"x"}' },
+  { name: 'a picker', prompt: picker, act: () => fire(find(n => n.textContent === 'a.txt' && n.tag === 'button'), 'click'), asks: '"/w/a.txt"' },
+];
+for (const c of ruledPrompts) {
+  scenario(`${c.name} disables Continue and says why when hobnob refuses its answer`, async ({ eq }) => {
+    open(c.prompt); await settle();
+    eq(cont().disabled, false); eq(refusal(), '');
+    refuse = () => 'not that'; c.act(); await settle();
+    eq(lastRuled(), c.asks); eq(cont().disabled, true); eq(refusal(), 'not that');
+  });
+}
+scenario('a required prompt opened empty disables Continue without saying why yet', async ({ eq }) => {
+  open({ layout: 'text-box', options: undefined, start: {} }, needsAnswer); await settle();
+  eq(cont().disabled, true); eq(refusal(), '');
+});
+scenario('a start that hobnob refuses says why as the prompt opens', async ({ eq }) => {
+  open({ layout: 'text-box', options: undefined, start: { text: 'bad' } }, () => 'bad is no good'); await settle();
+  eq(refusal(), 'bad is no good');
+});
+scenario('a ruling on an answer since changed is ignored', async ({ eq }) => {
+  open({ layout: 'text-box', options: undefined, start: {} }); await settle();
+  rulings = [];
+  refuse = () => 'stale'; typeIn(textField(), 'a');
+  refuse = () => ''; typeIn(textField(), 'ab');
+  rulings[1](); await settle(); rulings[0](); await settle();
+  eq(cont().disabled, false); eq(refusal(), '');
+});
+scenario('enter sends an answer still being ruled on, and not one ruled out', async ({ eq }) => {
+  open({ layout: 'text-box', options: undefined, start: {} }, needsAnswer); await settle();
+  key(textField(), 'Enter'); eq(posts.length, 0);
+  rulings = []; typeIn(textField(), 'x'); key(textField(), 'Enter');
+  eq(lastPost(), '"x"');
+});
 
 const lines = 'a\tb\r\nc';
 const textDefaults = [

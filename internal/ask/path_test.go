@@ -142,7 +142,7 @@ func TestPathQuestion_RefusesAFailingCheckOnTheResolvedAnswer(t *testing.T) {
 }
 
 func TestPathRules_OpeningStartsAtTheDefaultAndPicksWhatFits(t *testing.T) {
-	// given defaults, when the picker opens, then it opens in the first default's folder (only a directory given to a file picker is the folder itself), picks the defaults that fit and are allowed, and otherwise opens in the nearest existing folder or the work directory
+	// given defaults, when the picker opens, then it opens in the first default's folder, or in the default itself when that is a directory, picks the defaults that fit and are allowed, and otherwise opens in the nearest existing folder or the work directory
 	// (why: terminal and page open the same way)
 
 	// Arrange
@@ -158,7 +158,8 @@ func TestPathRules_OpeningStartsAtTheDefaultAndPicksWhatFits(t *testing.T) {
 		{"no default", PathRules{}, false, root, nil},
 		{"file default", PathRules{Defaults: []string{"sub/a.txt"}}, false, at("sub"), []string{at("sub", "a.txt")}},
 		{"directory default for a file picker", PathRules{Defaults: []string{"sub"}}, false, at("sub"), nil},
-		{"directory default for a dir picker", PathRules{Dir: true, Defaults: []string{"sub"}}, false, root, []string{at("sub")}},
+		{"directory default for a dir picker", PathRules{Dir: true, Defaults: []string{"sub"}}, false, at("sub"), []string{at("sub")}},
+		{"filtered directory default still opens", PathRules{Dir: true, Defaults: []string{"sub"}, Included: func(string, bool) bool { return false }}, false, at("sub"), nil},
 		{"missing default", PathRules{Defaults: []string{"sub/deep/x.txt"}}, false, at("sub"), nil},
 		{"junk default is not picked", PathRules{Defaults: []string{"sub/.DS_Store"}}, false, at("sub"), nil},
 		{"filtered default is not picked", PathRules{Defaults: []string{"sub/b.md"}, Included: notTxt}, false, at("sub"), nil},
@@ -208,40 +209,5 @@ func TestPathRules_ListShowsWhatCanBeBrowsed(t *testing.T) {
 	}
 	if strings.Join(open, ",") != "skip+,sub-" {
 		t.Errorf("dirs = %v", open)
-	}
-}
-
-func TestPathRules_DefaultTargetIsTheFirstDefaultOfTheKindWhetherOrNotMatchAllowsIt(t *testing.T) {
-	// given defaults, when the picker looks for what to point at, then it is the first default if it exists and is of the picker's kind, even when match: filters it out
-	// (why: the person sees where the default is)
-
-	// Arrange
-	root := tree(t, "sub/a.txt", "sub/b.md")
-	at := func(parts ...string) string { return filepath.Join(append([]string{root}, parts...)...) }
-	tests := []struct {
-		name  string
-		rules PathRules
-		want  string
-	}{
-		{"no default", PathRules{}, ""},
-		{"file default", PathRules{Defaults: []string{"sub/a.txt"}}, at("sub", "a.txt")},
-		{"filtered file default", PathRules{Defaults: []string{"sub/b.md"}, Included: notTxt}, at("sub", "b.md")},
-		{"filtered dir default", PathRules{Dir: true, Defaults: []string{"sub"}, Included: func(string, bool) bool { return false }}, at("sub")},
-		{"wrong kind", PathRules{Dir: true, Defaults: []string{"sub/a.txt"}}, ""},
-		{"missing", PathRules{Defaults: []string{"sub/none.txt"}}, ""},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			rules := tt.rules
-			rules.Invoke = root
-
-			// Act
-			got := rules.DefaultTarget()
-
-			// Assert
-			if got != tt.want {
-				t.Errorf("DefaultTarget() = %q, want %q", got, tt.want)
-			}
-		})
 	}
 }

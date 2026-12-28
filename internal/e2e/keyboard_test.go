@@ -273,8 +273,9 @@ func shownOn(screen string) []string {
 func refusalOn(screen string) string {
 	lines := shownOn(screen)
 	for i, line := range lines {
-		if first, ok := strings.CutPrefix(line, "✗ "); ok {
-			return strings.Join(append([]string{first}, lines[i+1:]...), " ")
+		// A word too long for the card starts on the line below the marker.
+		if first, ok := strings.CutPrefix(line, "✗"); ok {
+			return strings.TrimSpace(strings.Join(append([]string{first}, lines[i+1:]...), " "))
 		}
 	}
 	return ""

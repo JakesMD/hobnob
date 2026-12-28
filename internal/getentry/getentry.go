@@ -133,6 +133,7 @@ func (j Judge) setRules(question *ask.Question, matcher glob.Matcher, patterns s
 		parts = append(parts, j.entry.Check)
 	}
 	question.Check = j.check(matcher)
+	question.MatchCheck = matches(matcher)
 	question.CheckDesc = strings.Join(append(parts, matchDesc(patterns)), "; ")
 }
 
@@ -145,6 +146,11 @@ func (j Judge) setCheck(question *ask.Question) {
 }
 
 func matchDesc(patterns string) string { return "must match " + patterns }
+
+// matches is matcher as a check of a whole answer.
+func matches(matcher glob.Matcher) func(value.Value) (bool, error) {
+	return func(candidate value.Value) (bool, error) { return matcher.Text(candidate.String()), nil }
+}
 
 // check is a question's Check: match: on the text of a candidate, then
 // check: with the candidate as the variable.

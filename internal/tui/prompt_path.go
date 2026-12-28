@@ -47,8 +47,8 @@ func newPathModel(q ask.Question) pathModel {
 	if q.Multi {
 		m.picks = picks
 	}
-	if target := m.rules.DefaultTarget(); target != "" {
-		m.highlight(target)
+	if len(picks) > 0 {
+		m.highlight(picks[0])
 	}
 	return m
 }
@@ -230,28 +230,27 @@ func (m pathModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch {
 		case !hasRow:
 		case m.question.Multi:
-			if row.pickable {
-				m.toggle(m.rowPath(row))
+			path := m.rowPath(row)
+			refusal := m.question.Unsendable(ask.Answer{Picks: []string{path}})
+			if refusal == "" || m.isPicked(path) {
+				m.toggle(path)
 				m.cursor++
 			} else {
-				m.errMsg = "can't pick that"
+				m.errMsg = refusal
 			}
 		case !row.here:
 			m.setText(m.dirText() + row.name)
 		}
 	case "enter":
-		switch {
-		case m.question.Multi && len(m.picks) > 0:
+		if m.question.Multi && len(m.picks) > 0 {
 			return m.judge(ask.Answer{Picks: m.picks})
-		case !hasRow:
-			m.errMsg = "nothing matches"
-		case row.isDir && !row.here && !m.rules.Dir:
-			m.errMsg = "that's a directory: → opens it"
-		case !row.pickable:
-			m.errMsg = "doesn't match"
-		default:
-			return m.judge(ask.Answer{Picks: []string{m.rowPath(row)}})
 		}
+		// With no row listed, the path as typed is judged, to say why.
+		path := filepath.Clean(filepath.FromSlash(m.text))
+		if hasRow {
+			path = m.rowPath(row)
+		}
+		return m.judge(ask.Answer{Picks: []string{path}})
 	default:
 		if key.Type == tea.KeyRunes || key.Type == tea.KeySpace {
 			text := string(key.Runes)

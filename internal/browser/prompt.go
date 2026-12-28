@@ -62,7 +62,10 @@ type openPrompt struct {
 	browse func(path string) error
 	// add rules on text added to a multi prompt's entries; nil for other
 	// prompts. It runs under busy.
-	add  func(text string) addReply
+	add func(text string) addReply
+	// rule says why an answer can't be sent, or ""; nil for say: messages.
+	// It runs under busy.
+	rule func(raw json.RawMessage) string
 	busy sync.Mutex // one answer is judged at a time
 	done chan promptOutcome
 }
@@ -251,6 +254,7 @@ func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, err
 			configure = append(configure, func(open *openPrompt) { open.add = adder(q, &typed) })
 		}
 	}
+	configure = append(configure, ruling(q, read))
 	var answer value.Value
 	skipped, err := s.ask(ctx, prompt, func(raw json.RawMessage) (RailEntry, string, bool) {
 		given, refusal := read(raw)

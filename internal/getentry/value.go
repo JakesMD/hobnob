@@ -136,7 +136,7 @@ func (j Judge) rule(val value.Value) (refusal string, notAnOption bool, err erro
 			question.Match = matcher.Text
 			question.MatchDesc = matchDesc(patterns)
 		} else {
-			matching := ask.Question{Check: func(v value.Value) (bool, error) { return matcher.Text(v.String()), nil }, CheckDesc: matchDesc(patterns)}
+			matching := ask.Question{Check: matches(matcher), CheckDesc: matchDesc(patterns)}
 			if refusal = matching.Rule(val); refusal != "" {
 				return refusal, false, nil
 			}

@@ -92,17 +92,6 @@ func pickerType(rules ask.PathRules) string {
 	return "file"
 }
 
-// start is the folder the page opens and what it starts with picked. A
-// folder picker opens the folder its default names, as picking one opens it
-// on the page, even when match: keeps it from starting picked.
-func (r pickerView) start(multi bool) (open string, selected []string) {
-	open, selected = r.rules.Opening(multi)
-	if target := r.rules.DefaultTarget(); r.rules.Dir && target != "" {
-		open = target
-	}
-	return open, selected
-}
-
 // readPaths reads a picker's answer: the picked paths, each absolute as the
 // page lists them.
 func readPaths(multi bool) func(json.RawMessage) (ask.Answer, string) {
@@ -135,7 +124,7 @@ func readPaths(multi bool) func(json.RawMessage) (ask.Answer, string) {
 // for the terminal.
 func (s *state) promptPath(ctx context.Context, q ask.Question) (value.Value, error) {
 	view := newPickerView(*q.Path)
-	open, selected := view.start(q.Multi)
+	open, selected := view.rules.Opening(q.Multi)
 	p := Prompt{Layout: q.Layout, VarName: q.VarName, Info: q.Info, Optional: q.Optional,
 		Multi: q.Multi, Picker: view.view(open, selected)}
 	read := readPaths(q.Multi)
@@ -158,7 +147,7 @@ func (s *state) promptPath(ctx context.Context, q ask.Question) (value.Value, er
 			entry.Value = maskedAnswer
 		}
 		return entry, "", false
-	})
+	}, ruling(q, read))
 	if err != nil {
 		return value.Value{}, err
 	}
@@ -169,9 +158,9 @@ func (s *state) promptPath(ctx context.Context, q ask.Question) (value.Value, er
 }
 
 // askPicker is ask for a picker, which can also change its open folder.
-func (s *state) askPicker(ctx context.Context, p Prompt, view pickerView, judge judge) (bool, error) {
+func (s *state) askPicker(ctx context.Context, p Prompt, view pickerView, judge judge, configure ...func(*openPrompt)) (bool, error) {
 	selected := p.Picker.Selected
-	return s.ask(ctx, p, judge, func(open *openPrompt) {
+	return s.ask(ctx, p, judge, append(configure, func(open *openPrompt) {
 		open.browse = func(path string) error {
 			info, err := os.Stat(path)
 			if err != nil || !info.IsDir() || !filepath.IsAbs(path) {
@@ -180,7 +169,7 @@ func (s *state) askPicker(ctx context.Context, p Prompt, view pickerView, judge 
 			listing := view.view(filepath.Clean(path), selected)
 			return s.settle(open, func() { open.Picker = listing })
 		}
-	})
+	})...)
 }
 
 type openRequest struct {

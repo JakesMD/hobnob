@@ -149,10 +149,9 @@ func (r PathRules) Verify(written, base string) (abs, refusal string) {
 }
 
 // Opening is the folder the picker lists first and the paths it starts
-// picked. The first default decides the folder: a directory given to a file
-// picker is the folder itself, any other default opens in its folder, and a
-// missing one in the nearest folder that exists; with no default it is the
-// work directory. The defaults of the picker's kind that are allowed start
+// picked. The first default decides the folder: a directory is the folder
+// itself, a file opens in its folder, and a missing one in the nearest folder
+// that exists; with no default it is the work directory. The defaults of the picker's kind that are allowed start
 // picked, only the first unless multi.
 func (r PathRules) Opening(multi bool) (open string, picks []string) {
 	open, _ = r.Resolve("", r.workDir())
@@ -164,7 +163,7 @@ func (r PathRules) Opening(multi bool) (open string, picks []string) {
 		info, statErr := os.Stat(abs)
 		if i == 0 {
 			open = filepath.Dir(abs)
-			if statErr == nil && info.IsDir() && !r.Dir {
+			if statErr == nil && info.IsDir() {
 				open = abs
 			}
 		}
@@ -173,23 +172,6 @@ func (r PathRules) Opening(multi bool) (open string, picks []string) {
 		}
 	}
 	return NearestFolder(open), picks
-}
-
-// DefaultTarget is the first default when it exists and is of the picker's
-// kind, allowed or not: the entry a picker points at, or "" when there is
-// none.
-func (r PathRules) DefaultTarget() string {
-	if len(r.Defaults) == 0 {
-		return ""
-	}
-	abs, err := r.Resolve(r.Defaults[0], r.workDir())
-	if err != nil {
-		return ""
-	}
-	if info, err := os.Stat(abs); err != nil || info.IsDir() != r.Dir {
-		return ""
-	}
-	return abs
 }
 
 // NearestFolder is dir, or its nearest ancestor that exists as a folder.

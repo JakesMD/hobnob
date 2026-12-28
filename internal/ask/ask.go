@@ -73,6 +73,9 @@ type Question struct {
 	// what a refusal says it was.
 	Check     func(candidate value.Value) (bool, error)
 	CheckDesc string
+	// MatchCheck is the part of Check that runs no command: the match: on a
+	// single typed answer. Nil when Check has none.
+	MatchCheck func(candidate value.Value) (bool, error)
 	// Path makes the question a file or directory picker.
 	Path *PathRules
 }
@@ -134,6 +137,14 @@ func (q Question) judgeText(answer Answer) Verdict {
 		return Verdict{Refusal: "an answer is required"}
 	}
 	return q.checked(value.Str(text))
+}
+
+// Unsendable rules on whether answer can be sent yet: it is the refusal Judge
+// would give, or "". It leaves out check:, a shell command that only a
+// confirmed answer may run.
+func (q Question) Unsendable(answer Answer) string {
+	q.Check = q.MatchCheck
+	return q.Judge(answer).Refusal
 }
 
 // Trim is typed text as an answer: without the white space around it, unless

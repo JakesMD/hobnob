@@ -108,6 +108,7 @@ func Listen(port int) (*Server, error) {
 	server.actions["answer"] = server.answer
 	server.actions["skip"] = server.skip
 	server.replies["add"] = server.addEntry
+	server.replies["rule"] = server.ruleOnAnswer
 	server.actions["open"] = server.openFolder
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", server.servePage)
