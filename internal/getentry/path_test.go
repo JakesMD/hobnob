@@ -224,3 +224,55 @@ func TestJudge_AnEmptyPathPresetIsNoAnswer(t *testing.T) {
 		})
 	}
 }
+
+func TestJudge_ASecretPathIsMaskedInEveryRefusal(t *testing.T) {
+	// given a secret path entry and a path it refuses, when the path is picked,
+	// preset or defaulted, then the refusal shows **** for it (why: a secret's
+	// value never reaches a log)
+
+	file, dir := config.GetTypeFile, config.GetTypeDir
+	tests := []struct {
+		name  string
+		entry config.GetEntry
+		path  string
+		want  string
+	}{
+		{"missing", config.GetEntry{Type: file}, "hunter2", "**** doesn't exist"},
+		{"file for a folder", config.GetEntry{Type: dir}, "a.txt", "**** is a file, not a directory"},
+		{"system file name", config.GetEntry{Type: file}, ".DS_Store", "**** is a system file name"},
+		{"match:", config.GetEntry{Type: file, MatchList: []string{"*.txt"}}, "b.md", "**** doesn't match *.txt"},
+		{"multi, missing", config.GetEntry{Type: file, Multi: true}, "hunter2", "**** doesn't exist"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			// Arrange
+			root := pathTree(t)
+			if err := os.WriteFile(filepath.Join(root, ".DS_Store"), nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			test.entry.VarName, test.entry.Secret = "X", true
+			defaulted := test.entry
+			written, preset := test.path, value.Str(test.path)
+			if test.entry.Multi {
+				written, preset = "["+test.path+"]", list(test.path)
+			}
+			defaulted.DefaultTmpl = defaultOf(t, written)
+
+			// Act
+			typed := pickerVerdict(t, pathJudge(test.entry, root, false), filepath.Join(root, test.path))
+			on := setVerdict(t, pathJudge(test.entry, root, false), preset)
+			off := setVerdict(t, pathJudge(test.entry, root, true), preset)
+			byDefault := offVerdict(t, pathJudge(defaulted, root, true))
+
+			// Assert
+			for source, got := range map[string]string{"typed": typed, "preset, prompts on": on, "preset, prompts off": off} {
+				if got != "refused: "+test.want {
+					t.Errorf("%s: got %q, want %q", source, got, "refused: "+test.want)
+				}
+			}
+			if byDefault != "refused: --no-input: "+test.want {
+				t.Errorf("default: got %q, want %q", byDefault, "refused: --no-input: "+test.want)
+			}
+		})
+	}
+}

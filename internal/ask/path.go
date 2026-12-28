@@ -1,7 +1,9 @@
 package ask
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -37,6 +39,8 @@ type PathRules struct {
 	Excluded func(abs string, isDir bool) bool
 	// Match is the match: patterns as text, for a refusal.
 	Match string
+	// Secret keeps the path out of a refusal.
+	Secret bool
 	// Home stands for ~; empty means the user's home directory.
 	Home string
 }
@@ -88,7 +92,7 @@ func (r PathRules) Resolve(written, base string) (string, error) {
 		if home == "" {
 			var err error
 			if home, err = os.UserHomeDir(); err != nil {
-				return "", fmt.Errorf("can't expand ~ in %s: %w", written, err)
+				return "", fmt.Errorf("can't expand ~ in %s: %w", r.named(written), err)
 			}
 		}
 		return filepath.Join(home, written[1:]), nil
@@ -96,6 +100,14 @@ func (r PathRules) Resolve(written, base string) (string, error) {
 		return filepath.Clean(written), nil
 	}
 	return filepath.Join(base, written), nil
+}
+
+// named is how a refusal names path: in full, or **** for a secret.
+func (r PathRules) named(path string) string {
+	if r.Secret {
+		return "****"
+	}
+	return path
 }
 
 // Allows reports whether abs could be picked: not junk, not Excluded, and
@@ -114,19 +126,24 @@ func (r PathRules) Verify(written, base string) (abs, refusal string) {
 		return "", err.Error()
 	}
 	info, err := os.Stat(abs) // follows a symlink: its kind is its target's
+	name := r.named(abs)
 	switch {
 	case os.IsNotExist(err):
-		return "", abs + " doesn't exist"
+		return "", name + " doesn't exist"
 	case err != nil:
-		return "", fmt.Sprintf("can't read %s: %v", abs, err)
+		var pathErr *fs.PathError
+		if r.Secret && errors.As(err, &pathErr) {
+			err = pathErr.Err // its text quotes the path
+		}
+		return "", fmt.Sprintf("can't read %s: %v", name, err)
 	case r.Dir && !info.IsDir():
-		return "", abs + " is a file, not a directory"
+		return "", name + " is a file, not a directory"
 	case !r.Dir && info.IsDir():
-		return "", abs + " is a directory, not a file"
+		return "", name + " is a directory, not a file"
 	case IsJunk(filepath.Base(abs)):
-		return "", abs + " is a system file name"
+		return "", name + " is a system file name"
 	case !r.Allows(abs, info.IsDir()):
-		return "", fmt.Sprintf("%s doesn't match %s", abs, r.Match)
+		return "", fmt.Sprintf("%s doesn't match %s", name, r.Match)
 	}
 	return abs, ""
 }

@@ -108,7 +108,7 @@ func TestPathQuestion_ShapesTheAnswerLikeAMenu(t *testing.T) {
 	if !optional.Skipped || optional.Value.String() != "" {
 		t.Errorf("optional: %+v", optional)
 	}
-	if !optionalMulti.Skipped || !emptyList(optionalMulti.Value) {
+	if !optionalMulti.Skipped || !optionalMulti.Value.IsEmptyList() {
 		t.Errorf("optional multi: %+v", optionalMulti)
 	}
 	if several.Refusal == "" {
@@ -120,11 +120,6 @@ func TestPathQuestion_ShapesTheAnswerLikeAMenu(t *testing.T) {
 	if multiNone.Refusal != "an answer is required" {
 		t.Errorf("multi none: %+v", multiNone)
 	}
-}
-
-func emptyList(v value.Value) bool {
-	items, ok := v.Any().([]any)
-	return ok && len(items) == 0
 }
 
 func TestPathQuestion_RefusesAFailingCheckOnTheResolvedAnswer(t *testing.T) {

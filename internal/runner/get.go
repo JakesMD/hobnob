@@ -111,17 +111,11 @@ func getSource(scope *scope.Scope, name string) string {
 	return ""
 }
 
-// emptyList reports whether val is a list with nothing in it.
-func emptyList(val value.Value) bool {
-	items, ok := val.Any().([]any)
-	return ok && len(items) == 0
-}
-
 // logVar logs the value a get: entry ended up with, or that an optional
 // entry got none.
 func logVar(execState execCtx, getEntry config.GetEntry, scope *scope.Scope, source string) {
 	val := scope.Vars()[getEntry.VarName]
-	if getEntry.Optional && (val.IsEmpty() || emptyList(val)) {
+	if getEntry.Optional && (val.IsEmpty() || val.IsEmptyList()) {
 		execState.events.VarSkipped(execState.task, getEntry.VarName)
 		return
 	}

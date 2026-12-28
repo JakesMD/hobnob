@@ -435,7 +435,7 @@ func TestE2E_Get_OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPr
 	`
 
 	// Act
-	on := Yml(t, yml, "t")
+	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true})
 	off := Yml(t, yml, "t", "--no-input")
 
 	// Assert

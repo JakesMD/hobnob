@@ -382,11 +382,12 @@
 // 357. keep a secret single choice's option default off the page in browser.startMenu -> browser_freeform_test.go (SecretFreeformDefaultReachesThePageOnlyAsTheOptionItNames)
 // 358. let a secret option default count as a hidden typed one, in page.html menu() hiddenDefault -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 359. let a multi: default referring to a map count as an entry in getentry.Judge.defaultValue -> get_entries_test.go (MultiDefaultReferringToAMapFailsNamingTheVariable)
-// 360. judge the empty list of an optional multi menu with nothing offered, via judge.Preset in runner.setNoAnswer -> get_answers_test.go (OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPromptsOnOrOff)
-// 361. judge the empty list of an optional multi: entry with no default, via Judge.rule in getentry.Judge.unanswered -> get_answers_test.go (OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrOff)
+// 360. leave a multi: entry empty text, not an empty list, in runner.setNoAnswer -> get_answers_test.go (OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPromptsOnOrOff)
+// 361. leave Multi off the question in getentry.Judge.noAnswer -> get_answers_test.go (OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrOff)
 // 362. treat a written default: "" as no default: in getentry.Judge.Default -> get_secret_text_test.go (BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff)
 // 363. leave --no-input: off a path default's refusal in getentry.Judge.defaultPath -> getentry/path_test.go (APathRefusalReadsTheSameWhateverTheSource)
 // 364. accept an empty preset on a required path entry in getentry.Judge.presetPath -> get_path_test.go (EmptyPresetNotOptionalFails, EmptyMultiPresetNotOptionalFails)
+// 365. leave Secret off the rules in getentry.Judge.pathRules -> get_secret_text_test.go (ErrorsWithPromptsOffNeverQuoteASecret)
 package e2e
 
 import (

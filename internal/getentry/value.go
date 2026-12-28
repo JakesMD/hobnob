@@ -74,7 +74,7 @@ func (j Judge) Default() (ask.Verdict, error) {
 			return ask.Verdict{}, err
 		}
 	}
-	if val.IsEmpty() || emptyList(val) {
+	if val.IsEmpty() || val.IsEmptyList() {
 		return j.blank(offered), nil
 	}
 	refusal, _, err := j.rule(val)
@@ -256,9 +256,4 @@ func listOf(v value.Value) (value.Value, bool) {
 		}
 	}
 	return value.Value{}, false
-}
-
-func emptyList(val value.Value) bool {
-	items, ok := val.Any().([]any)
-	return ok && len(items) == 0
 }

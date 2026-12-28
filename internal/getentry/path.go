@@ -41,6 +41,7 @@ func (j Judge) pathRules() (ask.PathRules, error) {
 		Invoke:  j.scope.InvocationDir(),
 		WorkDir: j.dir,
 		Match:   patterns,
+		Secret:  j.entry.Secret,
 	}
 	if !matcher.Empty() {
 		home, _ := os.UserHomeDir()
@@ -77,7 +78,7 @@ func (j Judge) presetPath(val value.Value) (ask.Verdict, error) {
 		}
 	}
 	// An empty value never becomes the working directory.
-	if val.IsEmpty() || emptyList(val) {
+	if val.IsEmpty() || val.IsEmptyList() {
 		if j.entry.Optional {
 			return ask.Verdict{Value: val}, nil
 		}
