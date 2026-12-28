@@ -14,7 +14,8 @@ import (
 func TestTerminalFeedsAKeyScriptToTheRealPromptModel(t *testing.T) {
 	// given a terminal with a key script in place of the keyboard, when the
 	// script presses keys, then the prompt model shows and answers as it would
-	// for a person, and shows nothing once closed
+	// for a person, and shows nothing once closed (why: end-to-end tests are
+	// only worth their keys if the real model reads them)
 	// Arrange
 	var opened, closed string
 	terminal := Terminal{Keys: func(screen string, press func(tea.KeyMsg) string) {
@@ -37,7 +38,8 @@ func TestTerminalFeedsAKeyScriptToTheRealPromptModel(t *testing.T) {
 
 func TestTerminalReadsCtrlCFromAKeyScriptAsAnInterruption(t *testing.T) {
 	// given a key script that presses CTRL+C, when a prompt or a card is up,
-	// then it ends as the keyboard's does
+	// then it ends as the keyboard's does (why: an interrupted run must stop
+	// the same way however its keys arrive)
 	// Arrange
 	terminal := Terminal{Keys: func(_ string, press func(tea.KeyMsg) string) {
 		press(tea.KeyMsg{Type: tea.KeyCtrlC})
@@ -55,7 +57,8 @@ func TestTerminalReadsCtrlCFromAKeyScriptAsAnInterruption(t *testing.T) {
 
 func TestTerminalFailsAPromptItsKeyScriptLeavesOpen(t *testing.T) {
 	// given a key script that stops before the prompt closes, when it returns,
-	// then the prompt fails instead of answering nothing
+	// then the prompt fails instead of answering nothing (why: a test that
+	// forgot a key must not pass with an empty answer)
 	// Arrange
 	terminal := Terminal{Keys: func(string, func(tea.KeyMsg) string) {}}
 
