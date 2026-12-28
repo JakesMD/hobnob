@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/jakesmd/hobnob/internal/ask"
-	"github.com/jakesmd/hobnob/internal/value"
 
 	"github.com/atotto/clipboard"
 	"github.com/charmbracelet/lipgloss"
@@ -25,7 +24,7 @@ const typingPlaceholder = "type your own"
 // person's own answer. A menu is the options alone and a text box is the
 // typing row alone.
 type promptModel struct {
-	question ask.Question
+	verdictModel
 	// items are the options, then the typed entries of a multi prompt in the
 	// order they were added.
 	items []string
@@ -46,11 +45,6 @@ type promptModel struct {
 	// maskedDefault is set for a secret default, which shows as a fixed
 	// mask until edited so its length isn't revealed.
 	maskedDefault bool
-	answer        value.Value
-	errMsg        string
-	done          bool
-	quit          bool
-	termWidth     int
 }
 
 func newPromptModel(q ask.Question) promptModel {
@@ -70,11 +64,11 @@ func newPromptModel(q ask.Question) promptModel {
 		items = append(items, entry)
 	}
 	model := promptModel{
-		question:  q,
-		items:     items,
-		listState: listState{cursor: cursor, offset: scrollTo(cursor, 0, menuListHeight)},
-		selected:  selected,
-		hasTyping: q.Layout != ask.LayoutClosedMenu,
+		verdictModel: verdictModel{question: q},
+		items:        items,
+		listState:    listState{cursor: cursor, offset: scrollTo(cursor, 0, menuListHeight)},
+		selected:     selected,
+		hasTyping:    q.Layout != ask.LayoutClosedMenu,
 	}
 	if model.hasTyping {
 		model.typed = newTypingInput(q)
@@ -101,15 +95,6 @@ func newTypingInput(q ask.Question) textinput.Model {
 	input.SetValue(q.Start.Text)
 	input.Focus()
 	return input
-}
-
-func (model promptModel) closed() bool { return model.done || model.quit }
-
-func (model promptModel) finished() error {
-	if model.quit {
-		return errAborted
-	}
-	return nil
 }
 
 func (model promptModel) Init() tea.Cmd {
@@ -388,32 +373,17 @@ func (model promptModel) typedText() string {
 	return model.typed.Value()
 }
 
-// judge takes the verdict on answer: a refusal shows on the error line, an
-// acceptance or a skip ends the prompt.
 func (model promptModel) judge(answer ask.Answer) (tea.Model, tea.Cmd) {
-	verdict := model.question.Judge(answer)
-	if verdict.Refusal != "" {
-		model.errMsg = verdict.Refusal
-		return model, nil
-	}
-	model.answer = verdict.Value
-	model.done = true
-	return model, tea.Quit
+	cmd := model.take(answer)
+	return model, cmd
 }
 
 func (model promptModel) View() string {
 	if model.done {
 		return ""
 	}
-	frame := card{
-		task:      model.question.Task,
-		varName:   model.question.VarName,
-		optional:  model.question.Optional,
-		info:      model.question.Info,
-		errMsg:    model.errMsg,
-		termWidth: model.termWidth,
-		hints:     model.keyHints(),
-	}
+	frame := model.card()
+	frame.hints = model.keyHints()
 	var body []string
 	if model.hasOptions() {
 		body = append(body, model.optionsView(frame.innerWidth()))

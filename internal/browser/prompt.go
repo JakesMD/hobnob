@@ -72,8 +72,8 @@ type promptOutcome struct{ skipped bool }
 var errNoSuchPrompt = errors.New("no such prompt is open")
 
 // ask shows p and blocks until it is answered, skipped or ctx ends. The
-// answer itself reaches the caller through what judge captures. Menus and
-// pickers call it with their own fields and judge.
+// answer itself reaches the caller through what judge captures. configure sets
+// what only some layouts take.
 func (s *state) ask(ctx context.Context, p Prompt, judge judge, configure ...func(*openPrompt)) (skipped bool, err error) {
 	open := &openPrompt{Prompt: p, judge: judge, done: make(chan promptOutcome, 1)}
 	for _, apply := range configure {
@@ -227,16 +227,19 @@ func (s *state) settle(open *openPrompt, change func()) error {
 // on it. A secret is masked on the rail, and its typed start never reaches the
 // page.
 func (s *state) PromptAsk(ctx context.Context, q ask.Question) (value.Value, error) {
-	prompt := Prompt{Layout: q.Layout, VarName: q.VarName, Info: q.Info, Secret: q.Secret, Optional: q.Optional, Multi: q.Multi}
+	prompt := Prompt{Layout: q.Layout, VarName: q.VarName, Info: q.Info, Optional: q.Optional, Multi: q.Multi}
 	var read func(json.RawMessage) (ask.Answer, string)
 	var configure []func(*openPrompt)
 	switch q.Layout {
 	case ask.LayoutPicker:
-		return s.promptPath(ctx, q)
+		configure = append(configure, s.showPicker(&prompt, *q.Path))
+		read = readPaths(q.Multi)
 	case ask.LayoutTextBox:
+		prompt.Secret = q.Secret
 		prompt.Start, prompt.TextHidden = shownStart(q)
 		read = readText
 	default:
+		prompt.Secret = q.Secret
 		prompt.Start, prompt.TextHidden = shownStart(q)
 		prompt.Options = q.Options
 		if len(q.Hints) > 0 {
