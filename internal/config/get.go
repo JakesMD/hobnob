@@ -178,8 +178,11 @@ func parseRule(item *yaml.Node) (Check, error) {
 			return Check{}, fmt.Errorf("%s: is written twice", pair.Key)
 		}
 		text, ok := checkText(unaliased(pair.Val))
-		if !ok || text == "" {
+		if !ok {
 			return Check{}, fmt.Errorf("%s: must be text", pair.Key)
+		}
+		if text == "" {
+			return Check{}, fmt.Errorf("%s: must not be empty", pair.Key)
 		}
 		texts[pair.Key] = text
 	}

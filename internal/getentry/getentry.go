@@ -143,28 +143,28 @@ func (j Judge) setChecks(question *ask.Question) {
 func (j Judge) check(check config.Check) ask.Check {
 	vars := j.scope.Vars()
 	return func(candidate value.Value) (string, error) {
-		ok, err := eval.EvalCheckWithOverride(j.ctx, check.Rule, vars, j.entry.VarName, candidate)
+		seen := eval.CloneMap(vars)
+		seen[j.entry.VarName] = candidate
+		ok, err := eval.EvalCondition(j.ctx, check.Rule, seen, "")
 		switch {
 		case err != nil || ok:
 			return "", err
 		case check.Error == "":
 			return "validation failed: " + check.Rule, nil
 		}
-		return j.renderError(check.Error, candidate)
+		return j.renderError(check.Error, seen, candidate)
 	}
 }
 
 // renderError renders a rule's error: over the variables its rule saw, with
 // secrets masked as in say:.
-func (j Judge) renderError(tmpl string, candidate value.Value) (string, error) {
-	vars := eval.CloneMap(j.scope.Vars())
-	vars[j.entry.VarName] = candidate
+func (j Judge) renderError(tmpl string, vars map[string]value.Value, candidate value.Value) (string, error) {
 	text, err := eval.EvalTemplate(tmpl, vars)
 	if err != nil {
 		return "", errors.New(j.masked(err.Error(), candidate))
 	}
 	// An empty refusal reads as a pass.
-	if text == "" {
+	if strings.TrimSpace(text) == "" {
 		return "", errors.New("error: rendered empty")
 	}
 	return j.masked(text, candidate), nil

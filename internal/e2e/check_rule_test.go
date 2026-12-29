@@ -43,7 +43,8 @@ func TestE2E_Check_ARefusingRuleShowsItsErrorAlone(t *testing.T) {
 
 // Mutation: accept an unknown key in a check: item in config.parseRule
 // Mutation: accept a rule: with no error: in config.parseRule
-// Mutation: accept a blank or non-text value in config.parseRule
+// Mutation: accept a non-text value in config.parseRule
+// Mutation: accept a blank value in config.parseRule
 // Mutation: accept a key written twice in config.parseRule
 // Mutation: accept a lone mapping as check: in config.parseChecks
 func TestE2E_Check_AMalformedRuleFailsAtLoad(t *testing.T) {
@@ -57,7 +58,8 @@ func TestE2E_Check_AMalformedRuleFailsAtLoad(t *testing.T) {
 		"key written twice":  {`[{ rule: "false", rule: "true", error: nope }]`, `rule: is written twice`},
 		"error is a list":    {`[{ rule: "true", error: [nope] }]`, `error: must be text`},
 		"rule is a mapping":  {`[{ rule: { a: b }, error: nope }]`, `rule: must be text`},
-		"blank error":        {`[{ rule: "true", error: "" }]`, `error: must be text`},
+		"blank error":        {`[{ rule: "true", error: "" }]`, `error: must not be empty`},
+		"blank rule":         {`[{ rule: "", error: nope }]`, `rule: must not be empty`},
 		"null rule":          {`[{ rule: null, error: nope }]`, `rule: must be text`},
 		"lone mapping":       {`{ rule: "true", error: nope }`, `a rule: with its error: goes in a list`},
 	} {
@@ -155,7 +157,7 @@ func TestE2E_Check_AnErrorMasksSecrets(t *testing.T) {
 	}
 }
 
-// Mutation: add checks after one that refused in ask.Question.checked
+// Mutation: judge every plain string before the rules in getentry.Judge.setChecks
 func TestE2E_Check_TheFirstRefusingRuleOrStringWins(t *testing.T) {
 	// given a plain string between two rules, when answers break all three, then the last two, then the last, then each shows only the first one broken
 	// (why: the author controls which problem is reported first, and writes an error only where it's worth it)
@@ -225,7 +227,7 @@ func TestE2E_Check_ARuleAndItsErrorSeeTheWholeList(t *testing.T) {
 }
 
 // Mutation: drop the noInput marker from a defaulted refusal in getentry.Judge.Default
-// Mutation: drop the error: when judging a set value in getentry.Judge.setChecks
+// Mutation: drop the setChecks call in getentry.Judge.rule
 func TestE2E_Check_SetOrDefaultedValueFailsWithTheError(t *testing.T) {
 	// given a rule with an error, when a command-line value or a --no-input default breaks it, then the step fails with the error and the variable named
 	// (why: a value nobody typed is explained the same way)
@@ -260,14 +262,16 @@ func TestE2E_Check_SetOrDefaultedValueFailsWithTheError(t *testing.T) {
 // Mutation: show the error: of a rule that couldn't run in getentry.Judge.check
 // Mutation: swallow an error: template's failure in getentry.Judge.renderError
 // Mutation: accept an answer whose error: renders empty in getentry.Judge.renderError
+// Mutation: trim nothing before testing an error: for empty in getentry.Judge.renderError
 // Mutation: mask nothing in an error: template's failure in getentry.Judge.renderError
 func TestE2E_Check_ABrokenRuleOrErrorSaysCheckFailed(t *testing.T) {
-	// given a rule that can't run, or an error that can't render or renders nothing, when a value is judged, then the step fails with check failed: and the cause, secrets masked
+	// given a rule that can't run, or an error that can't render or renders nothing but white space, when a value is judged, then the step fails with check failed: and the cause, secrets masked
 	// (why: a bug in the taskfile isn't hidden behind a message about the answer)
 	for name, c := range map[string]struct{ rule, error, want string }{
 		"rule can't run":      {`"{{ .NOPE.a }}"`, `nope`, `get TAG: check failed: `},
 		"error can't render":  {`"false"`, `"{{ .NOPE.a }}"`, `get TAG: check failed: `},
 		"error renders empty": {`"false"`, `"{{ if false }}x{{ end }}"`, `get TAG: check failed: error: rendered empty`},
+		"error renders blank": {`"false"`, `"  {{ if false }}x{{ end }} "`, `get TAG: check failed: error: rendered empty`},
 		"cause quotes secret": {`"false"`, `"{{ .LIST[.TAG] }}"`, `"****" is not a valid array index`},
 	} {
 		t.Run(name, func(t *testing.T) {
