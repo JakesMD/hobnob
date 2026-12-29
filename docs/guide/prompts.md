@@ -253,6 +253,37 @@ Typing `99` keeps the prompt open with the error shown:
  enter confirm
 ```
 
+## Saying what's wrong
+
+That refusal shows the condition itself. To say it in your own words,
+write the check as a `rule:` with its `error:`. `check:` takes a list, which
+runs from the top, and the first rule that refuses shows its `error:`:
+
+```yaml
+tasks:
+  quiz:
+    steps:
+      - get:
+          - COUNT:
+              info: How many questions?
+              default: 3
+              check:
+                - rule: "[ {{.COUNT}} -ge 1 ]"
+                  error: Ask for at least 1 question
+                - rule: "[ {{.COUNT}} -le 10 ]"
+                  error: "{{.COUNT}} is too many, 10 at most"
+```
+
+```
+$ hobnob quiz COUNT=99
+quiz ✗ get COUNT: 99 is too many, 10 at most
+quiz ✗ failed after 0.0s
+```
+
+`error:` is a [template](./templates.md) that reads the answer the same way
+the rule does. A rule goes in a list even when it's the only one, and a list
+can mix rules with plain conditions.
+
 ## Showing a message
 
 `say:` shows a message and waits until you press enter. Use it for anything
@@ -393,7 +424,7 @@ Each entry under `get:` is a variable name. On its own, as in
 | `freeform:` | With `options:`, also takes a typed answer (see [Letting people type their own answer](#letting-people-type-their-own-answer)). |
 | `multi:`    | Lets the person pick several options or paths. The answer is a list.                   |
 | `match:`    | Patterns the answer must match. A menu or picker hides what doesn't.                   |
-| `check:`    | A shell condition the answer must pass.                                                |
+| `check:`    | A shell condition the answer must pass, or a list of them (see [Saying what's wrong](#saying-whats-wrong)). |
 | `secret:`   | Hides the answer as it's typed and wherever hobnob prints it (see [Secrets](./secrets.md)). |
 | `optional:` | Allows no answer.                                                                      |
 
@@ -419,7 +450,15 @@ without waiting.
   when prompts are off. When prompts are off, it must also be one of the
   `options:`, unless the menu is `freeform:`.
 - **`check:` never filters.** It only judges the final answer, and with
-  `multi:` it sees the whole list. `match:` is what narrows the menu.
+  `multi:` each rule and `error:` sees the whole list. `match:` is what
+  narrows the menu.
+- **`match:` is judged before `check:`**, so no check runs on an answer that
+  `match:` refuses.
+- **`error:` is only for a refused answer.** If the rule or the `error:`
+  can't be filled in as a template, or the `error:` comes out empty, hobnob
+  shows `check failed:` and the cause instead.
+- **A [secret](./secrets.md) in an `error:` shows as `****`**, including the
+  answer of a `secret:` prompt.
 - **CTRL+C is the only key that aborts the run.** In a menu, `q` is just a
   letter to filter by.
 - **A choice that fails `check:` stays in the menu**, like a text answer.
