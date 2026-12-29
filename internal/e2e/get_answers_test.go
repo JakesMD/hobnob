@@ -7,6 +7,7 @@ import (
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
+// Mutation: drop the trimming of typed text in ask.Question.trimmed
 func TestE2E_Get_TextAnswerIsStoredWithoutTheSpacesAroundIt(t *testing.T) {
 	// given a text get:, when the answer has spaces around it, then the
 	// stored value has none (why: a stray space breaks a later step)
@@ -33,6 +34,7 @@ func TestE2E_Get_TextAnswerIsStoredWithoutTheSpacesAroundIt(t *testing.T) {
 	res.Lines(t, "name=[ada lovelace]")
 }
 
+// Mutation: trim a secret's text too in ask.Question.trimmed
 func TestE2E_Get_SecretAnswerKeepsItsSpaces(t *testing.T) {
 	// given a secret: true get:, when the answer ends in a space, then the
 	// exact text is stored (why: a password may contain spaces)
@@ -60,6 +62,7 @@ func TestE2E_Get_SecretAnswerKeepsItsSpaces(t *testing.T) {
 	res.Lines(t, "exact")
 }
 
+// Mutation: drop the trimming of typed text in ask.Question.trimmed
 func TestE2E_Get_OnlySpacesIsRefusedWhenRequiredAndNoAnswerWhenOptional(t *testing.T) {
 	// given a required and an optional text get:, when each is answered with
 	// only spaces, then the required one asks again and the optional one is
@@ -92,6 +95,7 @@ func TestE2E_Get_OnlySpacesIsRefusedWhenRequiredAndNoAnswerWhenOptional(t *testi
 	}
 }
 
+// Mutation: let an empty options: list fall through to a text box in getentry.Judge.Question
 func TestE2E_Get_EmptyOptionsListStopsTheTask(t *testing.T) {
 	// given options: [] and options: from an empty list variable, when run,
 	// then each stops the task naming the variable without asking (why: an
@@ -126,6 +130,7 @@ func TestE2E_Get_EmptyOptionsListStopsTheTask(t *testing.T) {
 	}
 }
 
+// Mutation: let an empty options: list fall through to a text box in getentry.Judge.Question
 func TestE2E_Get_EmptyOptionsListOptionalIsEmptyWithoutAsking(t *testing.T) {
 	// given an empty options: list with optional: true, with and without
 	// multi:, when run, then the variable is empty ([] under multi:) and
@@ -159,6 +164,7 @@ func TestE2E_Get_EmptyOptionsListOptionalIsEmptyWithoutAsking(t *testing.T) {
 	res.Prompted(t /* none */)
 }
 
+// Mutation: drop the trimming of typed text in ask.Question.trimmed
 func TestE2E_Browser_TextAnswerIsTrimmedAndASecretKeepsItsSpaces(t *testing.T) {
 	// given a text and a secret get:, when the page answers both with spaces
 	// around them, then the text is stored trimmed and the secret as typed
@@ -193,6 +199,7 @@ func TestE2E_Browser_TextAnswerIsTrimmedAndASecretKeepsItsSpaces(t *testing.T) {
 	res.Out(t, "t │ exact")
 }
 
+// Mutation: test len(FromList) instead of HasOptions in config.parseGetNode's options-with-a-path-type check
 func TestE2E_Get_EmptyOptionsWithAPathTypeFailsAtLoadNamingTheVariable(t *testing.T) {
 	// given options: [] on a type: file and a type: dir entry, when the file
 	// loads, then each fails naming the variable (why: options: with a path
@@ -221,6 +228,7 @@ func TestE2E_Get_EmptyOptionsWithAPathTypeFailsAtLoadNamingTheVariable(t *testin
 	}
 }
 
+// Mutation: trim only the space character in ask.Question.trimmed
 func TestE2E_Get_TabsAroundATextAnswerAreRemovedAndALoneTabIsEmpty(t *testing.T) {
 	// given a required text get: and an optional one, when the answers have
 	// tabs around them or are only a tab, then the text is stored without
@@ -253,6 +261,7 @@ func TestE2E_Get_TabsAroundATextAnswerAreRemovedAndALoneTabIsEmpty(t *testing.T)
 	}
 }
 
+// Mutation: trim a secret's tabs too in ask.Question.trimmed
 func TestE2E_Browser_SecretAnswerKeepsItsTabs(t *testing.T) {
 	// given a secret get:, when the page's answer has tabs around it, then
 	// they are kept (why: a secret's exact text is the answer; the terminal's
@@ -281,6 +290,7 @@ func TestE2E_Browser_SecretAnswerKeepsItsTabs(t *testing.T) {
 	res.Out(t, "t │ exact")
 }
 
+// Mutation: trim only the space character in ask.Question.trimmed
 func TestE2E_Browser_TabsAroundATextAnswerAreRemovedAndALoneTabIsRefused(t *testing.T) {
 	// given a required text get:, when the page posts a lone tab and then an
 	// answer with tabs around it, then the tab is refused and the answer is
@@ -311,6 +321,7 @@ func TestE2E_Browser_TabsAroundATextAnswerAreRemovedAndALoneTabIsRefused(t *test
 	res.Out(t, "t │ trimmed")
 }
 
+// Mutation: drop the no-options check from getentry.Judge.Default
 func TestE2E_Get_OptionalMenuWithNoOptionsAndADefaultIsEmptyWithPromptsOff(t *testing.T) {
 	// given optional menus with a default: and no options, from an empty
 	// list and from a match: that leaves none, single and multi, when run
@@ -337,6 +348,7 @@ func TestE2E_Get_OptionalMenuWithNoOptionsAndADefaultIsEmptyWithPromptsOff(t *te
 	res.Lines(t, "[] [] [] []")
 }
 
+// Mutation: drop the no-options check from getentry.Judge.Default
 func TestE2E_Get_RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithPromptsOff(t *testing.T) {
 	// given required menus with a default: and no options, from an empty list
 	// and from a match: that leaves none, when run --no-input, then each
@@ -368,6 +380,8 @@ func TestE2E_Get_RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithP
 	}
 }
 
+// Mutation: leave a text prompt's default untrimmed in getentry.Judge.Question
+// Mutation: leave a text default untrimmed in getentry.Judge.Default, or trim a secret's
 func TestE2E_Get_TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret(t *testing.T) {
 	// given a text get: whose default: has spaces around it, and a secret one,
 	// when run with prompts off and when enter keeps the default, then the
@@ -397,6 +411,7 @@ func TestE2E_Get_TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret(t *testing.
 	on.Opened(t, 1, "› ••••")
 }
 
+// Mutation: drop the map check on default: in config.parseGetNode
 func TestE2E_Get_MapDefaultFailsAtLoadNamingTheVariable(t *testing.T) {
 	// given a default: written as a map, with and without multi:, when the
 	// file loads, then it fails naming the variable (why: a map was silently
@@ -422,6 +437,7 @@ func TestE2E_Get_MapDefaultFailsAtLoadNamingTheVariable(t *testing.T) {
 	}
 }
 
+// Mutation: leave a multi: entry empty text, not an empty list, in runner.setNoAnswer
 func TestE2E_Get_OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPromptsOnOrOff(t *testing.T) {
 	// given an optional multi menu with no options and a check: an empty list would fail, when run with prompts on and off, then both store [] without judging it
 	// (why: nothing was asked, so there is no answer for check: to judge, however the run was started)
@@ -446,6 +462,7 @@ func TestE2E_Get_OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPr
 	off.Out(t, "opts=[]")
 }
 
+// Mutation: leave Multi off the question in getentry.Judge.noAnswer
 func TestE2E_Get_OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrOff(t *testing.T) {
 	// given optional multi: entries, a menu, a text one and one with default: [], each with a check: that always fails, when nothing is ticked at the prompt or prompts are off, then each stores [] without judging it
 	// (why: check: judges an answer, and there is none, however the run was started)
@@ -472,6 +489,7 @@ func TestE2E_Get_OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrO
 	off.Out(t, "got=[][][]")
 }
 
+// Mutation: answer with the drawn text in tui.promptModel.typedText, losing a default's tabs
 func TestE2E_Get_AcceptedTextDefaultKeepsItsTabsAndNewlines(t *testing.T) {
 	// given text defaults holding a tab and a newline, secret and on a
 	// freeform typing row too, when each prompt is accepted as it opened or

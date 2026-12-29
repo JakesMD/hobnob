@@ -9,6 +9,7 @@ import (
 	"github.com/jakesmd/hobnob/internal/tui"
 )
 
+// Mutation: stop dropping the win32-input and focus-reporting mode switches in runner.conPTYFilter.Write
 func TestConPTYFilter_Write_DropsTerminalModeSequencesSplitAcrossWrites(t *testing.T) {
 	// given a ConPTY stream that opens with win32-input and focus-reporting
 	// mode switches, split mid-sequence across writes, when it is filtered,
@@ -30,6 +31,7 @@ func TestConPTYFilter_Write_DropsTerminalModeSequencesSplitAcrossWrites(t *testi
 	}
 }
 
+// Mutation: write a held unfinished escape nowhere in runner.conPTYFilter.Flush
 func TestConPTYFilter_Flush_PassesOnAnUnfinishedEscape(t *testing.T) {
 	// given a stream that ends on a lone escape byte, when the filter is
 	// flushed, then the byte is written (why: it may be the start of the
@@ -49,6 +51,7 @@ func TestConPTYFilter_Flush_PassesOnAnUnfinishedEscape(t *testing.T) {
 	}
 }
 
+// Mutation: stop skipping the opening sequences in runner.conPTYFilter.Write
 func TestConPTYFilter_Write_OpeningSequencesLeaveTheOutputPrefixedOnBothStreams(t *testing.T) {
 	// given a watched run whose command's stdout is a ConPTY stream opening
 	// with ConPTY's set-up (modes, cursor hide, screen clear, home, title)

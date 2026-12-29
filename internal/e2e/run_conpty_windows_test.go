@@ -4,6 +4,7 @@ package e2e
 
 import "testing"
 
+// Mutation: (windows) create the process without the stderr pipe handle in runner.startOnPTY
 func TestE2E_RunConPTY_WatchedCommandSeesATTYOnStdoutOnly(t *testing.T) {
 	// given a run watched on a terminal, when a command checks its streams,
 	// then stdout is a terminal and stderr is not (why: stdout on a

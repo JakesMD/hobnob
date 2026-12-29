@@ -27,6 +27,7 @@ func runWithListener(t *testing.T, cfg *config.ConfigFile, task string) (*outcom
 	return listener, err
 }
 
+// Mutation: record the outermost running task instead of the step's task in runevents.Stream.recordFailure
 func TestRunOutcomeNamesTheCalledTaskWhoseStepFailed(t *testing.T) {
 	// given a task calling a child whose command fails, when the run ends,
 	// then the outcome is Failed and names the child with its exit reason
@@ -53,6 +54,7 @@ func TestRunOutcomeNamesTheCalledTaskWhoseStepFailed(t *testing.T) {
 	}
 }
 
+// Mutation: drop the forgiven-failure reset from runevents.Stream.StepSoftFailed
 func TestRunOutcomeIgnoresASoftFailedStep(t *testing.T) {
 	// given a soft: step that fails, when the run succeeds, then the outcome
 	// is Succeeded (why: a forgiven failure must not end the run)
@@ -70,6 +72,7 @@ func TestRunOutcomeIgnoresASoftFailedStep(t *testing.T) {
 	}
 }
 
+// Mutation: skip Finish when ExecuteTask fails before entering a task (resolveTask error)
 func TestRunOutcomeForAnUnknownTaskCarriesOnlyTheReason(t *testing.T) {
 	// given a task name the config doesn't have, when run, then the outcome
 	// is Failed with the reason and no task (why: nothing ran to name)

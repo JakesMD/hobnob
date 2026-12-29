@@ -285,6 +285,7 @@ func TestE2E_Run_EnvVarNotInScopeStillVisible(t *testing.T) {
 	res.Lines(t, "from-env", "result=from-env")
 }
 
+// Mutation: print a skipped run: step as "skipped" instead of its command
 func TestE2E_Run_IfFalseSkipsAndPrintsSkipLine(t *testing.T) {
 	// given a run: step whose if: evaluates false, when executed, then the
 	// command doesn't run and a skip line names it (why: a silently
@@ -430,6 +431,8 @@ func TestE2E_RunInto_DynamicKeyNamedSRCReadsCallerScope(t *testing.T) {
 	res.Lines(t, `{"a":"from-caller-key"}`, "out=from-caller-key")
 }
 
+// Mutation: append a spread's list whole in literal's node.eval
+// Mutation: make literal.intoLeaf never report a spread
 func TestE2E_RunInto_ListLiteralSpreadsCapturedList(t *testing.T) {
 	// given an into: list literal spreading captured JSON stdout beside a
 	// plain leaf, when the step runs, then the stdout items splice in ahead
@@ -455,6 +458,8 @@ func TestE2E_RunInto_ListLiteralSpreadsCapturedList(t *testing.T) {
 	res.Out(t, `["a","b",0]`)
 }
 
+// Mutation: make literal.intoLeaf never report a spread
+// Mutation: let literal.singleLeaf return a spread's template instead of erroring
 func TestE2E_RunInto_SpreadOutsideAListErrors(t *testing.T) {
 	// given a spread (...) in into: anywhere but a list, when the file loads,
 	// then it errors (why: a spread splices items into a list, so elsewhere
@@ -517,6 +522,7 @@ func TestE2E_RunInto_JoinFilterTurnsCapturedListIntoSeparatedText(t *testing.T) 
 	res.Lines(t, `["history","science"]`, "categories=history,science")
 }
 
+// Mutation: print an unrenderable skipped run: step as "skipped" in runner.skippedRunText
 func TestE2E_Run_SkippedStepWhoseCommandCannotRenderPrintsItAsWritten(t *testing.T) {
 	// given a run: step with a false if: whose command template can't render,
 	// when executed, then its skip line shows the command as written (why: a

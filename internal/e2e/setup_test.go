@@ -88,6 +88,7 @@ func TestE2E_Setup_WritesPATHAndCompletionToItsOwnFile(t *testing.T) {
 	}
 }
 
+// Mutation: drop the `if:` grep guard from setup.yml's rc step
 func TestE2E_Setup_RerunKeepsTheUsersLinesAndAddsTheSourceLineOnce(t *testing.T) {
 	// given an rc file with the user's own lines, when --setup runs twice,
 	// then their lines stay and the source line appears once (why: setup
@@ -111,6 +112,7 @@ func TestE2E_Setup_RerunKeepsTheUsersLinesAndAddsTheSourceLineOnce(t *testing.T)
 	}
 }
 
+// Mutation: drop the `if:` from setup.yml's completion-lines set:
 func TestE2E_Setup_CompletionNoLeavesOnlyPATH(t *testing.T) {
 	// given completion was on, when --setup runs with COMPLETION=no, then
 	// the init file holds only the PATH line (why: the init file is rewritten
@@ -130,6 +132,7 @@ func TestE2E_Setup_CompletionNoLeavesOnlyPATH(t *testing.T) {
 	}
 }
 
+// Mutation: drop the unknown-shell fallback set: from setup.yml
 func TestE2E_Setup_AnUnknownShellIsOfferedBash(t *testing.T) {
 	// given a $SHELL hobnob can't set up, when --setup takes its defaults,
 	// then it sets up bash, in the rc file a bash login shell reads here

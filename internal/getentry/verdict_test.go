@@ -69,6 +69,7 @@ func list(items ...string) value.Value {
 	return value.Of(out)
 }
 
+// Mutation: leave match: out of the text Check in getentry.Judge.check
 func TestJudge_ARefusalReadsTheSameWhateverTheSource(t *testing.T) {
 	// given each entry shape and a value it refuses, when the value is typed,
 	// preset or defaulted, then the refusal is one text and only the

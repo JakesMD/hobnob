@@ -56,6 +56,7 @@ func readPid(t *testing.T, dir, name string) int {
 	return pid
 }
 
+// Mutation: hand os/exec the LineWriters instead of attachPipes' files
 func TestE2E_RunBackground_StepFinishesWhenShellExits(t *testing.T) {
 	// given a step that backgrounds a job that never exits on its own, when
 	// the step runs, then it finishes as soon as its shell does and the next
@@ -81,6 +82,7 @@ func TestE2E_RunBackground_StepFinishesWhenShellExits(t *testing.T) {
 	res.Lines(t, "started", "next")
 }
 
+// Mutation: signal the group as soon as the shell exits, in execRun
 func TestE2E_RunBackground_JobKeepsRunningAfterItsStepEnds(t *testing.T) {
 	// given a step that backgrounds a job, when the step ends and a later
 	// step runs, then the job is still running and can do its work (why:
@@ -114,6 +116,7 @@ func TestE2E_RunBackground_JobKeepsRunningAfterItsStepEnds(t *testing.T) {
 	res.Lines(t, "job alive")
 }
 
+// Mutation: signal the group as soon as the shell exits, in execRun
 func TestE2E_RunBackground_JobNotHoldingTheOutputKeepsRunningAfterItsStepEnds(t *testing.T) {
 	// given a step that backgrounds a job which sends its output elsewhere,
 	// when the step ends and a later step runs, then the job is still running
@@ -145,6 +148,8 @@ func TestE2E_RunBackground_JobNotHoldingTheOutputKeepsRunningAfterItsStepEnds(t 
 	res.Lines(t, "job alive")
 }
 
+// Mutation: skip the groupHasOthers check in execRun
+// Mutation: drop the defer stopLeftovers from ExecuteTask
 func TestE2E_RunBackground_JobIsKilledWhenHobnobExits(t *testing.T) {
 	// given a step that backgrounds a job which ignores SIGTERM, when the
 	// job is still running at the last step and hobnob then exits, then the
@@ -174,6 +179,7 @@ func TestE2E_RunBackground_JobIsKilledWhenHobnobExits(t *testing.T) {
 	waitGone(t, readPid(t, res.Dir, "job.pid"))
 }
 
+// Mutation: drop signalGroupTerm from stopLeftovers
 func TestE2E_RunBackground_JobGetsSigtermWhenHobnobExitsAndItsOutputIsKept(t *testing.T) {
 	// given a backgrounded job that traps SIGTERM and prints on it, when the
 	// run ends, then the job is signalled and what it prints on the way out
@@ -204,6 +210,7 @@ func TestE2E_RunBackground_JobGetsSigtermWhenHobnobExitsAndItsOutputIsKept(t *te
 	res.Lines(t, "shell done", "next", "stopped")
 }
 
+// Mutation: skip the groupHasOthers check in execRun
 func TestE2E_RunBackground_JobNotHoldingTheOutputIsKilledWhenHobnobExits(t *testing.T) {
 	// given a backgrounded job that ignores SIGTERM and sends its output
 	// elsewhere, when the run ends, then the job is gone (why: hobnob finds
@@ -230,6 +237,7 @@ func TestE2E_RunBackground_JobNotHoldingTheOutputIsKilledWhenHobnobExits(t *test
 	waitGone(t, readPid(t, res.Dir, "job.pid"))
 }
 
+// Mutation: drop the defer stopLeftovers from ExecuteTask
 func TestE2E_RunBackground_JobIsKilledWhenALaterStepFails(t *testing.T) {
 	// given a step that backgrounds a job ignoring SIGTERM, when a later step
 	// fails, then the job is gone once the run has failed (why: a failing run
@@ -340,6 +348,7 @@ func TestE2E_RunBackground_WaitLetsJobsFinish(t *testing.T) {
 	res.Lines(t, "job done", "next")
 }
 
+// Mutation: keep a quiet: step's LineWriters as its late dest in execRun
 func TestE2E_RunBackground_QuietStepsJobStaysQuiet(t *testing.T) {
 	// given quiet: on a step that leaves a job running, when the job prints
 	// after the step has succeeded, then that output stays hidden too (why:
@@ -369,6 +378,7 @@ func TestE2E_RunBackground_QuietStepsJobStaysQuiet(t *testing.T) {
 	res.Lines(t, "next")
 }
 
+// Mutation: drop killLeftovers from KillRunningStep (the test waits a minute)
 func TestE2E_RunBackground_SecondCtrlCKillsJobsHobnobIsWaitingOn(t *testing.T) {
 	// given a job that ignores SIGTERM, left running by an earlier step, when
 	// a 2nd CTRL+C (KillRunningStep) arrives as the run ends, then it kills

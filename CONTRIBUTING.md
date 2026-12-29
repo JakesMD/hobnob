@@ -53,3 +53,4 @@ Comment only where absolutely necessary. Good names and small functions come fir
 ## 🧪 Testing
 
 - **Test behavior, not internals** — focus on inputs and outputs so refactors don't break tests unnecessarily.
+- **Mutation lines** — a `// Mutation:` line on a test names a one-statement break that the test must catch. The header atop `internal/e2e/harness_test.go` explains the practice, and `hobnob go:mutations` lists them all.

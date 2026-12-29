@@ -2,6 +2,7 @@ package e2e
 
 import "testing"
 
+// Mutation: drop the JSON-escaped ReplaceAll in Scope.Mask
 func TestE2E_Secrets_JSONEscapedFormAlsoMasked(t *testing.T) {
 	// given a secret value containing a double quote, when it's embedded as
 	// a leaf of a set: JSON literal and the resulting object is referenced
@@ -32,6 +33,7 @@ func TestE2E_Secrets_JSONEscapedFormAlsoMasked(t *testing.T) {
 	res.Masked(t, `ab"cd`)
 }
 
+// Mutation: drop the raw-value ReplaceAll in Scope.Mask
 func TestE2E_Secrets_AllOccurrencesInOneCommandMasked(t *testing.T) {
 	// given a secret referenced twice in the same run: command, when the
 	// command is displayed, then every occurrence is masked (why: masking
@@ -67,6 +69,7 @@ func TestE2E_Secrets_AllOccurrencesInOneCommandMasked(t *testing.T) {
 	}
 }
 
+// Mutation: drop the raw-value ReplaceAll in Scope.Mask
 func TestE2E_Secrets_NonSecretVarWithSameValueAsUnrelatedSecretNotAssumedSafe(t *testing.T) {
 	// given a secret var and a coincidentally-identical non-secret var, when
 	// the non-secret one is echoed, then it's masked too — masking matches
@@ -94,6 +97,7 @@ func TestE2E_Secrets_NonSecretVarWithSameValueAsUnrelatedSecretNotAssumedSafe(t 
 	res.Masked(t, "shared-value")
 }
 
+// Mutation: drop the raw-value ReplaceAll in Scope.Mask
 func TestE2E_Secrets_CommandOutputPrintedAsIs(t *testing.T) {
 	// given a secret the command itself prints, when the step runs, then the
 	// echoed command line is masked but the command's own output is not

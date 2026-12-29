@@ -8,6 +8,7 @@ import (
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
+// Mutation: store the hint with the name instead of the name alone in config.parseOption
 func TestE2E_Get_OptionsMixHintsAndPlainStringsAndTheAnswerIsTheName(t *testing.T) {
 	// given a menu mixing `name: info` items and plain strings, when it is
 	// answered with an option that has a hint, then the stored value is the
@@ -44,6 +45,7 @@ func TestE2E_Get_OptionsMixHintsAndPlainStringsAndTheAnswerIsTheName(t *testing.
 	}
 }
 
+// Mutation: skip scope.Mask on a hint in getentry.Judge.renderHints
 func TestE2E_Get_HintUsesAnEarlierValueAndMasksASecret(t *testing.T) {
 	// given a hint written with an earlier step's value and an earlier
 	// secret, when the menu opens, then the hint shows the value and masks
@@ -79,6 +81,7 @@ func TestE2E_Get_HintUsesAnEarlierValueAndMasksASecret(t *testing.T) {
 	}
 }
 
+// Mutation: drop the one-pair check on an options: item in config.parseOption
 func TestE2E_Get_OptionItemWithNoPairOrSeveralFailsAtLoadNamingTheVariable(t *testing.T) {
 	// given an options: item that is a map with no pair or with two, when the
 	// file loads, then it fails naming the variable before anything runs
@@ -106,6 +109,7 @@ func TestE2E_Get_OptionItemWithNoPairOrSeveralFailsAtLoadNamingTheVariable(t *te
 	}
 }
 
+// Mutation: store the hint with the name instead of the name alone in config.parseOption
 func TestE2E_Get_MatchDefaultAndPresetSeeTheNameAlone(t *testing.T) {
 	// given menus with hints, when match: filters, a default: names an
 	// option and a value is passed in, then each works by name and the hint
@@ -141,6 +145,7 @@ func TestE2E_Get_MatchDefaultAndPresetSeeTheNameAlone(t *testing.T) {
 	res.Lines(t, "fix/a develop main")
 }
 
+// Mutation: skip scope.Mask on a hint in getentry.Judge.renderHints
 func TestE2E_Browser_MenuSnapshotCarriesHintsMaskedAndTheAnswerIsTheName(t *testing.T) {
 	// given a menu with hints, one holding an earlier secret, when the page
 	// answers with a hinted option, then the snapshot lists the hints beside

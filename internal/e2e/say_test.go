@@ -2,6 +2,8 @@ package e2e
 
 import "testing"
 
+// Mutation: skip the prompt in runner.execSay
+// Mutation: drop scope.Mask in runner.execSay
 func TestE2E_Say_ShowsTheFilledInMessageAndLogsIt(t *testing.T) {
 	// given a say: naming a variable and a secret, when run at a terminal,
 	// then the person is shown the message filled in with the secret masked,
@@ -33,6 +35,7 @@ func TestE2E_Say_ShowsTheFilledInMessageAndLogsIt(t *testing.T) {
 	res.Out(t, "t │ after")
 }
 
+// Mutation: store say: as written instead of literal.Single in config.parseStepNode
 func TestE2E_Say_BareReferenceShowsTheValue(t *testing.T) {
 	// given a say: that is a bare reference, when run, then it shows the
 	// variable's value (why: every templated field takes .NAME without braces)
@@ -52,6 +55,7 @@ func TestE2E_Say_BareReferenceShowsTheValue(t *testing.T) {
 	res.Out(t, "t » Ada")
 }
 
+// Mutation: prompt even when prompts are off in runner.execSay
 func TestE2E_Say_WithoutPromptsOnlyLogsTheMessage(t *testing.T) {
 	// given a say:, when run with --no-input, then it logs the message and
 	// goes on without waiting (why: nobody is there to press Enter in a script)
@@ -76,6 +80,7 @@ func TestE2E_Say_WithoutPromptsOnlyLogsTheMessage(t *testing.T) {
 	res.Out(t, "t │ after")
 }
 
+// Mutation: return early under quiet in tui.RunLog.Say
 func TestE2E_Say_ShowsUnderQuiet(t *testing.T) {
 	// given a say:, when run with --quiet, then the message is still logged
 	// (why: --quiet trims hobnob's own lines, not what the task says to you)
@@ -120,6 +125,7 @@ func TestE2E_Say_IfFalseShowsNothing(t *testing.T) {
 	res.NotOut(t, "Correct!")
 }
 
+// Mutation: accept an empty or non-scalar say: in config.parseStepNode
 func TestE2E_Say_RejectsWhatIsNotAMessage(t *testing.T) {
 	// given a say: that is a mapping, empty, or carries a key it doesn't
 	// take, when loaded, then it fails saying what's wrong (why: a typo

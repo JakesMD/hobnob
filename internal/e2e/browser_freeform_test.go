@@ -10,6 +10,8 @@ import (
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
+// Mutation: drop the typed-text branch from browser.readPicks
+// Mutation: leave Freeform out of the browser.Prompt a menu sends
 func TestE2E_Browser_FreeformMenuSaysItTakesTypedAnswersAndStartsOnATypedDefault(t *testing.T) {
 	// given a freeform: menu whose default: isn't an option, when the page types a different answer with spaces around it, then the snapshot said typed answers are taken and carried the default, and the run stores the trimmed text
 	// (why: the page needs to know to show the typing row and what it starts with, and hobnob rules on the answer)
@@ -97,6 +99,9 @@ func TestE2E_Browser_TypedAnswerThatFailsMatchIsRefusedWithTheReasonAndAClosedMe
 	}
 }
 
+// Mutation: send a secret freeform menu's typed default to the page from browser.shownStart
+// Mutation: clear a secret single choice's option default in browser.shownStart
+// Mutation: say a secret option default has hidden text in browser.shownStart
 func TestE2E_Browser_SecretFreeformDefaultReachesThePageOnlyAsTheOptionItNames(t *testing.T) {
 	// given a secret freeform: menu whose default: is typed text and another whose default: is an option, when each page continues without touching it, then the typed default is absent from its snapshot, the option default is the chosen option and each run stores it
 	// (why: a secret default's text must not reach the page, while an option is already on screen and starts chosen as in the terminal)

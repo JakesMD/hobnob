@@ -8,6 +8,7 @@ import (
 	"github.com/jakesmd/hobnob/internal/runevents"
 )
 
+// Mutation: drop the Call line from browser.state's log (leave Call to runevents.Nop)
 func TestDetailsLogCarriesEveryEventTheTerminalShows(t *testing.T) {
 	// given a run whose events include a call, a say, a variable with its
 	// source, a skipped step and step and task ends, when it finishes, then
@@ -48,6 +49,7 @@ func TestDetailsLogCarriesEveryEventTheTerminalShows(t *testing.T) {
 	}
 }
 
+// Mutation: log the failure line twice, from StepFailed and again from Finished, in browser.state.Finished (drop the failureLogged check)
 func TestFailedResultIsLabelledWithTheNamedTaskAndLogsTheFailureOnce(t *testing.T) {
 	// given a nested task whose step failed, when the run fails, then the
 	// result carries the inner task's info and its log holds one failure line

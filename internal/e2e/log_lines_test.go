@@ -22,6 +22,7 @@ func TestE2E_Log_RunAndOutputLinesCarryTheTaskAndAMark(t *testing.T) {
 	res.Order(t, "t $ echo hi\n", "t │ hi\n")
 }
 
+// Mutation: drop the continuation indent in tui.RunLog.StepStarted
 func TestE2E_Log_MultiLineCommandContinuesUnderTheFirstLine(t *testing.T) {
 	// given a two-line command, when executed, then the second line is
 	// printed under the first, indented to where the command starts (why:
@@ -44,6 +45,7 @@ func TestE2E_Log_MultiLineCommandContinuesUnderTheFirstLine(t *testing.T) {
 	res.Out(t, "t $ echo one\n    echo two\n")
 }
 
+// Mutation: leave a quiet: step's note off its run line in runner.execRun
 func TestE2E_Log_QuietStepNotesHiddenOutput(t *testing.T) {
 	// given a quiet: run: step, when executed, then its line ends with a
 	// "# …" note and its output is not printed (why: a hidden step must not
@@ -66,6 +68,7 @@ func TestE2E_Log_QuietStepNotesHiddenOutput(t *testing.T) {
 	res.NotOut(t, "t │")
 }
 
+// Mutation: print no call line in runner.execCall
 func TestE2E_Log_CallPrintsTheCallLine(t *testing.T) {
 	// given a call: step, when executed, then a "task → called" line comes
 	// before the called task's own lines (why: the called task's lines need
@@ -89,6 +92,7 @@ func TestE2E_Log_CallPrintsTheCallLine(t *testing.T) {
 	res.Order(t, "t → child\n", "child $ echo hi\n")
 }
 
+// Mutation: skip DoneEarlier on a once: cache hit
 func TestE2E_Log_CallToAnAlreadyRunOnceTaskIsDoneEarlier(t *testing.T) {
 	// given a once: task called twice, when the second call is reached, then
 	// it prints the call and "done earlier" and runs nothing (why: a
@@ -114,6 +118,7 @@ func TestE2E_Log_CallToAnAlreadyRunOnceTaskIsDoneEarlier(t *testing.T) {
 	res.Order(t, "t → setup\n", "setup $ echo hi\n", "t → setup\n", "setup ✓ done earlier\n")
 }
 
+// Mutation: print no call line in runner.execCall
 func TestE2E_Log_CallToASkippedTaskPrintsTheCallThenTheSkip(t *testing.T) {
 	// given a call: to a task whose if: is false, when executed, then the
 	// call line is followed by the task's own "skipped" line (why: the skip
@@ -164,6 +169,8 @@ func TestE2E_Log_SetLoopAndIntoPrintNothing(t *testing.T) {
 	res.NotOut(t, "A", "B")
 }
 
+// Mutation: print a secret value in full in runner.logVar
+// Mutation: leave the source note off a variable line in runner.logVar
 func TestE2E_Log_VariableLinesNameTheValueAndWhereItCameFrom(t *testing.T) {
 	// given a get: entry answered by typing, by a command-line argument, by
 	// the environment and by a secret, when executed, then each prints
@@ -228,6 +235,7 @@ func TestE2E_Log_VariableLinesNameTheValueAndWhereItCameFrom(t *testing.T) {
 	}
 }
 
+// Mutation: print a skipped optional get: as an empty value, not ⊘ NAME
 func TestE2E_Log_SkippedOptionalPromptPrintsAMarkedName(t *testing.T) {
 	// given an optional text, menu and picker prompt each skipped, when
 	// executed, then each prints "task ⊘ NAME" and no value (why: a skip
@@ -261,6 +269,7 @@ func TestE2E_Log_SkippedOptionalPromptPrintsAMarkedName(t *testing.T) {
 	}
 }
 
+// Mutation: print a skipped optional get: as an empty value, not ⊘ NAME
 func TestE2E_Log_SkippedOptionalWithPromptsOffPrintsAMarkedName(t *testing.T) {
 	// given an optional get: with no value and --no-input, when executed,
 	// then it prints "task ⊘ NAME" (why: a skip is logged even when nobody
@@ -283,6 +292,7 @@ func TestE2E_Log_SkippedOptionalWithPromptsOffPrintsAMarkedName(t *testing.T) {
 	res.Out(t, "t ⊘ REPLICAS\n")
 }
 
+// Mutation: log any empty get: value as ⊘ NAME, not only an optional one's in runner.logVar
 func TestE2E_Log_EmptyValueForARequiredVariablePrintsAVariableLine(t *testing.T) {
 	// given a required get: given an empty value on the command line, or
 	// already set to "" by a set: step, when executed, then it prints a "»"
@@ -322,6 +332,7 @@ func TestE2E_Log_EmptyValueForARequiredVariablePrintsAVariableLine(t *testing.T)
 	}
 }
 
+// Mutation: print nothing for a skipped call: step in runner.executeSteps
 func TestE2E_Log_SkippedCallNamesTheCalledTask(t *testing.T) {
 	// given a call: step whose if: is false, when executed, then it prints
 	// "task ⊘ called" (why: a skipped step names what it skips)
@@ -346,6 +357,7 @@ func TestE2E_Log_SkippedCallNamesTheCalledTask(t *testing.T) {
 	res.NotOut(t, "linting")
 }
 
+// Mutation: leave the "# default" note off a --no-input default in runner.execGetEntry
 func TestE2E_Log_DefaultTakenWithPromptsOffIsNoted(t *testing.T) {
 	// given a get: with a default and --no-input, when executed, then its
 	// variable line says "# default" (why: nobody typed it)

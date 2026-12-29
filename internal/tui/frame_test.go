@@ -80,6 +80,7 @@ func TestCard_Render_BorderColour(t *testing.T) {
 	}
 }
 
+// Mutation: drop the leading blank line in tui.card.render
 func TestCard_Render_OpensWithOneBlankLine(t *testing.T) {
 	// given a card, when rendered, then one blank line comes before the top
 	// edge (why: the card would run into the log above it otherwise)

@@ -231,6 +231,7 @@ func TestE2E_Parse_TemplateSyntaxInLoopMatrixKeyRejected(t *testing.T) {
 	res.Err(t, "must not contain template syntax")
 }
 
+// Mutation: let config.stepKindOf keep the last of two kind keys
 func TestE2E_Parse_StepWithRunAndSetRejected(t *testing.T) {
 	// given a step with both run: and set:, when the file loads, then it
 	// fails naming both keys (why: a step is one kind, and silently
@@ -255,6 +256,7 @@ func TestE2E_Parse_StepWithRunAndSetRejected(t *testing.T) {
 	res.NotOut(t, "hi")
 }
 
+// Mutation: let config.stepKindOf keep the last of two kind keys
 func TestE2E_Parse_StepWithLoopAndRunRejected(t *testing.T) {
 	// given a loop: and a run: written at the same level, when the file
 	// loads, then it fails naming both keys (why: the body belongs under
@@ -277,6 +279,7 @@ func TestE2E_Parse_StepWithLoopAndRunRejected(t *testing.T) {
 	res.Err(t, "loop:", "run:")
 }
 
+// Mutation: drop the foreign-key loop in config.stepKindOf
 func TestE2E_Parse_KeyForeignToStepKindRejected(t *testing.T) {
 	// given into:, with: or soft: on a set: step, when the file loads, then
 	// it fails naming the key and the kind (why: set: never reads them, so
@@ -308,6 +311,7 @@ func TestE2E_Parse_KeyForeignToStepKindRejected(t *testing.T) {
 	}
 }
 
+// Mutation: drop the foreign-key loop in config.stepKindOf
 func TestE2E_Parse_UnknownStepKeyRejected(t *testing.T) {
 	// given a step with a misspelt key, when the file loads, then it fails
 	// naming the key (why: the step would otherwise run without it)

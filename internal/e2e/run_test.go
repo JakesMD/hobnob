@@ -54,6 +54,7 @@ func TestE2E_RunArgv_SpaceStaysOneArgument(t *testing.T) {
 	res.Lines(t, "a b")
 }
 
+// Mutation: make run:'s Array-splice loop stringify the whole Array
 func TestE2E_RunArgv_ArrayElementSplices(t *testing.T) {
 	// given an Array-typed var used as a list-form element, when the step
 	// runs, then it splices into one argument per element rather than being
@@ -77,6 +78,7 @@ func TestE2E_RunArgv_ArrayElementSplices(t *testing.T) {
 	res.Lines(t, "-ldflags", "-s -w")
 }
 
+// Mutation: drop the empty-argument-preserved rule in literal.Argv.Resolve
 func TestE2E_RunArgv_EmptyElementPreserved(t *testing.T) {
 	// given a var that resolves to an empty string, when it's a list-form
 	// element positioned between two non-empty ones, then it's preserved as
@@ -146,6 +148,7 @@ func TestE2E_RunArgv_ObjectElementErrors(t *testing.T) {
 	res.Err(t, "select the field")
 }
 
+// Mutation: allow run: [] to parse instead of erroring
 func TestE2E_RunArgv_EmptyListIsParseError(t *testing.T) {
 	// given run: as an empty YAML sequence, when the file is parsed, then it
 	// fails (why: silently running nothing hides a broken step)
@@ -307,6 +310,7 @@ func TestE2E_RunArgv_DisplayLineQuotesOnlyWhenNeeded(t *testing.T) {
 	res.Out(t, "t $ echo 'hello world'")
 }
 
+// Mutation: wrap run: list elements with eval.IsBareRef alone in literal.ParseArgv
 func TestE2E_RunArgv_SpreadIsANoOp(t *testing.T) {
 	// given an argv element written with ..., when the step runs, then it
 	// splices exactly as the bare element would (why: argv lists already

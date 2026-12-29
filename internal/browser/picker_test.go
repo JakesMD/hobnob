@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// Mutation: accept a relative path the page posts in browser.readPaths
 func TestReadPaths_RefusesARelativePathFromThePage(t *testing.T) {
 	// given a page answer holding a relative path, when it is read, then it is refused as not absolute
 	// (why: the page shows absolute paths, so a relative one is not something it picked)

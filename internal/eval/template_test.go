@@ -79,6 +79,8 @@ func TestEvalTemplate(t *testing.T) {
 // wildcard, chained dotted access, deferred-error-via-default). Basic
 // path/nested/numeric-leaf/slice/missing-key semantics live in path_test.go
 // — see that file for the base grammar.
+//
+// Mutation: drop the marker scan in eval.EvalTemplate
 func TestAccessor(t *testing.T) {
 	// given accessors in real templates, when evaluated, then they render the
 	// selected values or error (why: proves accessors work through the full

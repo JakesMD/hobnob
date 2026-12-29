@@ -158,6 +158,9 @@ func TestLineWriter_Flush(t *testing.T) {
 	}
 }
 
+// Mutation: never wrap in tui.LineWriter.text
+// Mutation: drop the cursorMove check in tui.LineWriter.Write
+// Mutation: buffer text until a newline when watched, in LineWriter.text
 func TestLineWriter_Watched_Write(t *testing.T) {
 	// given a writer watched on a 24-column terminal and a 4-column prefix, when output arrives, then partial lines show at once, long lines wrap under their text and cursor-moving output passes through unprefixed (why: prompts, long lines and multi-row redraws all need different handling on a terminal)
 	tests := []struct {
@@ -233,6 +236,7 @@ func TestLineWriter_Piped_Write_LongLineIsNotWrapped(t *testing.T) {
 	}
 }
 
+// Mutation: drop the cursorMove check in tui.LineWriter.Write
 func TestLineWriter_Watched_Write_PrefixesReturnOnceTheToolStopsMovingTheCursor(t *testing.T) {
 	// given a tool that moved the cursor, when it writes plain lines after a
 	// pause, then they are prefixed again (why: one redraw must not strip the
@@ -265,6 +269,7 @@ func (c *countingWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
+// Mutation: write once per grapheme in tui.LineWriter.text
 func TestLineWriter_Watched_Write_ReachesTheTerminalInOneWritePerChunk(t *testing.T) {
 	// given a watched writer, when a chunk of many long lines arrives, then it
 	// reaches the terminal in one write (why: a write per grapheme made a
@@ -284,6 +289,7 @@ func TestLineWriter_Watched_Write_ReachesTheTerminalInOneWritePerChunk(t *testin
 	}
 }
 
+// Mutation: write a piped partial line only at its newline in tui.LineWriter.text
 func TestLineWriter_Piped_Write_PartialLineContinuesWhenMoreArrives(t *testing.T) {
 	// given a piped writer, when a prompt with no newline arrives and its
 	// answer follows, then the prompt is written at once and the line stays one

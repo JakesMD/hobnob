@@ -33,6 +33,7 @@ func finish(t *testing.T, s *Stream, r *recorder, err error, cancelled bool) Out
 	return r.outcomes[0]
 }
 
+// Mutation: record the outermost running task instead of the step's task in runevents.Stream.recordFailure
 func TestFinishNamesTheStepThatFailed(t *testing.T) {
 	// given a task whose step failed inside a nested call, when the run
 	// ends in error, then the outcome names that step's task and reason
@@ -58,6 +59,7 @@ func TestFinishNamesTheStepThatFailed(t *testing.T) {
 	}
 }
 
+// Mutation: drop the forgiven-failure reset from runevents.Stream.StepSoftFailed
 func TestFinishIgnoresAFailureASoftStepForgave(t *testing.T) {
 	// given a failed step followed by a soft-failed one, when the run ends
 	// in error, then the outcome names neither, falling back to the
@@ -79,6 +81,7 @@ func TestFinishIgnoresAFailureASoftStepForgave(t *testing.T) {
 	}
 }
 
+// Mutation: let a soft StepError forgive the recorded failure in runevents.Stream.StepError
 func TestFinishKeepsAFailureASoftStepErrorDidNotForgive(t *testing.T) {
 	// given a failed step followed by a soft step error, when the run ends
 	// in error, then the outcome still names the failed step
@@ -100,6 +103,7 @@ func TestFinishKeepsAFailureASoftStepErrorDidNotForgive(t *testing.T) {
 	}
 }
 
+// Mutation: leave the task blank when a run fails outside a step in runevents.Stream.innermost
 func TestFinishOutsideAStepNamesTheInnermostTaskStillRunning(t *testing.T) {
 	// given two nested tasks and an error logged against no step, when the
 	// run ends in error, then the outcome names the inner task
@@ -120,6 +124,7 @@ func TestFinishOutsideAStepNamesTheInnermostTaskStillRunning(t *testing.T) {
 	}
 }
 
+// Mutation: leave the task blank when a run fails outside a step in runevents.Stream.innermost
 func TestFinishFallsBackToTheRunsTaskOnceEverythingLeftCleanly(t *testing.T) {
 	// given a task that already left, when the run ends in error, then the
 	// outcome names the run's first task (why: a blank name tells nobody
@@ -183,6 +188,7 @@ func TestFinishClassifiesSuccessAndCancel(t *testing.T) {
 	}
 }
 
+// Mutation: never mark a task failed in runevents.Stream.TaskFailed
 func TestTaskLeftSaysWhetherItsTaskFailed(t *testing.T) {
 	// given a failed task nested in a clean one, when both leave, then only
 	// the failed one is reported failed (why: the rail marks a task failed)
@@ -203,6 +209,7 @@ func TestTaskLeftSaysWhetherItsTaskFailed(t *testing.T) {
 	}
 }
 
+// Mutation: emit Stopping on every call, not just the first, in runevents.Stream.Stopping
 func TestStoppingReportsOnlyTheFirstInterruptOnTheInnermostTask(t *testing.T) {
 	// given nested tasks, when Stopping is called twice, then the listener
 	// hears one interrupt naming the inner task (why: every path that
@@ -238,6 +245,7 @@ func TestStoppingWithNoTaskRunningSaysNothing(t *testing.T) {
 	}
 }
 
+// Mutation: drop the OutputLine report from runevents.Stream.Tap
 func TestTapPassesOutputOnAndReportsEachMaskedLine(t *testing.T) {
 	// given a tap over a destination, when output with a progress bar and an
 	// unfinished last line is written, then the destination gets every byte

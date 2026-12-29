@@ -19,6 +19,9 @@ const quietRun = `
 	      - run: echo installing
 `
 
+// Mutation: leave a run: command's notes on its line when quiet, in tui.RunLog.StepStarted
+// Mutation: drop the HOBNOB_QUIET=1 check in app.run
+// Mutation: stop holding a step's output when the log is quiet, in runner.execRun
 func TestE2E_Log_QuietRunKeepsOnlyCommandLinesAndTaskEnds(t *testing.T) {
 	// given a run with a call, a quiet: note and command output, when it
 	// runs with the flag, its short form or the env var, then stdout holds
@@ -41,6 +44,7 @@ func TestE2E_Log_QuietRunKeepsOnlyCommandLinesAndTaskEnds(t *testing.T) {
 	}
 }
 
+// Mutation: drop the HOBNOB_QUIET=1 check in app.run
 func TestE2E_Log_QuietIsNeverOnByItself(t *testing.T) {
 	// given the same run with no flag and with HOBNOB_QUIET set to something
 	// other than 1, when it runs, then the normal log shows (why: quiet is
@@ -61,6 +65,7 @@ func TestE2E_Log_QuietIsNeverOnByItself(t *testing.T) {
 	}
 }
 
+// Mutation: stop holding a step's output when the log is quiet, in runner.execRun
 func TestE2E_Log_QuietRunPrintsAFailedStepsHeldOutputBeforeItsEnd(t *testing.T) {
 	// given a failing step after a successful one, when it runs quietly, then
 	// only the failing step's output shows, before its ✗ line, and the task
@@ -131,6 +136,7 @@ func TestE2E_Log_QuietRunKeepsTheCtrlCLines(t *testing.T) {
 	res.streamMatches(t, "stderr", res.Stderr, `(?m)^leaf ✗ stopped after `+secs+`\ntop ✗ stopped after `+secs+`\n$`)
 }
 
+// Mutation: drop the partial-line write in runner.promptWriter.Write
 func TestE2E_Log_QuietRunStillShowsAPromptButNotWholeLines(t *testing.T) {
 	// given a step that prints a line and then a prompt with no newline, when
 	// it runs quietly, then the prompt shows and the line doesn't (why: a
@@ -151,6 +157,7 @@ func TestE2E_Log_QuietRunStillShowsAPromptButNotWholeLines(t *testing.T) {
 	res.streamMatches(t, "stdout", res.Stdout, `^deploy \$ printf [^\n]*\ndeploy │ Continue\? \ndeploy ✓ done after `+secs+`\n$`)
 }
 
+// Mutation: write a piped partial line only at its newline in tui.LineWriter.text
 func TestE2E_Log_PipedPartialLineContinuesAsOnePrefixedLine(t *testing.T) {
 	// given a step that writes a prompt with no newline, reads and then
 	// writes more, when it runs piped, then the prompt and what follows are one

@@ -63,6 +63,7 @@ func TestE2E_Results_BareCallPullsOnlyResults(t *testing.T) {
 	res.Lines(t, "a=one b=two scratch=no")
 }
 
+// Mutation: pull results: even when the call: step has its own into:
 func TestE2E_Results_IntoReplacesResults(t *testing.T) {
 	// given a call with its own into:, when it completes, then only what
 	// into: lists comes back, not the task's results (why: into: is the
@@ -231,6 +232,7 @@ func TestE2E_Results_UnsetResultBreaksThePromise(t *testing.T) {
 	res.Err(t, "child", "DISK", "not set")
 }
 
+// Mutation: drop the results: presence check in config.CallSource
 func TestE2E_Results_PromiseCheckedEvenWithInto(t *testing.T) {
 	// given a call with its own into: and | default, when the task breaks
 	// its results: promise, then the run still fails (why: the promise
@@ -416,6 +418,7 @@ func TestE2E_Results_BareCallClashingWithConstRejected(t *testing.T) {
 	res.Err(t, "parent", "DISK", "const:")
 }
 
+// Mutation: drop the DeclaresConst check in runner.finishCall
 func TestE2E_Results_ModuleResultClashingWithCallerConstFails(t *testing.T) {
 	// given a file whose const: declares K, when one of its tasks calls a
 	// module task with results: [K] bare, then the call fails rather than
@@ -482,6 +485,7 @@ func TestE2E_Results_TemplatedTargetClashingWithConstFails(t *testing.T) {
 	res.Err(t, `"K"`, "const:")
 }
 
+// Mutation: test len(IntoEntries) instead of HasInto in config.CallInto
 func TestE2E_Results_EmptyIntoTakesNothing(t *testing.T) {
 	// given a call with into: [], when the task has results, then none come
 	// back (why: into: replaces results, so an empty into: is how a call
@@ -511,6 +515,7 @@ func TestE2E_Results_EmptyIntoTakesNothing(t *testing.T) {
 	res.Lines(t, "disk=mine")
 }
 
+// Mutation: use step.IntoEntries, not CallInto, in stepKinds' call: writes
 func TestE2E_Results_BareCallClashingWithConstFailsBeforeAnyStepRuns(t *testing.T) {
 	// given a bare call to a same-file task whose results: name a const:,
 	// when the task runs, then loading fails before its first step (why: a
@@ -541,6 +546,7 @@ func TestE2E_Results_BareCallClashingWithConstFailsBeforeAnyStepRuns(t *testing.
 	res.NotOut(t, "started")
 }
 
+// Mutation: test len(IntoEntries) instead of HasInto in config.CallInto
 func TestE2E_Results_EmptyIntoLoadsDespiteConstResult(t *testing.T) {
 	// given a task whose results: name a const: of the file, when a call
 	// takes into: [], then the file loads and the const: keeps its value

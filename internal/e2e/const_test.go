@@ -181,6 +181,7 @@ func TestE2E_Const_ReservedNameRejectsMatrixLoopCollision(t *testing.T) {
 	res.Err(t, "task t sets JIRA_ID, declared in const:")
 }
 
+// Mutation: skip the loop: body in Step.Writes
 func TestE2E_Const_ReservedNameCheckedInsideNestedLoopSteps(t *testing.T) {
 	// given a const: entry and a set: step nested inside a loop:'s own steps,
 	// when the file loads, then it still errors (why: the check must recurse
@@ -255,6 +256,7 @@ func TestE2E_Const_UnknownTopLevelKeyErrors(t *testing.T) {
 	res.Err(t, `unknown top-level key "taks"`)
 }
 
+// Mutation: append a spread's list whole in literal's node.eval
 func TestE2E_Const_ListLiteralSpreadsEarlierConst(t *testing.T) {
 	// given a const: list literal spreading an earlier const: list, when the
 	// file loads, then the constant is one flat list and passes the closed-
@@ -307,6 +309,7 @@ func TestE2E_Const_ReservedNameRejectsListLoopIterator(t *testing.T) {
 	res.NotOut(t, "x")
 }
 
+// Mutation: return only ITEM for a templated source in loopIterators
 func TestE2E_Const_ReservedNameRejectsTemplatedLoopKeyAndValue(t *testing.T) {
 	// given const: VALUE and a loop: over a variable, when the file loads,
 	// then it errors naming VALUE (why: whether the variable is a list or an
@@ -334,6 +337,7 @@ func TestE2E_Const_ReservedNameRejectsTemplatedLoopKeyAndValue(t *testing.T) {
 	res.Err(t, "task t sets VALUE, declared in const:")
 }
 
+// Mutation: drop the with: keys from stepKinds' call: writes
 func TestE2E_Const_ReservedNameRejectsWithCollision(t *testing.T) {
 	// given const: API and a call: whose with: passes API, when the file
 	// loads, then it errors naming API (why: with: lands in the called
@@ -364,6 +368,7 @@ func TestE2E_Const_ReservedNameRejectsWithCollision(t *testing.T) {
 	res.NotOut(t, "API=fake")
 }
 
+// Mutation: drop the with: keys from stepKinds' call: writes
 func TestE2E_Const_WithCollisionCheckedInsideLoopSteps(t *testing.T) {
 	// given const: API and a call: nested in a loop: body whose with:
 	// passes API, when the file loads, then it still errors (why: the

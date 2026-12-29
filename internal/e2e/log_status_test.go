@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+// Mutation: drop the live.begin call from tui.RunLog.TaskEntered
+// Mutation: drop the live.end call from tui.RunLog.TaskLeft
 func TestE2E_Status_RuleShowsUnderTheRunningCommandAndIsGoneAfter(t *testing.T) {
 	// given a run watched on a terminal, when a command is running, then the
 	// bottom row is the rule with the clocks and a blank row above it, and
@@ -53,6 +55,7 @@ func TestE2E_Status_RuleShowsUnderTheRunningCommandAndIsGoneAfter(t *testing.T) 
 	res.NotOut(t, "──")
 }
 
+// Mutation: write the rule to a piped stdout (create the live area without a Screen in tui.RunLog.Watch)
 func TestE2E_Status_NeverAppearsInPipedOutput(t *testing.T) {
 	// given a run whose output is piped, when it runs, then neither stream
 	// holds a rule or an erase code (why: logs and CI must stay plain text)

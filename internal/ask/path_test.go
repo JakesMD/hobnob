@@ -34,6 +34,9 @@ func tree(t *testing.T, names ...string) string {
 
 func notTxt(abs string, isDir bool) bool { return isDir || strings.HasSuffix(abs, ".txt") }
 
+// Mutation: skip the right-kind check in ask.PathRules.Verify
+// Mutation: let ask.PathRules.Verify accept a junk-named path (or leave out its junk-name check)
+// Mutation: drop the ~ expansion in ask.PathRules.Resolve
 func TestPathQuestion_JudgesEachPickedPath(t *testing.T) {
 	// given a path question, when a path is picked, then it is made absolute and checked for existence, kind, junk and match:, each refusal naming the path
 	// (why: the terminal picker, the page and a preset answer all share one set of path rules)
@@ -84,6 +87,8 @@ func TestPathQuestion_JudgesEachPickedPath(t *testing.T) {
 	}
 }
 
+// Mutation: list a path's picks more than once in ask.Question.judgePath
+// Mutation: refuse an empty multi picker with the menu's wording in ask.Question.shaped
 func TestPathQuestion_ShapesTheAnswerLikeAMenu(t *testing.T) {
 	// given path questions, when they are answered with none, one or several picks, then required refuses none, optional skips, a single refuses several and multi lists each once
 	// (why: a picker answers like text and menus do, so no front end re-derives it)
@@ -141,6 +146,7 @@ func TestPathQuestion_RefusesAFailingCheckOnTheResolvedAnswer(t *testing.T) {
 	}
 }
 
+// Mutation: skip the allowed test on multi: defaults in ask.PathRules.Opening
 func TestPathRules_OpeningStartsAtTheDefaultAndPicksWhatFits(t *testing.T) {
 	// given defaults, when the picker opens, then it opens in the first default's folder, or in the default itself when that is a directory, picks the defaults that fit and are allowed, and otherwise opens in the nearest existing folder or the work directory
 	// (why: terminal and page open the same way)
@@ -182,6 +188,7 @@ func TestPathRules_OpeningStartsAtTheDefaultAndPicksWhatFits(t *testing.T) {
 	}
 }
 
+// Mutation: let a plain match: pattern hide directories in the file picker (ask.PathRules.List)
 func TestPathRules_ListShowsWhatCanBeBrowsed(t *testing.T) {
 	// given a folder with junk, hidden, excluded and non-matching entries, when it is listed, then junk and excluded entries and (in a file picker) non-matching files are left out, directories come first, and a non-matching directory can be opened but not picked
 	// (why: both front ends list the same entries)

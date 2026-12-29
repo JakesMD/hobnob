@@ -47,6 +47,7 @@ func TestPromptModel_FreeformMenuEndsInATypingRowThatIsDimUntilTheCursorIsOnIt(t
 	}
 }
 
+// Mutation: let the cursor stay on an option when a search matches nothing on a freeform menu, in tui.promptModel.updateMenuWithTyping
 func TestPromptModel_FreeformSearchFillsTheTypingRowAndTheCursorLandsOnItWhenNothingMatches(t *testing.T) {
 	// given a freeform menu, when a search matches an option and then more letters match nothing, then the row shows the text throughout, enter takes the highlighted option while something matches, and the text once nothing does
 	// (why: the person doesn't type the text twice)
@@ -74,6 +75,7 @@ func TestPromptModel_FreeformSearchFillsTheTypingRowAndTheCursorLandsOnItWhenNot
 	}
 }
 
+// Mutation: filter the options while writing on the typing row in tui.promptModel.updateMenuWithTyping
 func TestPromptModel_FreeformWritingOnTheRowDoesNotFilterTheOptions(t *testing.T) {
 	// given a freeform menu with the cursor moved down onto the typing row, when text is typed there, then every option stays listed and enter takes the text
 	// (why: moving down first means writing an answer, not searching)
@@ -95,6 +97,7 @@ func TestPromptModel_FreeformWritingOnTheRowDoesNotFilterTheOptions(t *testing.T
 	}
 }
 
+// Mutation: send the cursor to the first option after clearing written text in tui.promptModel.eraseText
 func TestPromptModel_FreeformEscAndBackspaceClearASearchBackToTheFirstOptionButKeepTheCursorOnWrittenText(t *testing.T) {
 	// given a freeform menu with a search that matched nothing and with text written on the row, when esc clears the first and backspace empties the second, then the cursor returns to the first option after the search and stays on the row after the written text
 	// (why: clearing a search starts over, clearing an answer keeps writing it)
@@ -220,6 +223,7 @@ func TestPromptModel_FreeformWithEveryOptionFilteredOutIsTheTypingRowAlone(t *te
 	}
 }
 
+// Mutation: show a freeform secret's search text in tui.promptModel.shownText
 func TestPromptModel_FreeformSecretKeepsOptionsReadableAndHidesTypedTextAlsoWhileSearching(t *testing.T) {
 	// given a secret freeform menu, when text is searched and when it is written on the row, then the options stay readable and the text shows only as dots
 	// (why: someone behind the person can read the choices but not the secret)

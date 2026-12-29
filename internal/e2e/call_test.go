@@ -121,6 +121,7 @@ func TestE2E_Call_LaterIntoEntryTemplatesOverEarlier(t *testing.T) {
 	res.Lines(t, "path=/var/log/app.log archive=/var/log/app.log/archive")
 }
 
+// Mutation: skip Scope.Copy() before execCall
 func TestE2E_Call_ScopeIsolation(t *testing.T) {
 	// given a called child task that sets its own local vars, when the call
 	// returns, then only the vars explicitly pulled back via into: exist in
@@ -604,6 +605,7 @@ func TestE2E_Call_IntoUnspacedPipeAppliesFilter(t *testing.T) {
 	res.Lines(t, "out=[padded]")
 }
 
+// Mutation: return an empty value for an unset name in config.CallSource
 func TestE2E_Call_IntoMissingKeyErrors(t *testing.T) {
 	// given a call: into: leaf naming a var the child never set, when the
 	// call completes, then the run fails with "not found" rather than
@@ -717,6 +719,7 @@ func TestE2E_Call_IntoDynamicKeyReadsCallerScope(t *testing.T) {
 	res.Lines(t, "out=from-caller-key")
 }
 
+// Mutation: drop the secret flag from runner.captureInto's Set
 func TestE2E_Call_ChildSecretPulledByAccessorIsMasked(t *testing.T) {
 	// given a once: task that pulls a child-only secret through an accessor
 	// leaf, when the parent's command uses it, then the command line
@@ -836,6 +839,7 @@ func TestE2E_Call_IntoBareNameMissingErrors(t *testing.T) {
 	res.Err(t, `"DSIK" not found`)
 }
 
+// Mutation: drop the run: bare-entry check in parseStepNode
 func TestE2E_Call_IntoBareNameOnRunRejectedAtParseTime(t *testing.T) {
 	// given a bare name in a run: step's into:, when parsed, then it's
 	// rejected (why: a run: step has no variables to pull by name, only
@@ -857,6 +861,7 @@ func TestE2E_Call_IntoBareNameOnRunRejectedAtParseTime(t *testing.T) {
 	res.Err(t, "into:", "OUT", "call:")
 }
 
+// Mutation: drop the "_" guard in config.CallSource
 func TestE2E_Call_IntoCannotReadPrivateChildVar(t *testing.T) {
 	// given a child that sets a _-prefixed var, when the caller's into:
 	// names it, then the run fails naming it private, and | default does not
@@ -942,6 +947,7 @@ func TestE2E_Call_PrivateVarsStillFlowDown(t *testing.T) {
 	res.Lines(t, "mount=/mnt/usb label=/mnt-label")
 }
 
+// Mutation: append a spread's list whole in literal's node.eval
 func TestE2E_Call_WithListLiteralSpreadsAList(t *testing.T) {
 	// given a with: list literal spreading a caller list, when the call runs,
 	// then the child sees one flat list (why: with: builds structure, so it

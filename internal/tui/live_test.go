@@ -43,6 +43,8 @@ func (r *liveRig) advance(d time.Duration) {
 
 func (r *liveRig) screen() []string { return termsim.Render(r.out.String()) }
 
+// Mutation: drop the live.begin call from tui.RunLog.TaskEntered
+// Mutation: drop the step clock (live.stepBegin in tui.RunLog.StepStarted)
 func TestLiveStatusLineSitsUnderTheLogWithTheStepAndTotalClocks(t *testing.T) {
 	// given a watched run with a command running, when time passes, then the
 	// bottom row is a rule with a blank row above it, holding the step and
@@ -73,6 +75,8 @@ func TestLiveStatusLineSitsUnderTheLogWithTheStepAndTotalClocks(t *testing.T) {
 	}
 }
 
+// Mutation: drop the live.begin call from tui.RunLog.TaskEntered
+// Mutation: drop the step clock (live.stepBegin in tui.RunLog.StepStarted)
 func TestLiveStatusLineBetweenStepsHasOnlyTheTotal(t *testing.T) {
 	// given a watched run whose step has ended, when time passes, then the
 	// rule shows only the total (why: no step is running)
@@ -97,6 +101,7 @@ func TestLiveStatusLineBetweenStepsHasOnlyTheTotal(t *testing.T) {
 	}
 }
 
+// Mutation: drop the note from tui.RunLog.Stopping
 func TestLiveStatusLineSaysStoppingOnItsLeftAfterCtrlC(t *testing.T) {
 	// given a watched run, when the first ctrl+c arrives, then the rule's
 	// left says stopping and the log says it too (why: the rule shows the
@@ -120,6 +125,7 @@ func TestLiveStatusLineSaysStoppingOnItsLeftAfterCtrlC(t *testing.T) {
 	}
 }
 
+// Mutation: drop the live.end call from tui.RunLog.TaskLeft
 func TestLiveStatusLineIsGoneWhenTheRunEnds(t *testing.T) {
 	// given a watched run, when its last task is left, then no rule remains
 	// (why: the shell prompt must not land under a stale clock)
@@ -140,6 +146,7 @@ func TestLiveStatusLineIsGoneWhenTheRunEnds(t *testing.T) {
 	}
 }
 
+// Mutation: drop the clear in tui.liveArea.pause
 func TestLiveStatusLineIsClearedWhileACardPromptIsOpen(t *testing.T) {
 	// given a watched run, when a card prompt is open, then the rule is
 	// gone, and it is back once the prompt closes (why: the prompt owns the
@@ -163,6 +170,7 @@ func TestLiveStatusLineIsClearedWhileACardPromptIsOpen(t *testing.T) {
 	}
 }
 
+// Mutation: never notice a waiting prompt in tui.liveArea.redrawLocked
 func TestLiveStatusLineStaysUnderAPromptWaitingForInputWithItsClockFrozen(t *testing.T) {
 	// given a command whose unfinished line has sat unchanged, when time
 	// passes, then the rule stays below the prompt showing the clock it had,
@@ -199,6 +207,9 @@ func TestLiveStatusLineStaysUnderAPromptWaitingForInputWithItsClockFrozen(t *tes
 	}
 }
 
+// Mutation: skip the cursorMove check in tui.liveArea.write
+// Mutation: drop the prefix of lines before a cursor move in tui.LineWriter.Write
+// Mutation: never unhide in tui.liveArea.write after drawIdle
 func TestLiveStatusLineHidesWhileAToolRedrawsRowsAndReturnsWhenItStops(t *testing.T) {
 	// given a command that moves the cursor between rows, when it draws, then
 	// the rule is gone while it does, the lines before the move keep their
@@ -290,6 +301,7 @@ func TestLiveWatchedOutputCostsAFewTimesItsSizeInTerminalWrites(t *testing.T) {
 	}
 }
 
+// Mutation: take the owed prefix from the area, not the writing step, in tui.liveArea.write
 func TestLiveLateWriteFromAnEarlierStepUsesItsOwnPrefix(t *testing.T) {
 	// given a job a step backgrounded, when a later step starts and the job
 	// then writes after its own line was ended, then it takes its own step's
@@ -320,6 +332,7 @@ func TestLiveLateWriteFromAnEarlierStepUsesItsOwnPrefix(t *testing.T) {
 	}
 }
 
+// Mutation: drop tui.ClearStatusLine from the forced exit in cmd/hobnob/main.go
 func TestClearStatusLineLeavesNoRuleBehind(t *testing.T) {
 	// given a watched run, when the status line is cleared as on a forced
 	// exit, then no rule is left (why: the shell prompt must not land on it)
@@ -341,6 +354,7 @@ func TestClearStatusLineLeavesNoRuleBehind(t *testing.T) {
 	}
 }
 
+// Mutation: write the rule to a piped stdout (create the live area without a Screen in tui.RunLog.Watch)
 func TestLiveStatusLineNeverReachesAPipe(t *testing.T) {
 	// given a run log nobody watches, when a run is logged, then nothing but
 	// its plain lines is written (why: logs and CI get no rule and no escape
@@ -365,6 +379,7 @@ func TestLiveStatusLineNeverReachesAPipe(t *testing.T) {
 	}
 }
 
+// Mutation: make tui.LineWriter.Restart write col directly instead of flagging (caught only under -race)
 func TestLiveRestartingTheOtherStreamsWriterIsRaceFree(t *testing.T) {
 	// given stdout and stderr writers on two goroutines, when hobnob's own
 	// lines end the open line so stderr's next write restarts stdout's writer,

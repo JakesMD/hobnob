@@ -99,6 +99,7 @@ func (p peekingPrompts) Say(context.Context, string, string) error {
 	return nil
 }
 
+// Mutation: leave the status line up while a prompt is open (drop the Pause in app.terminalAdapter.Ask)
 func TestTerminalAdapterTakesTheStatusLineDownWhileAPromptIsUp(t *testing.T) {
 	// given a watched run with its status line drawn, when a prompt is up, then
 	// the line is gone, and it is back afterwards (why: the prompt owns the

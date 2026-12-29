@@ -18,6 +18,7 @@ func labelsTask(def, match, check string) string {
 		strings.Join(fields, "\n              ") + "\n      - run: echo \"labels={{.LABELS | join \"|\"}}\"\n"
 }
 
+// Mutation: skip the typed-entry duplicate check in ask.Question.judgeMenu
 func TestE2E_Get_MultiFreeformStoresOptionsInTheirOrderThenTypedEntriesInTheOrderAddedEachOnce(t *testing.T) {
 	// given a multi freeform menu, when the answer names options, new entries with spaces and repeats, then the list holds the options in their own order, then the trimmed entries as added, none twice
 	// (why: the stored list doesn't depend on how it was built)
@@ -37,6 +38,8 @@ func TestE2E_Get_MultiFreeformStoresOptionsInTheirOrderThenTypedEntriesInTheOrde
 	res.Lines(t, "labels=bug|chore|zed|alpha")
 }
 
+// Mutation: leave multi text out of the judge's menu path in ask.Question.Judge
+// Mutation: keep the typed text after adding it in tui.promptModel.finishEntry
 func TestE2E_Get_MultiTextBuildsAListFromTypedEntries(t *testing.T) {
 	// given multi: without options:, with freeform: true or false, when entries are typed, then they are stored as a list in the order added, trimmed, none twice
 	// (why: multi: without options: is multi text, whatever freeform: says)
@@ -67,6 +70,7 @@ func TestE2E_Get_MultiTextBuildsAListFromTypedEntries(t *testing.T) {
 	}
 }
 
+// Mutation: use the menu's empty-multi refusal for multi text in ask.Question.judgeMenu
 func TestE2E_Get_MultiTextWithNothingAddedIsRefusedOrSkippedWhenOptional(t *testing.T) {
 	// given required and optional multi text, when no entry is added, then the required prompt refuses and the optional one is skipped with an empty list
 	// (why: an empty list is never an answer, unless the prompt may be skipped)
@@ -119,6 +123,7 @@ func TestE2E_Get_MatchRefusesABadEntryWhenItIsAdded(t *testing.T) {
 	}
 }
 
+// Mutation: skip match: on typed entries when confirming in ask.Question.judgeMenu
 func TestE2E_Get_MatchRefusesADefaultEntryOnConfirmAndWithPromptsOff(t *testing.T) {
 	// given a multi freeform menu whose default: has an entry that fails match:, when its starting answer is confirmed and when run --no-input, then the confirm is refused naming the entry and the run fails the same way
 	// (why: a default can't slip past match:)
@@ -162,6 +167,8 @@ func TestE2E_Get_CheckSeesTheWholeListOfOptionsAndTypedEntries(t *testing.T) {
 	}
 }
 
+// Mutation: keep default entries untrimmed in ask.Entries
+// Mutation: skip ask.Entries on default entries under --no-input in getentry.Judge.defaultList
 func TestE2E_Get_MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff(t *testing.T) {
 	// given a multi freeform menu whose default: holds options and entries with spaces and repeats, when its starting answer is confirmed and when run --no-input, then the prompt starts with the options picked and the trimmed entries once, and both runs store the same list
 	// (why: the prompt and --no-input give the same list)
@@ -181,6 +188,7 @@ func TestE2E_Get_MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStor
 	res.Opened(t, 0, "▶ ◉ bug", "  ◉ docs", "  ○ chore", "  ◉ zed", "  ◉ alpha", "  other › type your own")
 }
 
+// Mutation: drop the default entries of multi text in getentry.Judge.Question
 func TestE2E_Get_MultiTextDefaultTakesAListAPlainValueOrJSONTextWithPromptsOnAndOff(t *testing.T) {
 	// given multi text with default: as a list, a plain value and JSON text, when its starting answer is confirmed and when run --no-input, then each stores the same list both ways
 	// (why: every spelling of the default gives the same answer everywhere)
@@ -228,6 +236,7 @@ func TestE2E_Get_ValuesFromOutsideForMultiFreeformNeedNotBeOptionsButMustPassMat
 	bad.Err(t, `get LABELS: "docs/z" must match bug, fix/*`)
 }
 
+// Mutation: show a secret typed entry as typed in tui.promptModel.shownItem
 func TestE2E_Get_SecretMultiTextKeepsEachEntryExactAndMasksTheList(t *testing.T) {
 	// given secret multi text, when entries with spaces are added and the default: has one, then they are stored exactly and masked in the log
 	// (why: a secret's exact text is the answer, and a secret typed entry never shows)
@@ -255,6 +264,7 @@ func TestE2E_Get_SecretMultiTextKeepsEachEntryExactAndMasksTheList(t *testing.T)
 	res.Opened(t, 0, "  ◉ ••••", "▶ + type your own")
 }
 
+// Mutation: let a multi: default referring to a map count as an entry in getentry.Judge.defaultValue
 func TestE2E_Get_MultiDefaultReferringToAMapFailsNamingTheVariable(t *testing.T) {
 	// given multi: entries, a text one and a menu, whose default: refers to a map variable, when run with prompts on and off, then each fails as a map written in place does
 	// (why: a map is never an entry, however the default spells it)

@@ -88,6 +88,7 @@ func dispatchConfig() *config.ConfigFile {
 	}
 }
 
+// Mutation: skip the front end's Done wait after a run in app.runTask
 func TestSelectAndRunPicksRunsThenWaits(t *testing.T) {
 	// given a front end that picks "build" once, when selectAndRun dispatches,
 	// then that task runs once as a picked task and the front end is waited on once
@@ -115,6 +116,7 @@ func TestSelectAndRunPicksRunsThenWaits(t *testing.T) {
 	}
 }
 
+// Mutation: stop picking after the first run in app.selectAndRun (ignore Done's again)
 func TestSelectAndRunPicksAgainWhileTheWaitSaysSo(t *testing.T) {
 	// given a front end whose wait asks for another pick once, when
 	// selectAndRun dispatches, then it runs both picks
@@ -134,6 +136,7 @@ func TestSelectAndRunPicksAgainWhileTheWaitSaysSo(t *testing.T) {
 	}
 }
 
+// Mutation: return nil instead of the last run's failure when the picker ends in app.selectAndRun
 func TestSelectAndRunReturnsTheLastRunsFailureWhenThePickerEnds(t *testing.T) {
 	// given a front end that picks a failing task then offers nothing more,
 	// when selectAndRun dispatches, then it returns the failure
@@ -170,6 +173,7 @@ func TestSelectAndRunReturnsAPickError(t *testing.T) {
 	}
 }
 
+// Mutation: pick from a front end that cannot pick in app.selectAndRun (skip CanPick)
 func TestSelectAndRunListsWhenTheFrontEndCannotPick(t *testing.T) {
 	// given a front end that cannot pick, when selectAndRun dispatches, then
 	// the task list is printed and the front end is never asked to pick
@@ -217,6 +221,7 @@ func TestExecTaskRunsANamedTaskOnceAndWaits(t *testing.T) {
 	}
 }
 
+// Mutation: run a task after Begin refuses it in app.runTask
 func TestExecTaskFailsSilentlyWhenTheFrontEndRefusesTheTask(t *testing.T) {
 	// given a front end that refuses to begin, when execTask dispatches, then
 	// the run never starts and the failure is ErrSilent
@@ -255,6 +260,7 @@ func TestExecTaskReportsAFailedRunAndStillWaits(t *testing.T) {
 	}
 }
 
+// Mutation: accept --port without --browser in app.frontEnd
 func TestPortNeedsBrowser(t *testing.T) {
 	// given --port without --browser, when the front end is chosen, then it is an error
 	// (why: a port only means something to the browser front end)
@@ -270,6 +276,7 @@ func TestPortNeedsBrowser(t *testing.T) {
 	}
 }
 
+// Mutation: let a named task run under --port in browserFrontEnd.Begin (drop the picked check)
 func TestBrowserFrontEndRefusesANamedTaskUnderPort(t *testing.T) {
 	// given the browser front end on a fixed port, when a named task begins,
 	// then it is refused before any page opens
@@ -290,6 +297,7 @@ func TestBrowserFrontEndRefusesANamedTaskUnderPort(t *testing.T) {
 	}
 }
 
+// Mutation: drop the checkBrowserFlag call from app.frontEnd
 func TestBrowserFrontEndRefusesFlagsItCannotBeCombinedWith(t *testing.T) {
 	// given --browser beside --no-input, when the front end is chosen, then it is refused
 	// (why: the page has nothing to do without prompts)

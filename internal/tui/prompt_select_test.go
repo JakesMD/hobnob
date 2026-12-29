@@ -57,6 +57,7 @@ func TestNewPromptModel_SingleWithDefault_DoesNotPreSelect(t *testing.T) {
 	}
 }
 
+// Mutation: drop the empty-picks refusal in ask.Question.shaped
 func TestPromptModel_MultiEnter_NoSelections(t *testing.T) {
 	// given a required multi-select with no items toggled, when enter pressed, then the prompt stays open with the judge's refusal on its error line (why: without optional an empty list is no answer)
 	// Arrange
@@ -347,6 +348,7 @@ func TestPromptModel_View(t *testing.T) {
 	}
 }
 
+// Mutation: drop the "check failed:" prefix from a check's error in ask.Question.checked
 func TestPromptModel_ErroringCheckShowsItsError(t *testing.T) {
 	// given a menu whose check errors, when enter is pressed, then the prompt stays open and the error line shows the evaluation error
 	// (why: a broken check must explain itself instead of rejecting every answer silently)
@@ -364,6 +366,7 @@ func TestPromptModel_ErroringCheckShowsItsError(t *testing.T) {
 	}
 }
 
+// Mutation: let enter with nothing toggled on an optional multi menu go through the check (ask.Question.shaped)
 func TestPromptModel_OptionalMultiEnterWithNothingToggledSkips(t *testing.T) {
 	// given an optional multi menu with nothing toggled, when enter is pressed, then it ends with no answer
 	// (why: [] is no answer, like esc)
@@ -398,6 +401,7 @@ func TestPromptModel_MultiSpaceWithNoTextTicksAndUnticksTheHighlightedRow(t *tes
 	}
 }
 
+// Mutation: confirm instead of ticking when a multi menu has search text in tui.promptModel.confirm
 func TestPromptModel_MultiEnterWithTextTicksClearsTheSearchAndLandsOnTheRow(t *testing.T) {
 	// given a multi menu, when a match is typed and enter pressed, then the row is ticked, the search is gone and the cursor is on it in the full list, so a second enter confirms
 	// (why: the person sees what they ticked and can confirm straight away)
@@ -419,6 +423,7 @@ func TestPromptModel_MultiEnterWithTextTicksClearsTheSearchAndLandsOnTheRow(t *t
 	}
 }
 
+// Mutation: let tab tick a row in tui.promptModel.Update
 func TestPromptModel_TabDoesNothingInAMenu(t *testing.T) {
 	// given a multi menu, when tab is pressed, then nothing is ticked
 	// (why: tab belongs to the pickers; menus use space and enter)

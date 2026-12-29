@@ -291,6 +291,7 @@ func TestE2E_Compare_StructuredValueRejected(t *testing.T) {
 	res.Err(t, "object")
 }
 
+// Mutation: make asNumber assert Any().(string) instead of String()
 func TestE2E_Compare_YAMLIntLiteralComparesNumerically(t *testing.T) {
 	// given a YAML int nested in a set: map literal, when accessed and
 	// compared eq against a numeric literal, then true (why: regression —

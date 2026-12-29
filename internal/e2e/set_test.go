@@ -2,6 +2,7 @@ package e2e
 
 import "testing"
 
+// Mutation: evaluate set: entries bottom-to-top
 func TestE2E_Set_TopToBottomResolution(t *testing.T) {
 	// given a set: block, when a later entry references an earlier one, then
 	// it resolves against the value just assigned above it (why: one set:
@@ -224,6 +225,7 @@ func TestE2E_Set_NestedMapKeyErrorNamesFullPath(t *testing.T) {
 	res.Err(t, "OUTER.inner.{{bad}}")
 }
 
+// Mutation: append a spread's list whole in literal's node.eval
 func TestE2E_Set_SpreadSplicesListsIntoAListLiteral(t *testing.T) {
 	// given lists spread with ... around a plain element and a nested one,
 	// when set: builds the literal, then each spread splices its items in
@@ -251,6 +253,8 @@ func TestE2E_Set_SpreadSplicesListsIntoAListLiteral(t *testing.T) {
 	res.Lines(t, `["a","b","d","c",["c"]]`)
 }
 
+// Mutation: drop the child.spread check on object fields in literal.parseTree
+// Mutation: let literal.singleLeaf return a spread's template instead of erroring
 func TestE2E_Set_SpreadOutsideAListErrors(t *testing.T) {
 	// given a spread (...) in set: anywhere but a list, when the file loads,
 	// then it errors (why: a spread splices items into a list, so elsewhere

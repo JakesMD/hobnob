@@ -180,6 +180,7 @@ func TestE2E_Vars_ListLiteralStaysTyped(t *testing.T) {
 	res.Lines(t, "port=8080", "port=9090")
 }
 
+// Mutation: append a spread's list whole in literal's node.eval
 func TestE2E_Vars_ListLiteralSpreadsEarlierVar(t *testing.T) {
 	// given a vars: list literal spreading an earlier vars: list, when the
 	// file loads, then the default is one flat list (why: vars: builds

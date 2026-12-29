@@ -18,6 +18,7 @@ const freeformBranchYml = `
 	      - run: echo "branch=[{{.BRANCH}}]"
 `
 
+// Mutation: refuse typed text that isn't an option on a freeform menu in ask.Question.judgeMenu
 func TestE2E_Get_FreeformMenuStoresAnOptionOrTypedText(t *testing.T) {
 	// given a freeform menu written out and built from a variable, when the
 	// person picks an option or types their own, then each is stored, typed
@@ -48,6 +49,7 @@ func TestE2E_Get_FreeformMenuStoresAnOptionOrTypedText(t *testing.T) {
 	}
 }
 
+// Mutation: leave a closed menu open to typed text in ask.Question.judgeMenu
 func TestE2E_Get_ClosedMenuStillRefusesTypedText(t *testing.T) {
 	// given a menu without freeform:, when text that isn't an option is typed and then an option picked, then the text is only a search and the option is stored
 	// (why: menus stay closed unless the author opens them)
@@ -67,6 +69,8 @@ func TestE2E_Get_ClosedMenuStillRefusesTypedText(t *testing.T) {
 	res.Lines(t, "branch=[main]")
 }
 
+// Mutation: drop the error line in tui.card.render
+// Mutation: drop match: from a freeform menu's Check in getentry.Judge.setRules
 func TestE2E_Get_FreeformTypedAnswerMustPassMatchAndCheck(t *testing.T) {
 	// given a freeform menu with match: and check:, when typed answers break each in turn and then a good one follows, then each is refused with its reason and the good one is stored
 	// (why: opening a menu doesn't drop the author's rules)
@@ -101,6 +105,7 @@ func TestE2E_Get_FreeformTypedAnswerMustPassMatchAndCheck(t *testing.T) {
 	}
 }
 
+// Mutation: keep checking a freeform default against the options under --no-input in getentry.Judge.menuValueMustBeAnOption
 func TestE2E_Get_FreeformDefaultOutsideTheOptionsIsAcceptedWithPromptsOff(t *testing.T) {
 	// given a freeform menu whose default: is not an option, padded with spaces, and a closed one, when run --no-input, then the freeform one stores the trimmed default and the closed one fails
 	// (why: automation does what a person can, and closed menus keep their guarantee)
@@ -125,6 +130,7 @@ func TestE2E_Get_FreeformDefaultOutsideTheOptionsIsAcceptedWithPromptsOff(t *tes
 	shut.Err(t, `get BRANCH: --no-input: " fix/x " is not one of the options`)
 }
 
+// Mutation: fill a freeform default that isn't an option in as a pick, not typed text, in getentry.menuStart
 func TestE2E_Get_FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow(t *testing.T) {
 	// given a freeform menu whose default: is not an option, and one whose default: is, when the prompt opens, then the first carries it as text and the second as a pick
 	// (why: only a default that isn't an option is typed text)
@@ -212,6 +218,7 @@ func TestE2E_Get_FreeformValueFromOutsideNeedNotBeAnOptionButMustPassMatch(t *te
 	refused.Err(t, `get BRANCH: validation failed: must match fix/*`)
 }
 
+// Mutation: stop a freeform menu with no options falling back to the typing row in getentry.Judge.Question
 func TestE2E_Get_FreeformWithNoOptionsIsTheTypingRowAlone(t *testing.T) {
 	// given a freeform menu whose list is empty and one whose match: leaves nothing, when run, then each asks as a text box and a closed one stops
 	// (why: people can still answer when a lookup finds nothing)

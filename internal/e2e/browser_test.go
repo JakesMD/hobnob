@@ -14,6 +14,7 @@ import (
 
 const waitForGo = `while [ ! -e go ]; do :; done`
 
+// Mutation: bind browser.Listen to all interfaces instead of 127.0.0.1
 func TestE2E_Browser_TaskWithoutPromptsEndsOnDone(t *testing.T) {
 	// given a task with no prompts, when it runs with --browser, then the page is
 	// opened on 127.0.0.1 and ends on Done with the task and its duration,
@@ -48,6 +49,7 @@ func TestE2E_Browser_TaskWithoutPromptsEndsOnDone(t *testing.T) {
 	}
 }
 
+// Mutation: drop the server.AwaitDelivery call from browserFrontEnd.Done (named task)
 func TestE2E_Browser_PageOpenedAfterTheRunEndedStillGetsTheOutcome(t *testing.T) {
 	// given a run that ended before any page connected, when a page opens
 	// late, then it gets Done and the run only returns after that (why: a
@@ -94,6 +96,8 @@ func TestE2E_Browser_FileFlagRunsTheNamedTaskfile(t *testing.T) {
 	res.Out(t, "t │ from-other")
 }
 
+// Mutation: label a task by its name even when it has an info: in browser.label
+// Mutation: never mark a rail entry done in browser.state.TaskLeft
 func TestE2E_Browser_ProgressShowsTheLabelTheLastLineAndTheRail(t *testing.T) {
 	// given a task that calls another, when it runs, then the page shows the
 	// innermost task's info (its name without one), the last output line and
@@ -136,6 +140,7 @@ func TestE2E_Browser_ProgressShowsTheLabelTheLastLineAndTheRail(t *testing.T) {
 	}
 }
 
+// Mutation: pass task.Info to events.Enter unfilled in runner.executeTask
 func TestE2E_Browser_LabelFillsInTheVariablesItCan(t *testing.T) {
 	// given tasks whose info: names variables, when they run, then the page's
 	// labels fill in each variable that is set, mask a secret, and keep an
@@ -201,6 +206,8 @@ func equalRail(got, want []browser.RailEntry) bool {
 	return true
 }
 
+// Mutation: show a held step's last line in browser.state.snapshot (drop the held check)
+// Mutation: pass an identity mask instead of scope.Mask to runevents.Stream.Tap in runner.execRun
 func TestE2E_Browser_HeldStepShowsNoLastLineAndASecretIsMasked(t *testing.T) {
 	// given a quiet: step and a step printing a secret, when they run, then
 	// the first shows an empty last line and the log shows the secret masked
@@ -241,6 +248,7 @@ func TestE2E_Browser_HeldStepShowsNoLastLineAndASecretIsMasked(t *testing.T) {
 	}
 }
 
+// Mutation: drop the OutputLine report from runevents.Stream.Tap
 func TestE2E_Browser_QuietChangesOnlyTheTerminal(t *testing.T) {
 	// given a run with --quiet, when it ends, then the terminal holds only the
 	// command line, while the page still saw the output line (why: --quiet is
@@ -268,6 +276,8 @@ func TestE2E_Browser_QuietChangesOnlyTheTerminal(t *testing.T) {
 	}
 }
 
+// Mutation: record the outermost running task instead of the step's task in runevents.Stream.recordFailure
+// Mutation: never mark a task failed in runevents.Stream.TaskFailed
 func TestE2E_Browser_FailedNamesTheStepAndExitsLikeTheTerminalRun(t *testing.T) {
 	// given a task calling a task whose step fails, when it runs with --browser,
 	// then the page ends on Failed naming the inner task of the step and its
@@ -303,6 +313,7 @@ func TestE2E_Browser_FailedNamesTheStepAndExitsLikeTheTerminalRun(t *testing.T) 
 	}
 }
 
+// Mutation: leave the task blank when a run fails outside a step in runevents.Stream.innermost
 func TestE2E_Browser_FailedNamesTheTaskWhenTheRunFailsOutsideAStep(t *testing.T) {
 	// given a task whose if: cannot be evaluated, when it runs with --browser,
 	// then the page ends on Failed naming the task, never blank (why: Failed
@@ -335,6 +346,7 @@ func TestE2E_Browser_FailedNamesTheTaskWhenTheRunFailsOutsideAStep(t *testing.T)
 	}
 }
 
+// Mutation: drop the token compare in browser.Server.guard
 func TestE2E_Browser_RequestsNeedTheToken(t *testing.T) {
 	// given an open page, when a request has no token or a wrong one, then it
 	// is refused, and with the right one it is served (why: other local
@@ -378,6 +390,8 @@ func equalInts(a, b []int) bool {
 	return true
 }
 
+// Mutation: accept --browser beside --no-input in app.checkBrowserFlag
+// Mutation: call app.checkBrowserFlag before --quiet is stripped, in app.run
 func TestE2E_Browser_FlagsThatCannotCombine(t *testing.T) {
 	// given --browser beside --no-input, --list, --select or --help, when run,
 	// then it is refused and no page opens (why: the page has nothing to do
@@ -403,6 +417,7 @@ func TestE2E_Browser_FlagsThatCannotCombine(t *testing.T) {
 	}
 }
 
+// Mutation: drop the runner.CheckTask call from browserFrontEnd.Begin
 func TestE2E_Browser_UnknownTaskFailsLikeTheTerminalRunWithoutOpeningAPage(t *testing.T) {
 	// given a task name the taskfile lacks, when run with --browser, then it
 	// fails as the terminal run does and no page opens (why: a page showing a
@@ -421,6 +436,7 @@ func TestE2E_Browser_UnknownTaskFailsLikeTheTerminalRunWithoutOpeningAPage(t *te
 	}
 }
 
+// Mutation: drop the forgiven-failure reset from runevents.Stream.StepSoftFailed
 func TestE2E_Browser_FailedNamesTheFailureThatEndedTheRunNotAForgivenOne(t *testing.T) {
 	// given a soft call: that fails and a later step that fails hard, when it
 	// runs, then Failed names the task of the later step and its last line
@@ -454,6 +470,7 @@ func TestE2E_Browser_FailedNamesTheFailureThatEndedTheRunNotAForgivenOne(t *test
 	}
 }
 
+// Mutation: drop the Flush calls after the copiers finish in runner.execRun
 func TestE2E_Browser_OutputWithoutATrailingNewlineIsTheLastLineAndInTheLog(t *testing.T) {
 	// given a step whose final output has no trailing newline, when it fails,
 	// then that text is the last line on the page and in the log (why: the
@@ -480,6 +497,7 @@ func TestE2E_Browser_OutputWithoutATrailingNewlineIsTheLastLineAndInTheLog(t *te
 	}
 }
 
+// Mutation: keep ANSI sequences in the line tui.TapWriter.Flush reports
 func TestE2E_Browser_LastLineHasNoColourCodes(t *testing.T) {
 	// given a step printing coloured output, when it runs, then the page's
 	// last line and the log hold the text without escape sequences (why: the
@@ -511,6 +529,7 @@ func TestE2E_Browser_LastLineHasNoColourCodes(t *testing.T) {
 	}
 }
 
+// Mutation: leave elapsed time out of browser.state.snapshot
 func TestE2E_Browser_ProgressSnapshotsCarryElapsedTime(t *testing.T) {
 	// given a running step, when a page connects some time into the run, then
 	// its snapshot carries the time elapsed since the run began (why: the
@@ -544,6 +563,8 @@ func TestE2E_Browser_ProgressSnapshotsCarryElapsedTime(t *testing.T) {
 	}
 }
 
+// Mutation: drop the r.Host check in browser.Server.guard
+// Mutation: drop the Origin check in browser.Server.guard
 func TestE2E_Browser_RequestsNeedTheLoopbackHostAndAMatchingOrigin(t *testing.T) {
 	// given an open page and the right token, when a request has another
 	// Host or another Origin, then it is refused, and with the page's own
@@ -576,6 +597,8 @@ func TestE2E_Browser_RequestsNeedTheLoopbackHostAndAMatchingOrigin(t *testing.T)
 	}
 }
 
+// Mutation: drop the stop call for the first press in browser.Server.Cancel
+// Mutation: classify an interrupt as Failed in runner.ExecuteTask's Finish call
 func TestE2E_Browser_CancelStopsAStepGracefullyAndTheResultIsCancelled(t *testing.T) {
 	// given a running step that cleans up on SIGTERM, when the page POSTs
 	// cancel, then the step gets the graceful stop, the page ends on
@@ -607,6 +630,8 @@ func TestE2E_Browser_CancelStopsAStepGracefullyAndTheResultIsCancelled(t *testin
 	}
 }
 
+// Mutation: drop the kill call for a later press in browser.Server.Cancel
+// Mutation: never set cancelling in browser.Server.Cancel
 func TestE2E_Browser_SecondCancelForceStopsAStepThatIgnoresTheFirst(t *testing.T) {
 	// given a running step that ignores SIGTERM, when the page POSTs cancel
 	// twice, then after the first the snapshot says it is cancelling and
@@ -643,6 +668,7 @@ func TestE2E_Browser_SecondCancelForceStopsAStepThatIgnoresTheFirst(t *testing.T
 	}
 }
 
+// Mutation: let browser.Server.Cancel act without a live run (drop the stop != nil check)
 func TestE2E_Browser_CancelAtTheTaskPickerChangesNothingAndTheNextRunStopsGracefully(t *testing.T) {
 	// given a finished run and Home, when the page POSTs cancel at the task
 	// picker and then runs a second task, then the POST is refused, the
@@ -743,6 +769,8 @@ const pickerYml = `
 	      - run: exit 3
 `
 
+// Mutation: run a default task in app.run when --browser names no task
+// Mutation: drop the AlwaysPicks check so a default task short-circuits --browser
 func TestE2E_Browser_WithoutATaskThePickerListsTheVisibleTasksEvenWithADefault(t *testing.T) {
 	// given a taskfile with a default task and a _-prefixed task, when run with --browser and no task, then the picker lists the visible
 	// tasks with their info and name in the taskfile's order, and the default does not run, and the
@@ -778,6 +806,8 @@ func equalGroups(got, want []browser.Group) bool {
 	return true
 }
 
+// Mutation: split a task name at the last colon, not the first, in cli.GroupByPrefix
+// Mutation: put the ungrouped tasks first, not last, in cli.GroupByPrefix
 func TestE2E_Browser_PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast(t *testing.T) {
 	// given grouped and ungrouped tasks, a name with several colons, a helper,
 	// and a module task flattened to its bare name, whose prefixed alias is
@@ -865,6 +895,7 @@ func TestE2E_Browser_PickerWithNoGroupedNamesHasOneUnnamedGroup(t *testing.T) {
 	}
 }
 
+// Mutation: skip the offered-task check across groups in browser.state.choose
 func TestE2E_Browser_ChoosingAGroupedTaskByItsFullNameRunsItAndOneNotOfferedIsRefused(t *testing.T) {
 	// given a picker with a grouped task, when the page chooses a task it was
 	// not offered, then that is refused, and when it chooses the grouped task
@@ -903,6 +934,8 @@ func TestE2E_Browser_ChoosingAGroupedTaskByItsFullNameRunsItAndOneNotOfferedIsRe
 	}
 }
 
+// Mutation: keep the last run's setup entries in browser.state.startPick
+// Mutation: keep the last run's log in browser.state.startPick
 func TestE2E_Browser_ChoosingATaskRunsItAndHomeLeadsToAFreshSecondRun(t *testing.T) {
 	// given the picker, when a task is chosen, then it runs and ends on Done
 	// with Home, and Home returns to the picker, where a second task starts
@@ -971,6 +1004,7 @@ func TestE2E_Browser_TheExitCodeIsTheLastRunsOutcome(t *testing.T) {
 	}
 }
 
+// Mutation: offer Home on every finished run in browser.state.snapshot
 func TestE2E_Browser_HomeIsOnlyOfferedWhenHobnobHadNoTask(t *testing.T) {
 	// given a task named on the command line, when it ends, then Done offers
 	// no Home (why: a task-launched wizard ends at Done)
@@ -990,6 +1024,7 @@ func TestE2E_Browser_HomeIsOnlyOfferedWhenHobnobHadNoTask(t *testing.T) {
 	}
 }
 
+// Mutation: accept any task name in browser.state.choose
 func TestE2E_Browser_PickerRefusesATaskItDidNotOffer(t *testing.T) {
 	// given the picker, when a _-prefixed task is chosen, then the request is
 	// refused and the picker still works (why: hidden tasks are not runnable
@@ -1036,6 +1071,10 @@ func TestE2E_Browser_DemoWithoutATaskOpensThePicker(t *testing.T) {
 	}
 }
 
+// Mutation: listen on port 0 whatever the port in browser.Listen
+// Mutation: open the browser under --port in browserFrontEnd.page
+// Mutation: check the token on a fixed server in browser.Server.guard
+// Mutation: keep the token in a fixed server's browser.Server.URL
 func TestE2E_Browser_PortServesThePageWithoutATokenAndOpensNoBrowser(t *testing.T) {
 	// given --port with a free port and no task, when run with --browser,
 	// then the picker is served on that port at an address with no token, the
@@ -1079,6 +1118,7 @@ func TestE2E_Browser_PortServesThePageWithoutATokenAndOpensNoBrowser(t *testing.
 	}
 }
 
+// Mutation: start the grace timer on a fixed server in browser.Server.watchGrace
 func TestE2E_Browser_PortWaitsForATabPastTheGrace(t *testing.T) {
 	// given --port and the picker with no page open, when the grace passes,
 	// then hobnob still waits and a page opening later runs a task and
@@ -1105,6 +1145,9 @@ func TestE2E_Browser_PortWaitsForATabPastTheGrace(t *testing.T) {
 	res.Out(t, "hello=Ada")
 }
 
+// Mutation: drop the --port needs --browser check in app.frontEnd
+// Mutation: accept a port outside 1 to 65535 in app.extractPortFlag
+// Mutation: run a named task under --port in browserFrontEnd.Begin
 func TestE2E_Browser_PortRefusals(t *testing.T) {
 	// given --port without --browser, with a task, with a value that isn't a
 	// port, or with a port already taken, when run, then it fails saying why

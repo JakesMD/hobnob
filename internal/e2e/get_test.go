@@ -268,6 +268,7 @@ func TestE2E_Get_MultiPresetBecomesAListWithPromptsOn(t *testing.T) {
 	res.Lines(t, "tag=x", "tag=y")
 }
 
+// Mutation: drop the JSON-text case from getentry.Judge.list
 func TestE2E_Get_MultiPresetFromShellJSONTextBecomesAList(t *testing.T) {
 	// given multi: true and a JSON list in the shell's environment, which
 	// arrives as text, when a loop: reads the var, then it runs once per
@@ -299,6 +300,7 @@ func TestE2E_Get_MultiPresetFromShellJSONTextBecomesAList(t *testing.T) {
 	res.Lines(t, "tag=alpha", "tag=beta")
 }
 
+// Mutation: drop the JSON-text case from getentry.Judge.list
 func TestE2E_Get_MultiDefaultAsJSONTextBecomesAList(t *testing.T) {
 	// given multi: true with a default: written as JSON text, when run
 	// --no-input, then the default is used as a list (why: a quoted default
@@ -326,6 +328,7 @@ func TestE2E_Get_MultiDefaultAsJSONTextBecomesAList(t *testing.T) {
 	res.Lines(t, "tag=beta")
 }
 
+// Mutation: return a String multi: preset as is in getentry.Judge.list
 func TestE2E_Get_MultiPresetNotAJSONListFails(t *testing.T) {
 	// given multi: true, when the value passed in isn't a JSON list, then
 	// the step fails showing the expected form, with prompts on or off (why:
@@ -353,6 +356,7 @@ func TestE2E_Get_MultiPresetNotAJSONListFails(t *testing.T) {
 	}
 }
 
+// Mutation: return a String multi: preset as is in getentry.Judge.list
 func TestE2E_Get_MultiPresetEmptyTextIsEmptyList(t *testing.T) {
 	// given multi: true optional: true, when passed an empty value, then the
 	// var is an empty list, the same as no answer at all (why: a later
@@ -588,6 +592,7 @@ func TestE2E_Get_InteractiveSelectPromptSetsVar(t *testing.T) {
 	res.Lines(t, "env=production")
 }
 
+// Mutation: drop the Check set on a menu's ask.Question in getentry.Judge.setCheck
 func TestE2E_Get_InteractiveSelectRepromptsUntilCheckPasses(t *testing.T) {
 	// given a select get: with check:, when the first answer fails the check,
 	// then it re-prompts and accepts the next answer that passes (why: the
@@ -674,6 +679,7 @@ func TestE2E_Get_CLIArgSatisfiesPromptWithoutAsking(t *testing.T) {
 	res.Prompted(t /* none */)
 }
 
+// Mutation: set optional entries empty before reading default: in getentry.Judge.Default
 func TestE2E_Get_OptionalWithDefaultUsesDefaultWithPromptsOff(t *testing.T) {
 	// given optional: true entries with a default: (text and menu) and one
 	// without, when run --no-input, then the defaults are used and only the
@@ -699,6 +705,7 @@ func TestE2E_Get_OptionalWithDefaultUsesDefaultWithPromptsOff(t *testing.T) {
 	res.Lines(t, "count=3 color=green note=none")
 }
 
+// Mutation: drop the list wrap of a plain default in getentry.defaultEntries
 func TestE2E_Get_MultiDefaultFormsGiveTheSameListAtThePromptAndWithPromptsOff(t *testing.T) {
 	// given multi: true menus whose default: is a YAML list, a plain value
 	// and JSON text, when run with and without prompts, then each form
@@ -794,6 +801,7 @@ func TestE2E_Get_MultiDefaultReferringToAPlainValueOrAListWorks(t *testing.T) {
 	list.Lines(t, "picked=[bug,ui]")
 }
 
+// Mutation: drop the list-without-multi check in config.parseGetNode
 func TestE2E_Get_ListDefaultWithoutMultiFailsAtLoadNamingTheVariable(t *testing.T) {
 	// given a default: written as a list on an entry without multi:, when
 	// the file loads, then it fails naming the variable (why: it was
@@ -816,6 +824,8 @@ func TestE2E_Get_ListDefaultWithoutMultiFailsAtLoadNamingTheVariable(t *testing.
 	res.Err(t, `"TAGS"`, "multi: true")
 }
 
+// Mutation: skip the options-order and no-duplicates step in getentry.Judge.defaultList
+// Mutation: keep a multi: default's entries as their own kinds, not text, in getentry.defaultEntries
 func TestE2E_Get_MultiDefaultStoresTextOptionsInOrderAndNoDuplicatesWithPromptsOff(t *testing.T) {
 	// given multi: menus whose default: holds numbers, booleans, options out
 	// of order, repeats and a variable, when run --no-input, then each stores
@@ -845,6 +855,7 @@ func TestE2E_Get_MultiDefaultStoresTextOptionsInOrderAndNoDuplicatesWithPromptsO
 	res.Lines(t, `["1","2"] ["1","2"] ["1","2"] ["true"] ["a","b"] ["a"] ["x","y"]`)
 }
 
+// Mutation: drop the closed-menu option check on a multi: default under --no-input
 func TestE2E_Get_MultiDefaultOutsideAClosedMenuStillFailsWithPromptsOff(t *testing.T) {
 	// given a multi: closed menu whose default: has an entry that isn't an
 	// option, when run --no-input, then it fails naming the variable (why:

@@ -219,6 +219,7 @@ func TestE2E_Loop_MatrixSingleVarForm(t *testing.T) {
 	res.Lines(t, "platform=ubuntu", "platform=macos", "platform=windows")
 }
 
+// Mutation: reverse matrix nesting order in internal/runner/loop.go
 func TestE2E_Loop_MatrixCartesianProductInKeyOrder(t *testing.T) {
 	// given loop: matrix form with two vars, when executed, then it runs
 	// the full cartesian product with the first declared key as the
@@ -247,6 +248,7 @@ func TestE2E_Loop_MatrixCartesianProductInKeyOrder(t *testing.T) {
 	)
 }
 
+// Mutation: reverse matrix nesting order in internal/runner/loop.go
 func TestE2E_Loop_MatrixReversedKeyOrderChangesNesting(t *testing.T) {
 	// given the same two matrix vars declared in the opposite order, when
 	// executed, then the nesting reverses too (why: pins that ordering
@@ -274,6 +276,7 @@ func TestE2E_Loop_MatrixReversedKeyOrderChangesNesting(t *testing.T) {
 	)
 }
 
+// Mutation: reverse matrix nesting order in internal/runner/loop.go
 func TestE2E_Loop_MatrixThreeVarsAllCombinations(t *testing.T) {
 	// given a three-var matrix, when executed, then every combination runs in
 	// correct nesting order (why: matrix order follows the file's key order,
@@ -352,6 +355,7 @@ func TestE2E_Loop_MatrixIteratorVarsNotLeakedAfterLoop(t *testing.T) {
 	res.Lines(t, "linux/amd64", "mac/amd64", "after os=gone arch=gone")
 }
 
+// Mutation: let literal.singleLeaf return a spread's template instead of erroring
 func TestE2E_Loop_SpreadTargetErrors(t *testing.T) {
 	// given loop: .A... (a spread outside any list), when the file loads,
 	// then it errors rather than looping once over the text ".A..." (why: a

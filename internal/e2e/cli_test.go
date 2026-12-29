@@ -30,6 +30,7 @@ func TestE2E_HelpFlagShowsVersionAndUsage(t *testing.T) {
 	res.Out(t, "hobnob", "Usage")
 }
 
+// Mutation: list a colon-named task ungrouped, or a plain task under a heading, in cli.GroupByPrefix
 func TestE2E_ListGroupsTasksByNamePrefix(t *testing.T) {
 	// given tasks named group:name and a task without a colon, when listed,
 	// then each group is a heading with its tasks indented under it and the
@@ -116,6 +117,7 @@ func TestE2E_NoArgsNoTasksShowsUsageAndEmptyMessage(t *testing.T) {
 	res.NotOut(t, "No tasks available.")
 }
 
+// Mutation: remove the "_" guard in internal/app/app.go Run
 func TestE2E_InternalTaskRejected(t *testing.T) {
 	// given a "_"-prefixed task name, when run directly from the CLI, then
 	// fails instead of executing it (why: internal tasks are call:-only)

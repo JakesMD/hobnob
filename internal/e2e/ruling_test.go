@@ -29,6 +29,8 @@ func unusableFiles() Files {
 	return Files{"hobnob.yml": unusablePicks, "sub/f.txt": "x", "sub/g.md": "x", "build/a": "x", "other/b": "x"}
 }
 
+// Mutation: let enter open a directory in a file picker (tui.pathModel.Update)
+// Mutation: tick a row the judge refuses in a multi picker (tui.pathModel.Update tab)
 func TestE2E_GetPath_TerminalPickerRefusesAnUnusableChoiceInTheJudgesWords(t *testing.T) {
 	// given a file and a folder picker, when a folder, a missing name, a
 	// filtered file and a folder match: rules out are chosen, then each is
@@ -121,6 +123,7 @@ const folderDefault = `
 	      - run: echo out={{.OUT}}
 `
 
+// Mutation: open a folder default's parent in a folder picker in ask.PathRules.Opening
 func TestE2E_GetPath_TerminalDirPickerOpensInItsFolderDefault(t *testing.T) {
 	// given a dir get: with a folder default:, when the terminal picker opens
 	// and enter is pressed, then it lists that folder, as the page does, and
@@ -143,6 +146,7 @@ func TestE2E_GetPath_TerminalDirPickerOpensInItsFolderDefault(t *testing.T) {
 	}
 }
 
+// Mutation: open a folder default's parent in a folder picker in ask.PathRules.Opening
 func TestE2E_Browser_DirPickerOpensAFolderDefaultThatMatchRulesOut(t *testing.T) {
 	// given a folder default: that fails match:, when the page opens the
 	// picker, then it lists that folder with nothing picked (why: a person
@@ -196,6 +200,7 @@ const sendable = `
 	      - run: echo done
 `
 
+// Mutation: ignore enter on a picker with no row listed in tui.pathModel.Update
 func TestE2E_Get_TerminalRefusesWhatCannotBeSent(t *testing.T) {
 	// given a text, menu, multi text and picker prompt, when an answer that
 	// can't be sent is entered, then the judge's refusal shows (why: the same
@@ -228,6 +233,8 @@ func TestE2E_Get_TerminalRefusesWhatCannotBeSent(t *testing.T) {
 	}
 }
 
+// Mutation: leave match: out of the ruling on a typed answer in getentry's setRules (no MatchCheck)
+// Mutation: give the page's prompts no ruling in browser.state.PromptAsk
 func TestE2E_Browser_ContinueRulingIsTheRefusalSendingWouldGive(t *testing.T) {
 	// given the same prompts, when the page asks whether an answer can be
 	// sent, then it gets the refusal sending it would, or none, and the
@@ -289,6 +296,7 @@ func mustJSON(v any) string {
 	return string(data)
 }
 
+// Mutation: run check: while ruling on whether an answer can be sent in ask.Question.Unsendable
 func TestE2E_Browser_ARulingRunsNoCheck(t *testing.T) {
 	// given a check: that records each run, when the page asks whether
 	// answers can be sent and then sends one, then check: runs once (why: it

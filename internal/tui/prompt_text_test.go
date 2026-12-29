@@ -107,6 +107,9 @@ func TestPromptModel_View_WidthFollowsTerminalCappedAt76(t *testing.T) {
 	}
 }
 
+// Mutation: let esc skip a required text prompt in tui.promptModel.Update
+// Mutation: drop the required-answer refusal in ask.Question.judgeText
+// Mutation: skip an optional prompt before clearing its text in tui.promptModel.Update
 func TestPromptModel_Update_Answers(t *testing.T) {
 	// given a text prompt, when keys are pressed, then it hands the text to
 	// the question's judge and ends or shows the refusal (why: the prompt

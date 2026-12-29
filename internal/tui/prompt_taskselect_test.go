@@ -80,6 +80,7 @@ func TestTaskSelectModel_TypingFiltersAndPicksBestMatch(t *testing.T) {
 	}
 }
 
+// Mutation: let enter pick a task when the picker's filter matches nothing, in tui.taskSelectModel.Update
 func TestTaskSelectModel_EnterWithNothingMatchingStaysOpen(t *testing.T) {
 	// given a filter that matches nothing, when enter is pressed, then nothing is picked and the view says so
 	// (why: there is no task to run)

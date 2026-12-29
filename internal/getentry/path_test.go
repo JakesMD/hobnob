@@ -64,6 +64,7 @@ func offVerdict(t *testing.T, judge Judge) string {
 	return ruled(verdict)
 }
 
+// Mutation: leave --no-input: off a path default's refusal in getentry.Judge.defaultPath
 func TestJudge_APathRefusalReadsTheSameWhateverTheSource(t *testing.T) {
 	// given each path entry shape and a path it refuses, when the path is
 	// picked, preset or defaulted, then the refusal is the picker's and only

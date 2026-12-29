@@ -130,6 +130,7 @@ func TestUpgradeReplacesTheRunningBinary(t *testing.T) {
 	}
 }
 
+// Mutation: leave the versions off app.upgradedMessage
 func TestUpgradeWritesInTheLogsStyle(t *testing.T) {
 	// given --upgrade, when it succeeds, then its lines lead with "hobnob"
 	// and end with the versions it went between (why: the upgrade reads like
