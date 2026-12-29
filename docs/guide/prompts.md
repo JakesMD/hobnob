@@ -255,9 +255,8 @@ Typing `99` keeps the prompt open with the error shown:
 
 ## Saying what's wrong
 
-That refusal shows the rule itself. To say it in your own words,
-write the check as a `rule:` with its `error:`. `check:` takes a list, which
-runs from the top, and the first rule that refuses shows its `error:`:
+To refuse in your own words, give `check:` a list of `rule:`s, each with an
+`error:`. The first rule that refuses shows its error:
 
 ```yaml
 tasks:
@@ -280,9 +279,7 @@ quiz ✗ get COUNT: 99 is too many, 10 at most
 quiz ✗ failed after 0.0s
 ```
 
-`error:` is a [template](./templates.md) that reads the answer the same way
-the rule does. A `rule:` with its `error:` goes in a list even when it's the
-only one, and the list can mix these with rules written as plain text.
+`error:` is a [template](./templates.md), like the rule.
 
 ## Showing a message
 
@@ -424,7 +421,7 @@ Each entry under `get:` is a variable name. On its own, as in
 | `freeform:` | With `options:`, also takes a typed answer (see [Letting people type their own answer](#letting-people-type-their-own-answer)). |
 | `multi:`    | Lets the person pick several options or paths. The answer is a list.                   |
 | `match:`    | Patterns the answer must match. A menu or picker hides what doesn't.                   |
-| `check:`    | A shell condition the answer must pass, or a list of rules (see [Saying what's wrong](#saying-whats-wrong)). |
+| `check:`    | A shell condition the answer must pass, or a list of them (see [Saying what's wrong](#saying-whats-wrong)). |
 | `secret:`   | Hides the answer as it's typed and wherever hobnob prints it (see [Secrets](./secrets.md)). |
 | `optional:` | Allows no answer.                                                                      |
 
@@ -450,18 +447,12 @@ without waiting.
   when prompts are off. When prompts are off, it must also be one of the
   `options:`, unless the menu is `freeform:`.
 - **`check:` never filters.** It only judges the final answer, and with
-  `multi:` each rule and `error:` sees the whole list. `match:` is what
-  narrows the menu.
-- **`match:` is judged before `check:`**, so no check runs on an answer that
-  `match:` refuses.
-- **Each item of a `check:` list is text, or a mapping with exactly `rule:`
-  and `error:`**, both required and not empty. Once one refuses, the ones after
-  it don't run.
-- **`error:` is only for a refused answer.** A rule or `error:` that can't be
-  filled in as a template is a failure of the check, and so is an `error:` that
-  comes out empty or blank.
-- **An `error:` can quote a [secret](./secrets.md) answer**, which shows as
-  `****`.
+  `multi:` it sees the whole list. `match:` is what narrows the menu.
+- **`match:` is judged first**, so no check runs on an answer it refuses.
+- **A `check:` list can mix plain rules with `rule:`/`error:` pairs.** Once
+  one refuses, the rest don't run.
+- **`error:` only covers a refusal.** A rule that can't run, or an `error:`
+  that comes out blank, fails the check.
 - **CTRL+C is the only key that aborts the run.** In a menu, `q` is just a
   letter to filter by.
 - **A choice that fails `check:` stays in the menu**, like a text answer.
