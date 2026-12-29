@@ -95,7 +95,7 @@ argument. See [Running commands](../guide/commands.md).
 | `freeform:` | With `options:`, also takes a typed answer. |
 | `multi:`    | Multi-select, or several picks with `type: file\|dir`; the result is an array. Without `options:` or `type:`, a list typed in. |
 | `match:`    | One pattern, a list, or a variable holding a list. The answer must match: menus and pickers hide what doesn't, text is asked again. |
-| `check:`    | Shell condition the answer must satisfy (exit 0).                 |
+| `check:`    | Shell condition the answer must satisfy (exit 0), or a list, each plain or `rule:` with `error:`. |
 | `secret:`   | Mask wherever hobnob shows it; command output is not.             |
 | `optional:` | Skip silently if unanswered, leaving the variable empty.          |
 

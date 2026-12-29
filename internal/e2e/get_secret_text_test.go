@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Mutation: quote a secret's text in a refusal in ask.Question.refusedEntry or the "is not one of the options" refusals
+// Mutation: quote a secret's text in a refusal in ask.Question.unmatched or the "is not one of the options" refusals
 func TestE2E_Get_RefusalsAtThePromptNeverQuoteASecret(t *testing.T) {
 	// given secret multi menus and text with match:, when typed text and a starting entry from default: are refused, then each refusal gives the patterns and none contains the text
 	// (why: a refusal is shown on screen and sent to the page)
@@ -41,8 +41,8 @@ func TestE2E_Get_ErrorsWithPromptsOffNeverQuoteASecret(t *testing.T) {
 	for name, c := range map[string]struct {
 		modifiers, arg, want string
 	}{
-		"default":      {`match: "b*", default: hunter2`, "", "get P: --no-input: validation failed: must match b*"},
-		"outside":      {`match: "b*"`, "P=hunter2", "get P: validation failed: must match b*"},
+		"default":      {`match: "b*", default: hunter2`, "", "get P: --no-input: **** must match b*"},
+		"outside":      {`match: "b*"`, "P=hunter2", "get P: **** must match b*"},
 		"not option":   {`options: [a, b]`, "P=hunter2", "get P: --no-input: **** is not one of the options"},
 		"path preset":  {`type: file`, "P=hunter2", "get P: **** doesn't exist"},
 		"path default": {`type: dir, default: hunter2`, "", "get P: --no-input: **** doesn't exist"},

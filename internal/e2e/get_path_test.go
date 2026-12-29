@@ -616,7 +616,7 @@ func TestE2E_GetPath_PickerAnswerIsStoredAbsolute(t *testing.T) {
 	}
 }
 
-// Mutation: drop the Check set on a picker's ask.Question in getentry.Judge.pathQuestion
+// Mutation: drop the setChecks call in getentry.Judge.pathQuestion
 // Mutation: accept the answer despite a refusal in tui.verdictModel.take
 func TestE2E_GetPath_FailingCheckRefusesThePick(t *testing.T) {
 	// given a type: file entry with a check: the first pick fails, when the

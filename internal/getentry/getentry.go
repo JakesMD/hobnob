@@ -7,6 +7,7 @@ package getentry
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -23,6 +24,7 @@ import (
 type Scope interface {
 	Vars() map[string]value.Value
 	Mask(text string) string
+	MaskWith(text string, extra ...value.Value) string
 	InvocationDir() string
 	FromInvocation(varName string) bool
 }
@@ -112,59 +114,74 @@ func (j Judge) Question() (question ask.Question, unasked bool, err error) {
 }
 
 // setRules gives question its match: and check: rules. An entry that takes
-// typed text is judged by match: too: each typed entry of a multi list, or
-// the one answer of any other. A closed menu's options are filtered already.
+// typed text is judged by match:; a closed menu's options are filtered by it
+// already.
 func (j Judge) setRules(question *ask.Question, matcher glob.Matcher, patterns string) {
-	typed := j.entry.TakesText() && !matcher.Empty()
-	if j.entry.Multi {
-		if typed {
-			question.Match = matcher.Text
-			question.MatchDesc = matchDesc(patterns)
-		}
-		j.setCheck(question)
-		return
+	if j.entry.TakesText() {
+		setMatch(question, matcher, patterns)
 	}
-	if !typed {
-		j.setCheck(question)
-		return
-	}
-	var parts []string
-	if j.entry.Check != "" {
-		parts = append(parts, j.entry.Check)
-	}
-	question.Check = j.check(matcher)
-	question.MatchCheck = matches(matcher)
-	question.CheckDesc = strings.Join(append(parts, matchDesc(patterns)), "; ")
+	j.setChecks(question)
 }
 
-// setCheck gives question the entry's check: alone.
-func (j Judge) setCheck(question *ask.Question) {
-	if j.entry.Check != "" {
-		question.Check = j.check(glob.Matcher{})
-		question.CheckDesc = j.entry.Check
+// setMatch gives question match: as its rule, unless there are no patterns.
+func setMatch(question *ask.Question, matcher glob.Matcher, patterns string) {
+	if !matcher.Empty() {
+		question.Match = matcher.Text
+		question.MatchDesc = "must match " + patterns
 	}
 }
 
-func matchDesc(patterns string) string { return "must match " + patterns }
-
-// matches is matcher as a check of a whole answer.
-func matches(matcher glob.Matcher) func(value.Value) (bool, error) {
-	return func(candidate value.Value) (bool, error) { return matcher.Text(candidate.String()), nil }
+// setChecks gives question the entry's check:.
+func (j Judge) setChecks(question *ask.Question) {
+	for _, check := range j.entry.Checks {
+		question.Checks = append(question.Checks, j.check(check))
+	}
 }
 
-// check is a question's Check: match: on the text of a candidate, then
-// check: with the candidate as the variable.
-func (j Judge) check(matcher glob.Matcher) func(value.Value) (bool, error) {
+// check is one check: item, its rule run with the candidate as the entry's
+// variable.
+func (j Judge) check(check config.Check) ask.Check {
 	vars := j.scope.Vars()
-	return func(candidate value.Value) (bool, error) {
-		if !matcher.Empty() && !matcher.Text(candidate.String()) {
-			return false, nil
+	return func(candidate value.Value) (string, error) {
+		seen := eval.CloneMap(vars)
+		seen[j.entry.VarName] = candidate
+		ok, err := eval.EvalCondition(j.ctx, check.Rule, seen, "")
+		switch {
+		case err != nil || ok:
+			return "", err
+		case check.Error == "":
+			return "validation failed: " + check.Rule, nil
 		}
-		if j.entry.Check == "" {
-			return true, nil
-		}
-		return eval.EvalCheckWithOverride(j.ctx, j.entry.Check, vars, j.entry.VarName, candidate)
+		return j.renderError(check.Error, seen, candidate)
 	}
+}
+
+// renderError renders a rule's error: over the variables its rule saw, with
+// secrets masked as in say:.
+func (j Judge) renderError(tmpl string, vars map[string]value.Value, candidate value.Value) (string, error) {
+	text, err := eval.EvalTemplate(tmpl, vars)
+	if err != nil {
+		return "", errors.New(j.masked(err.Error(), candidate))
+	}
+	// An empty refusal reads as a pass.
+	if strings.TrimSpace(text) == "" {
+		return "", errors.New("error: rendered empty")
+	}
+	return j.masked(text, candidate), nil
+}
+
+// masked is text with the scope's secrets masked, and for a secret entry the
+// candidate too: whole, and each entry of a list.
+func (j Judge) masked(text string, candidate value.Value) string {
+	if !j.entry.Secret {
+		return j.scope.Mask(text)
+	}
+	secrets := []value.Value{candidate}
+	entries, _ := candidate.Any().([]any)
+	for _, entry := range entries {
+		secrets = append(secrets, value.Of(entry))
+	}
+	return j.scope.MaskWith(text, secrets...)
 }
 
 // options is the entry's whole options: list, before match:.

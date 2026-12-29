@@ -81,6 +81,15 @@ func (cfg *ConfigFile) DeclaresConst(name string) bool {
 	return false
 }
 
+// Check is one item of a get: entry's check:.
+type Check struct {
+	// Rule is the shell condition, as written.
+	Rule string
+	// Error is the template of what a refusal says; empty for an item
+	// written as a plain string.
+	Error string
+}
+
 type GetEntry struct {
 	VarName  string
 	Info     string
@@ -95,8 +104,9 @@ type GetEntry struct {
 	MatchTmpl    literal.Expr // match: as one pattern or a bare reference to a list
 	Multi        bool
 	// Freeform is freeform: true. Read it through IsFreeform.
-	Freeform    bool
-	Check       string
+	Freeform bool
+	// Checks are check:, in the order they are judged.
+	Checks      []Check
 	DefaultTmpl literal.Expr
 	// DefaultWritten is set when default: is written, even as "".
 	DefaultWritten bool

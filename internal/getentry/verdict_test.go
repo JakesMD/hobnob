@@ -69,7 +69,7 @@ func list(items ...string) value.Value {
 	return value.Of(out)
 }
 
-// Mutation: leave match: out of the text Check in getentry.Judge.check
+// Mutation: skip match: on a text answer in ask.Question.judgeText
 func TestJudge_ARefusalReadsTheSameWhateverTheSource(t *testing.T) {
 	// given each entry shape and a value it refuses, when the value is typed,
 	// preset or defaulted, then the refusal is one text and only the
@@ -94,29 +94,29 @@ func TestJudge_ARefusalReadsTheSameWhateverTheSource(t *testing.T) {
 			name:  "text, match:",
 			entry: config.GetEntry{MatchList: match},
 			typed: &ask.Answer{Text: "main"}, preset: value.Str("main"), written: "main",
-			want: "validation failed: must match v*",
+			want: `"main" must match v*`,
 		},
 		{
 			name:  "text, check:",
-			entry: config.GetEntry{Check: check},
+			entry: config.GetEntry{Checks: rules(check)},
 			typed: &ask.Answer{Text: "v0"}, preset: value.Str("v0"), written: "v0",
 			want: "validation failed: " + check,
 		},
 		{
 			name:  "text, match: and check:",
-			entry: config.GetEntry{MatchList: match, Check: check},
-			typed: &ask.Answer{Text: "v0"}, preset: value.Str("v0"), written: "v0",
-			want: "validation failed: " + check + "; must match v*",
+			entry: config.GetEntry{MatchList: match, Checks: rules(check)},
+			typed: &ask.Answer{Text: "main"}, preset: value.Str("main"), written: "main",
+			want: `"main" must match v*`,
 		},
 		{
 			name:   "closed menu, match:",
 			entry:  config.GetEntry{FromList: options, MatchList: match},
 			preset: value.Str("main"), written: "main",
-			want: "validation failed: must match v*",
+			want: `"main" must match v*`,
 		},
 		{
 			name:  "closed menu, check:",
-			entry: config.GetEntry{FromList: options, MatchList: match, Check: check},
+			entry: config.GetEntry{FromList: options, MatchList: match, Checks: rules(check)},
 			typed: &ask.Answer{Picks: []string{"v0"}}, preset: value.Str("v0"), written: "v0",
 			want: "validation failed: " + check,
 		},
@@ -130,7 +130,7 @@ func TestJudge_ARefusalReadsTheSameWhateverTheSource(t *testing.T) {
 			name:  "freeform, match:",
 			entry: config.GetEntry{FromList: options, Freeform: true, MatchList: match},
 			typed: &ask.Answer{Text: "dev"}, preset: value.Str("dev"), written: "dev",
-			want: "validation failed: must match v*",
+			want: `"dev" must match v*`,
 		},
 		{
 			name:   "closed multi menu, match:",
@@ -158,13 +158,13 @@ func TestJudge_ARefusalReadsTheSameWhateverTheSource(t *testing.T) {
 		},
 		{
 			name:  "multi text, check:",
-			entry: config.GetEntry{Multi: true, Check: "false"},
+			entry: config.GetEntry{Multi: true, Checks: rules("false")},
 			typed: &ask.Answer{Entries: []string{"v1"}}, preset: list("v1"), written: "[v1]",
 			want: "validation failed: false",
 		},
 		{
 			name:  "text, erroring check:",
-			entry: config.GetEntry{Check: "{{ .NOPE.a }}"},
+			entry: config.GetEntry{Checks: rules("{{ .NOPE.a }}")},
 			typed: &ask.Answer{Text: "v1"}, preset: value.Str("v1"), written: "v1",
 			want: "check failed: ",
 		},
@@ -243,7 +243,7 @@ func TestJudge_ADefaultGivesTheSameAnswerWithPromptsOnAndOff(t *testing.T) {
 		{"empty required multi menu", config.GetEntry{Multi: true, FromList: []string{"a"}}, `[]`, "refused: pick at least one option"},
 		{"empty required multi text", config.GetEntry{Multi: true}, `[]`, "refused: add at least one entry"},
 		{"blank optional text", config.GetEntry{Optional: true}, `""`, "skipped: "},
-		{"empty optional multi skips check:", config.GetEntry{Optional: true, Multi: true, Check: "false"}, `[]`, "skipped: []"},
+		{"empty optional multi skips check:", config.GetEntry{Optional: true, Multi: true, Checks: rules("false")}, `[]`, "skipped: []"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -357,4 +357,12 @@ func TestJudge_WithPromptsOffAnUnansweredEntryIsSkippedOrAsksForTheArgument(t *t
 	if skipped != "skipped: " {
 		t.Errorf("got %q", skipped)
 	}
+}
+
+// rules is rule as an entry's whole check:, none when empty.
+func rules(rule string) []config.Check {
+	if rule == "" {
+		return nil
+	}
+	return []config.Check{{Rule: rule}}
 }

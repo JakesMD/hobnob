@@ -23,12 +23,12 @@ func TestJudge_AnAnswerCanBeSentUnlessItWouldBeRefusedWithoutRunningCheck(t *tes
 	}{
 		{"blank required text", config.GetEntry{}, ask.Answer{Text: "  "}, "an answer is required"},
 		{"blank optional text", config.GetEntry{Optional: true}, ask.Answer{}, ""},
-		{"text failing match:", config.GetEntry{MatchList: match}, ask.Answer{Text: "x"}, "validation failed: must match v*"},
-		{"text failing match: under check:", config.GetEntry{MatchList: match, Check: fails}, ask.Answer{Text: "x"}, "validation failed: " + fails + "; must match v*"},
-		{"text failing check: alone", config.GetEntry{Check: fails}, ask.Answer{Text: "x"}, ""},
-		{"text passing match: and failing check:", config.GetEntry{MatchList: match, Check: fails}, ask.Answer{Text: "v1"}, ""},
+		{"text failing match:", config.GetEntry{MatchList: match}, ask.Answer{Text: "x"}, `"x" must match v*`},
+		{"text failing match: under check:", config.GetEntry{MatchList: match, Checks: rules(fails)}, ask.Answer{Text: "x"}, `"x" must match v*`},
+		{"text failing check: alone", config.GetEntry{Checks: rules(fails)}, ask.Answer{Text: "x"}, ""},
+		{"text passing match: and failing check:", config.GetEntry{MatchList: match, Checks: rules(fails)}, ask.Answer{Text: "v1"}, ""},
 		{"menu with nothing ticked", config.GetEntry{FromList: options, Multi: true}, ask.Answer{}, "pick at least one option"},
-		{"menu pick failing check:", config.GetEntry{FromList: options, Check: fails}, ask.Answer{Picks: []string{"v1"}}, ""},
+		{"menu pick failing check:", config.GetEntry{FromList: options, Checks: rules(fails)}, ask.Answer{Picks: []string{"v1"}}, ""},
 		{"typed entry failing match:", config.GetEntry{Multi: true, MatchList: match}, ask.Answer{Entries: []string{"x"}}, `"x" must match v*`},
 	}
 	for _, tt := range tests {

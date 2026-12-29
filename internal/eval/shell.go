@@ -33,16 +33,6 @@ func EvalCondition(ctx context.Context, condTmpl string, vars map[string]value.V
 	return true, nil
 }
 
-// EvalCheckWithOverride evaluates check against vars with key temporarily set
-// to val, without mutating vars — the shared "does this candidate value pass
-// check:" pattern used by the prompts' validators (runner.selectValidator and
-// the text and path equivalents) ahead of committing the value to scope.
-func EvalCheckWithOverride(ctx context.Context, check string, vars map[string]value.Value, key string, val value.Value) (bool, error) {
-	merged := CloneMap(vars)
-	merged[key] = val
-	return EvalCondition(ctx, check, merged, "")
-}
-
 // SourceShellFile sources path in a subshell (dir sets its working directory)
 // and returns the vars it set or changed, compared against a baseline `env`
 // snapshot taken the same way. This filters out ambient shell noise (e.g.

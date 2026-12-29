@@ -592,7 +592,7 @@ func TestE2E_Get_InteractiveSelectPromptSetsVar(t *testing.T) {
 	res.Lines(t, "env=production")
 }
 
-// Mutation: drop the Check set on a menu's ask.Question in getentry.Judge.setCheck
+// Mutation: drop the setChecks call in getentry.Judge.setRules
 func TestE2E_Get_InteractiveSelectRepromptsUntilCheckPasses(t *testing.T) {
 	// given a select get: with check:, when the first answer fails the check,
 	// then it re-prompts and accepts the next answer that passes (why: the

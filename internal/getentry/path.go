@@ -25,7 +25,7 @@ func (j Judge) pathQuestion(question ask.Question) (ask.Question, error) {
 	}
 	rules.Defaults = defaults
 	question.Path = &rules
-	j.setCheck(&question)
+	j.setChecks(&question)
 	return question, nil
 }
 
@@ -185,7 +185,7 @@ func (j Judge) checkPaths(paths []string) (ask.Verdict, error) {
 		val = value.Str(paths[0])
 	}
 	question := ask.Question{Multi: j.entry.Multi, Secret: j.entry.Secret}
-	j.setCheck(&question)
+	j.setChecks(&question)
 	if refusal := question.Rule(val); refusal != "" {
 		return ask.Verdict{Refusal: refusal}, nil
 	}

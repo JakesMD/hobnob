@@ -82,10 +82,10 @@ func TestJudge_APathRefusalReadsTheSameWhateverTheSource(t *testing.T) {
 		{"missing folder", config.GetEntry{Type: dir}, "nope", "%s doesn't exist"},
 		{"file for a folder", config.GetEntry{Type: dir}, "a.txt", "%s is a file, not a directory"},
 		{"match:", config.GetEntry{Type: file, MatchList: []string{"*.txt"}}, "b.md", "%s doesn't match *.txt"},
-		{"check:", config.GetEntry{Type: file, Check: "false"}, "a.txt", "validation failed: false"},
+		{"check:", config.GetEntry{Type: file, Checks: rules("false")}, "a.txt", "validation failed: false"},
 		{"multi, missing", config.GetEntry{Type: file, Multi: true}, "nope", "%s doesn't exist"},
 		{"multi, match:", config.GetEntry{Type: file, Multi: true, MatchList: []string{"*.txt"}}, "b.md", "%s doesn't match *.txt"},
-		{"multi, check:", config.GetEntry{Type: dir, Multi: true, Check: "false"}, "sub", "validation failed: false"},
+		{"multi, check:", config.GetEntry{Type: dir, Multi: true, Checks: rules("false")}, "sub", "validation failed: false"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -213,7 +213,7 @@ func TestJudge_AnEmptyPathPresetIsNoAnswer(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			// Arrange
-			entry := config.GetEntry{VarName: "X", Type: config.GetTypeDir, Multi: test.multi, Optional: test.optional, Check: "false"}
+			entry := config.GetEntry{VarName: "X", Type: config.GetTypeDir, Multi: test.multi, Optional: test.optional, Checks: rules("false")}
 
 			// Act
 			got := setVerdict(t, pathJudge(entry, pathTree(t), false), test.preset)

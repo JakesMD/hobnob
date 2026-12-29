@@ -220,7 +220,7 @@ func TestE2E_Get_TerminalRefusesWhatCannotBeSent(t *testing.T) {
 	// Assert
 	res.OK(t)
 	want := [][]string{
-		{"an answer is required", "validation failed: must match v*"},
+		{"an answer is required", `"x" must match v*`},
 		{"pick at least one option"},
 		{`"x" must match v*`},
 		{filepath.Join(res.Dir, "zzz") + " doesn't exist"},
@@ -233,7 +233,7 @@ func TestE2E_Get_TerminalRefusesWhatCannotBeSent(t *testing.T) {
 	}
 }
 
-// Mutation: leave match: out of the ruling on a typed answer in getentry's setRules (no MatchCheck)
+// Mutation: drop match: along with check: in ask.Question.Unsendable
 // Mutation: give the page's prompts no ruling in browser.state.PromptAsk
 func TestE2E_Browser_ContinueRulingIsTheRefusalSendingWouldGive(t *testing.T) {
 	// given the same prompts, when the page asks whether an answer can be
@@ -256,7 +256,7 @@ func TestE2E_Browser_ContinueRulingIsTheRefusalSendingWouldGive(t *testing.T) {
 
 		next()
 		rule("  ", "an answer is required")
-		rule("x", "validation failed: must match v*")
+		rule("x", `"x" must match v*`)
 		rule("v1", "")
 		tab = b.Open()
 		refusedByRuling = tab.Screen(browser.ScreenPrompt).Prompt.Refusal
