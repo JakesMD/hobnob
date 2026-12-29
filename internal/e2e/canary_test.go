@@ -47,7 +47,7 @@ func TestCanary_Set(t *testing.T) {
 func TestCanary_GetWithFakePrompt(t *testing.T) {
 	// given a get: step and no preset var, when executed with a fake prompt
 	// answer, then the prompt is recorded and its answer flows into scope
-	// (why: proves the runner.SetPrompts seam end-to-end)
+	// (why: proves the App.TerminalPrompts seam end-to-end)
 	// Arrange
 	c := Case{
 		Yml: `

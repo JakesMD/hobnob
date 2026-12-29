@@ -28,7 +28,7 @@ import (
 var ErrSilent = errors.New("")
 
 // App is the CLI body. Construct with New for real use; tests build one
-// directly to substitute IsTerminal/SelectTask.
+// directly to substitute IsTerminal, SelectTask and TerminalPrompts.
 type App struct {
 	Version    string
 	IsTerminal func() bool
@@ -36,6 +36,8 @@ type App struct {
 	// piped. A nil func means piped.
 	Screen     func() *tui.Screen
 	SelectTask func(ctx context.Context, tasks []tui.TaskItem) (string, error)
+	// TerminalPrompts draws a terminal run's prompts.
+	TerminalPrompts runner.Prompts
 	// OpenBrowser opens url in the default browser for --browser.
 	OpenBrowser func(url string) error
 }
@@ -48,9 +50,10 @@ func New(version string) *App {
 		IsTerminal: func() bool {
 			return cterm.IsTerminal(os.Stdin.Fd())
 		},
-		Screen:      tui.StdoutScreen,
-		SelectTask:  tui.PromptTaskSelect,
-		OpenBrowser: openBrowser,
+		Screen:          tui.StdoutScreen,
+		SelectTask:      tui.PromptTaskSelect,
+		TerminalPrompts: tui.Terminal{},
+		OpenBrowser:     openBrowser,
 	}
 }
 

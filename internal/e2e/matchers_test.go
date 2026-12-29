@@ -3,6 +3,7 @@ package e2e
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -140,5 +141,16 @@ func (r *Result) Prompted(t *testing.T, vars ...string) {
 		if got[i] != vars[i] {
 			t.Errorf("prompt %d: got %q, want %q (full sequence got=%v want=%v)", i, got[i], vars[i], got, vars)
 		}
+	}
+}
+
+// Opened asserts the lines inside the card of the i-th prompt as it opened.
+func (r *Result) Opened(t *testing.T, i int, lines ...string) {
+	t.Helper()
+	if i >= len(r.Prompts) {
+		t.Fatalf("no prompt %d in %+v", i, r.Prompts)
+	}
+	if got := r.Prompts[i].Opened; !slices.Equal(got, lines) {
+		t.Errorf("prompt %d opened showing %q, want %q", i, got, lines)
 	}
 }

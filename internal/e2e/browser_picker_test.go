@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
@@ -66,8 +67,8 @@ func TestE2E_Browser_PickerStartsAtTheDefaultFolderAndHidesWhatMatchExcludes(t *
 	// Assert
 	res.OK(t)
 	p := asked.Prompt
-	if p.Kind != browser.KindPath || p.Picker.Type != "file" || p.Picker.Open != filepath.Join(res.Dir, "sub") {
-		t.Errorf("kind = %s, type = %s, open = %s", p.Kind, p.Picker.Type, p.Picker.Open)
+	if p.Layout != ask.LayoutPicker || p.Picker.Type != "file" || p.Picker.Open != filepath.Join(res.Dir, "sub") {
+		t.Errorf("layout = %s, type = %s, open = %s", p.Layout, p.Picker.Type, p.Picker.Open)
 	}
 	if got := entryNames(lastColumn(p)); !equalStrings(got, []string{"inner", "f.txt"}) {
 		t.Errorf("listing = %v", got)

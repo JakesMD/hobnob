@@ -32,7 +32,7 @@ pick-category ✓ done after 0.0s
 
 ```
 $ hobnob pick-category CATEGORY=music
-pick-category ✗ get CATEGORY: get CATEGORY: "music" doesn't match sci*, his*
+pick-category ✗ get CATEGORY: validation failed: must match sci*, his*
 pick-category ✗ failed after 0.0s
 ```
 

@@ -154,7 +154,7 @@ func TestE2E_Get_SelectFromListValidatesPresetAgainstOptions(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, `MOTOR value "Q-Axis" not in options`)
+	res.Err(t, `get MOTOR: --no-input: "Q-Axis" is not one of the options`)
 }
 
 func TestE2E_Get_SelectFromBareVarReference(t *testing.T) {
@@ -209,7 +209,7 @@ func TestE2E_Get_MultiSelectValidatesEachElement(t *testing.T) {
 	ok.OK(t)
 	ok.Lines(t, `tags=["alpha","gamma"]`)
 	bad.Fails(t)
-	bad.Err(t, `TAGS value "nope" not in options`)
+	bad.Err(t, `get TAGS: --no-input: "nope" is not one of the options`)
 }
 
 func TestE2E_Get_MultiPresetFromCLIBecomesAList(t *testing.T) {
@@ -728,7 +728,7 @@ func TestE2E_Get_MultiDefaultFormsGiveTheSameListAtThePromptAndWithPromptsOff(t 
 	// Act
 	off := Yml(t, yml, "t", "--no-input")
 	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true, Answers: map[string][]string{
-		"AS_LIST": {"alpha,gamma"}, "AS_PLAIN": {"beta"}, "AS_JSON": {"alpha,gamma"},
+		"AS_LIST": {startingAnswer}, "AS_PLAIN": {startingAnswer}, "AS_JSON": {startingAnswer},
 	}})
 
 	// Assert
@@ -736,9 +736,9 @@ func TestE2E_Get_MultiDefaultFormsGiveTheSameListAtThePromptAndWithPromptsOff(t 
 	off.Lines(t, "list=[alpha,gamma] plain=[beta] json=[alpha,gamma]")
 	on.OK(t)
 	on.Lines(t, "list=[alpha,gamma] plain=[beta] json=[alpha,gamma]")
-	if got := []string{on.Prompts[0].Default, on.Prompts[1].Default, on.Prompts[2].Default}; got[0] != "alpha,gamma" || got[1] != "beta" || got[2] != "alpha,gamma" {
-		t.Errorf("menus started ticked with %q, want [alpha,gamma beta alpha,gamma]", got)
-	}
+	on.Opened(t, 0, "▶ ◉ alpha", "  ○ beta", "  ◉ gamma")
+	on.Opened(t, 1, "  ○ alpha", "▶ ◉ beta", "  ○ gamma")
+	on.Opened(t, 2, "▶ ◉ alpha", "  ○ beta", "  ◉ gamma")
 }
 
 func TestE2E_Get_MultiListDefaultTakesTemplatesAndSpread(t *testing.T) {
@@ -863,5 +863,5 @@ func TestE2E_Get_MultiDefaultOutsideAClosedMenuStillFailsWithPromptsOff(t *testi
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "PICKED", `"c" not in options`)
+	res.Err(t, `get PICKED: --no-input: "c" is not one of the options`)
 }

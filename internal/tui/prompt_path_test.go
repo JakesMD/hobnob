@@ -430,8 +430,8 @@ func TestPathModel_EnterOnAFile_PicksItsAbsolutePath(t *testing.T) {
 	}
 }
 
-func TestPathModel_EnterOnADirectoryInAFilePicker_ShowsThatRightOpensIt(t *testing.T) {
-	// given a highlighted directory in a file picker, when enter is pressed, then nothing opens or is picked and "that's a directory: → opens it" shows
+func TestPathModel_EnterOnADirectoryInAFilePicker_RefusesIt(t *testing.T) {
+	// given a highlighted directory in a file picker, when enter is pressed, then nothing opens or is picked and it is refused as a directory
 	// (why: enter only picks)
 
 	// Arrange
@@ -442,8 +442,8 @@ func TestPathModel_EnterOnADirectoryInAFilePicker_ShowsThatRightOpensIt(t *testi
 	m = press(m, keyEnter)
 
 	// Assert
-	if m.done || m.text != root+"/" || !strings.Contains(m.View(), "that's a directory: → opens it") {
-		t.Errorf("done %v text %q, want nothing opened and the hint:\n%s", m.done, m.text, m.View())
+	if m.done || m.text != root+"/" || m.errMsg != filepath.Join(root, "sub")+" is a directory, not a file" {
+		t.Errorf("done %v text %q, want nothing opened and the refusal:\n%s", m.done, m.text, m.View())
 	}
 }
 
@@ -672,9 +672,9 @@ func TestPathModel_Open_FileDefaultIsPreselectedInItsDirectory(t *testing.T) {
 	}
 }
 
-func TestPathModel_Open_DirDefaultIsPreselectedInItsParent(t *testing.T) {
-	// given a directory default in a dir picker, when it opens, then the parent is listed with that directory highlighted
-	// (why: same one-keypress accept as for files)
+func TestPathModel_Open_DirDefaultOpensThatFolderOnItself(t *testing.T) {
+	// given a directory default in a dir picker, when it opens, then that directory is listed with the cursor on "this directory"
+	// (why: same one-keypress accept as for files, and the page opens there too)
 
 	// Arrange
 	root := tree(t, "x/", "y/")
@@ -684,8 +684,8 @@ func TestPathModel_Open_DirDefaultIsPreselectedInItsParent(t *testing.T) {
 
 	// Assert
 	row, ok := m.highlighted()
-	if m.dir() != root || !ok || row.name != "y" {
-		t.Errorf("cwd=%s row=%v, want root with y highlighted", m.dir(), row.name)
+	if m.dir() != filepath.Join(root, "y") || !ok || !row.here {
+		t.Errorf("cwd=%s row=%v, want y with its own row highlighted", m.dir(), row.name)
 	}
 }
 
@@ -779,8 +779,8 @@ func TestPathModel_RefusalFromTheJudgeShowsOnTheErrorLineAndKeepsThePickerOpen(t
 	}
 }
 
-func TestPathModel_Open_DirDefaultFailingMatchIsStillHighlighted(t *testing.T) {
-	// given a directory default that exists but fails match:, when the picker opens, then it lists the parent with that directory highlighted though it can't be picked
+func TestPathModel_Open_DirDefaultFailingMatchStillOpensThatFolder(t *testing.T) {
+	// given a directory default that exists but fails match:, when the picker opens, then it lists that directory, whose own row can't be picked
 	// (why: the person sees where the default is)
 
 	// Arrange
@@ -792,7 +792,7 @@ func TestPathModel_Open_DirDefaultFailingMatchIsStillHighlighted(t *testing.T) {
 
 	// Assert
 	row, ok := m.highlighted()
-	if m.dir() != root || !ok || row.name != "y" {
-		t.Errorf("cwd=%s row=%v, want root with y highlighted", m.dir(), row.name)
+	if m.dir() != filepath.Join(root, "y") || !ok || !row.here || row.pickable {
+		t.Errorf("cwd=%s row=%v, want y with its own row highlighted and not pickable", m.dir(), row.name)
 	}
 }

@@ -195,6 +195,27 @@ func (b *Browser) Add(promptID int, text string) Added {
 	return reply
 }
 
+// Rule asks hobnob whether value can be sent as the open prompt's answer,
+// and gives why not.
+func (b *Browser) Rule(promptID int, value any) string {
+	b.t.Helper()
+	data, err := json.Marshal(map[string]any{"id": promptID, "value": value})
+	if err != nil {
+		b.fail("marshal: %v", err)
+	}
+	status, body := b.do(http.MethodPost, "/actions/rule", b.token, data)
+	if status != http.StatusOK {
+		b.fail("rule status = %d: %s", status, body)
+	}
+	var reply struct {
+		Refusal string `json:"refusal"`
+	}
+	if err := json.Unmarshal([]byte(body), &reply); err != nil {
+		b.fail("rule reply %q: %v", body, err)
+	}
+	return reply.Refusal
+}
+
 // Interrupt is CTRL+C in the terminal that started hobnob.
 func (b *Browser) Interrupt() { b.interrupt() }
 

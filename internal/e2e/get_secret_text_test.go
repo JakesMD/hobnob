@@ -1,7 +1,6 @@
 package e2e
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
@@ -39,12 +38,14 @@ func TestE2E_Get_ErrorsWithPromptsOffNeverQuoteASecret(t *testing.T) {
 	for name, c := range map[string]struct {
 		modifiers, arg, want string
 	}{
-		"default":     {`match: "b*", default: hunter2`, "", "**** doesn't match b*"},
-		"outside":     {`match: "b*"`, "P=hunter2", "**** doesn't match b*"},
-		"not option":  {`options: [a, b]`, "P=hunter2", "value **** not in options"},
-		"not a list":  {`multi: true`, "P=hunter2", "got ****"},
-		"list entry":  {`multi: true, match: "b*"`, `P=["hunter2"]`, "**** doesn't match b*"},
-		"list option": {`multi: true, options: [a]`, `P=["hunter2"]`, "value **** not in options"},
+		"default":      {`match: "b*", default: hunter2`, "", "get P: --no-input: validation failed: must match b*"},
+		"outside":      {`match: "b*"`, "P=hunter2", "get P: validation failed: must match b*"},
+		"not option":   {`options: [a, b]`, "P=hunter2", "get P: --no-input: **** is not one of the options"},
+		"path preset":  {`type: file`, "P=hunter2", "get P: **** doesn't exist"},
+		"path default": {`type: dir, default: hunter2`, "", "get P: --no-input: **** doesn't exist"},
+		"not a list":   {`multi: true`, "P=hunter2", "got ****"},
+		"list entry":   {`multi: true, match: "b*"`, `P=["hunter2"]`, "get P: **** must match b*"},
+		"list option":  {`multi: true, options: [a]`, `P=["hunter2"]`, "get P: --no-input: **** is not one of the options"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Arrange
@@ -90,8 +91,10 @@ func TestE2E_Get_MultiFreeformDefaultEqualToAnOptionAfterTrimmingStartsTicked(t 
 				      - run: echo "l={{.L | join "|"}}"
 			`
 			want := "x"
+			opened := []string{"  ○ a", "  ○ b", "▶ ◉ x", "  other › type your own"}
 			if name == "variable" {
 				want = "b|x"
+				opened = []string{"  ○ a", "▶ ◉ b", "  ◉ x", "  other › type your own"}
 			}
 			c := Case{Yml: yml, Args: []string{"t"}, Answers: map[string][]string{"L": {startingAnswer}}, TTY: true}
 
@@ -104,9 +107,7 @@ func TestE2E_Get_MultiFreeformDefaultEqualToAnOptionAfterTrimmingStartsTicked(t 
 			off.OK(t)
 			res.Lines(t, "l="+want)
 			off.Lines(t, "l="+want)
-			if p := res.Prompts[0]; len(p.Entries) != 0 || !slices.Equal(p.Picks, strings.Split(want, "|")) {
-				t.Errorf("started with picks %q and entries %q, want picks %q and no entries", p.Picks, p.Entries, want)
-			}
+			res.Opened(t, 0, opened...)
 		})
 	}
 }
@@ -133,7 +134,7 @@ func TestE2E_Get_SecretFreeformDefaultKeepsItsSpacesAtThePromptAndWithPromptsOff
 	`
 
 	// Act
-	on := Run(t, Case{Yml: single, Args: []string{"t"}, Answers: map[string][]string{"K": {" x "}}, TTY: true})
+	on := Run(t, Case{Yml: single, Args: []string{"t"}, Answers: map[string][]string{"K": {startingAnswer}}, TTY: true})
 	offSingle := Yml(t, single, "t", "--no-input")
 	offMulti := Yml(t, multi, "t", "--no-input")
 
@@ -142,9 +143,7 @@ func TestE2E_Get_SecretFreeformDefaultKeepsItsSpacesAtThePromptAndWithPromptsOff
 		res.OK(t)
 		res.Out(t, "t │ exact")
 	}
-	if got := on.Prompts[0].Default; got != " x " {
-		t.Errorf("the row started with %q, want the exact text", got)
-	}
+	on.Opened(t, 0, "  a", "▶ other › ••••")
 }
 
 func TestE2E_Get_OptionInfoThatIsAMapOrAListFailsAtLoadNamingTheVariable(t *testing.T) {
@@ -177,10 +176,11 @@ func TestE2E_Get_OptionInfoThatIsAMapOrAListFailsAtLoadNamingTheVariable(t *test
 }
 
 func TestE2E_Get_BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff(t *testing.T) {
-	// given required entries whose default: is only spaces, or with multi: a list with nothing left, when the prompt starts with it and when run --no-input, then the prompt refuses it and --no-input fails naming the variable
+	// given required entries whose default: is only spaces, or with multi: a list with nothing left, when the prompt starts with it and when run --no-input, then the prompt refuses it and --no-input fails with the same refusal, naming the variable
 	// (why: a blank default is no default, so both modes agree)
 	for name, c := range map[string]struct{ modifiers, first, refusal string }{
 		"text":       {`default: "  "`, "", "an answer is required"},
+		"empty text": {`default: ""`, "", "an answer is required"},
 		"multi text": {`multi: true, default: [""]`, startingAnswer, "add at least one entry"},
 		"multi list": {`multi: true, default: ["  ", " "]`, startingAnswer, "add at least one entry"},
 	} {
@@ -206,7 +206,7 @@ func TestE2E_Get_BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPro
 				t.Errorf("refusals = %q, want %q", got, c.refusal)
 			}
 			off.Fails(t)
-			off.Err(t, "--no-input: V requires input")
+			off.Err(t, "get V: --no-input: "+c.refusal)
 		})
 	}
 }

@@ -21,7 +21,7 @@
 // 10. make a later env: entry lose to an earlier one                 -> env_test.go
 // 11. resolve relative dir: against cwd instead of TaskfileDir       -> dir_test.go
 // 12. make value.Capture always return a String                     -> values_test.go
-// 13. drop the Check set on a menu's ask.Question in runner.getInteractive -> get_test.go (InteractiveSelectRepromptsUntilCheckPasses)
+// 13. drop the Check set on a menu's ask.Question in getentry.Judge.setCheck -> get_test.go (InteractiveSelectRepromptsUntilCheckPasses)
 // 14. make step-level dir: lose to task-level                        -> dir_test.go
 // 15. drop the missing-env-file warning in scope/envfiles.go         -> env_test.go stderr
 //
@@ -80,8 +80,8 @@
 // 60. call scope.checkLoadRules from Load for the root only, not resolve -> modules_test.go (OwnConstReadingImporterConstFailsAtLoad, OwnVarsSelfReferenceFailsAtLoad, OwnEnvPathReferencingOwnVarsNameFailsAtLoad)
 // 61. drop the with: keys from stepKinds' call: writes             -> const_test.go (ReservedNameRejectsWithCollision, WithCollisionCheckedInsideLoopSteps)
 // 62. write cliVars with value.Str, not value.Capture, in scope.resolve -> values_test.go (CLIArgThatIsJSONBecomesStructure)
-// 63. return a String multi: preset as is in runner.multiList        -> get_test.go (MultiPresetNotAJSONListFails, MultiPresetEmptyTextIsEmptyList)
-// 64. drop the JSON-text case from runner.multiList                  -> get_test.go (MultiPresetFromShellJSONTextBecomesAList, MultiDefaultAsJSONTextBecomesAList)
+// 63. return a String multi: preset as is in getentry.Judge.list        -> get_test.go (MultiPresetNotAJSONListFails, MultiPresetEmptyTextIsEmptyList)
+// 64. drop the JSON-text case from getentry.Judge.list                  -> get_test.go (MultiPresetFromShellJSONTextBecomesAList, MultiDefaultAsJSONTextBecomesAList)
 // 65. signal the group as soon as the shell exits, in execRun         -> run_background_test.go (JobKeepsRunningAfterItsStepEnds, JobNotHoldingTheOutputKeepsRunningAfterItsStepEnds)
 // 66. keep a quiet: step's LineWriters as its late dest in execRun    -> run_background_test.go (QuietStepsJobStaysQuiet)
 // 67. drop the absolute-path rewrite for an already-set type: file value -> get_path_test.go (PresetRelativeBecomesAbsolute)
@@ -89,18 +89,18 @@
 // 69. skip the right-kind check in ask.PathRules.Verify -> get_path_test.go (FilePresetThatIsADirectoryFails, DirPresetThatIsAFileFails), ask path_test.go (PathQuestion_JudgesEachPickedPath)
 // 70. resolve symlinks before storing a picked path                   -> get_path_test.go (SymlinkKeptAsGiven)
 // 71. treat a directory default on type: file as the answer with prompts off -> get_path_test.go (DirectoryDefaultIsNoAnswerWithPromptsOff, DirectoryDefaultOptionalIsEmptyWithPromptsOff, MultiDirectoryDefaultIsNoAnswerWithPromptsOff, MultiDirectoryDefaultOptionalIsEmptyWithPromptsOff)
-// 72. set optional entries empty before reading default: in getFromNoPrompts -> get_test.go (OptionalWithDefaultUsesDefaultWithPromptsOff)
-// 73. check a multi: list's match: on the joined text, not per item in runner.acceptPath -> get_path_test.go (EachMultiItemMustMatch)
+// 72. set optional entries empty before reading default: in getentry.Judge.Default -> get_test.go (OptionalWithDefaultUsesDefaultWithPromptsOff)
+// 73. check a multi: list's match: on the joined text, not per item in getentry.Judge.verifyPaths or checkPaths -> get_path_test.go (EachMultiItemMustMatch)
 // 74. let a plain match: pattern hide directories in the file picker (ask.PathRules.List) -> ask path_test.go (PathRules_ListShowsWhatCanBeBrowsed)
 // 75. drop the options:+type: load-time rejection                     -> get_path_test.go (OptionsWithTypeFileRejectedAtLoad)
-// 76. drop the Check set on a picker's ask.Question in runner.getPathInteractive -> get_path_test.go (FailingCheckRefusesThePick)
-// 77. leave the Path rules off the picker's ask.Question in runner.getPathInteractive -> get_path_test.go (PickerAnswerIsStoredAbsolute)
-// 78. drop the Included/Excluded assignments in runner.pathRules -> get_path_test.go (PickerGetsMatchAsPredicates)
+// 76. drop the Check set on a picker's ask.Question in getentry.Judge.pathQuestion -> get_path_test.go (FailingCheckRefusesThePick)
+// 77. leave the Path rules off the picker's ask.Question in getentry.Judge.pathQuestion -> get_path_test.go (PickerAnswerIsStoredAbsolute)
+// 78. drop the Included/Excluded assignments in getentry.Judge.pathRules -> get_path_test.go (PickerGetsMatchAsPredicates)
 // 79. print a secret value in full in runner.logVar -> log_lines_test.go (VariableLinesNameTheValueAndWhereItCameFrom, secret cases)
 // 80. skip the allowed test on multi: defaults in ask.PathRules.Opening -> ask path_test.go (PathRules_OpeningStartsAtTheDefaultAndPicksWhatFits)
 // 81. list a colon-named task ungrouped, or a plain task under a heading, in cli.GroupByPrefix -> cli_test.go (ListGroupsTasksByNamePrefix)
 // 82. let esc skip a required text prompt in tui.promptModel.Update    -> prompt_text_test.go (Update_Answers)
-// 83. drop the error line in tui.card.render                         -> prompt_text_test.go (Update_Answers)
+// 83. drop the error line in tui.card.render -> get_freeform_test.go (FreeformTypedAnswerMustPassMatchAndCheck)
 // 84. print no call line in runner.execCall                          -> log_lines_test.go (CallPrintsTheCallLine, CallToASkippedTaskPrintsTheCallThenTheSkip)
 // 85. skip DoneEarlier on a once: cache hit                          -> log_lines_test.go (CallToAnAlreadyRunOnceTaskIsDoneEarlier)
 // 86. drop the continuation indent in tui.RunLog.StepStarted       -> log_lines_test.go (MultiLineCommandContinuesUnderTheFirstLine)
@@ -116,7 +116,7 @@
 // 94. log a soft failure with StepFailed in runner.endRunStep        -> log_ends_test.go (SoftFailureEndsWithABangAndTheTaskCountsIt)
 // 95. drop the soft count increment in runner.executeSteps           -> log_ends_test.go (SoftFailureEndsWithABangAndTheTaskCountsIt)
 // 96. drop the StepError for an unreported error in runner.executeSteps -> log_ends_test.go (StepErrorWithoutARunEndsTheStepWithTheMessage)
-// 97. let enter open a directory in a file picker (tui.pathModel.Update) -> prompt_path_test.go (EnterOnADirectoryInAFilePicker_ShowsThatRightOpensIt)
+// 97. let enter open a directory in a file picker (tui.pathModel.Update) -> ruling_test.go (TerminalPickerRefusesAnUnusableChoiceInTheJudgesWords)
 // 98. let backspace delete the path line's leading "/" (tui.pathModel.Update) -> prompt_path_test.go (BackspaceCannotDeleteTheLeadingSlash)
 // 99. drop the Stopping call in runner.executeTask                    -> log_ends_test.go (InterruptedRunSaysStoppingOnceThenEndsEveryTaskStopped)
 // 100. print a stopped task's end as "failed" in runner.executeTask   -> log_ends_test.go (InterruptedRunSaysStoppingOnceThenEndsEveryTaskStopped)
@@ -136,7 +136,7 @@
 // 114. buffer text until a newline when watched, in LineWriter.text  -> linewriter_test.go (Watched_Write, a prompt with no newline)
 // 115. skip the "!" line for a failed soft call: in runner.executeSteps -> log_ends_test.go (SoftCallThatFailsEndsTheCallingStepWithABang)
 // 116. print nothing for a skipped call: step in runner.executeSteps -> log_lines_test.go (SkippedCallNamesTheCalledTask)
-// 117. leave the "# default" note off a --no-input default in runner.getFromNoPrompts -> log_lines_test.go (DefaultTakenWithPromptsOffIsNoted)
+// 117. leave the "# default" note off a --no-input default in runner.execGetEntry -> log_lines_test.go (DefaultTakenWithPromptsOffIsNoted)
 // 118. word the no-taskfile error "found in … any parent directory" in the taskfile search of app/args.go -> log_errors_test.go (BeforeARunHobnobTakesTheTasksPlace), demo_test.go (NotReachableWithoutTheFlag)
 // 119. leave a run: command's notes on its line when quiet, in tui.RunLog.StepStarted -> log_quiet_test.go (QuietRunKeepsOnlyCommandLinesAndTaskEnds)
 // 120. drop the HOBNOB_QUIET=1 check in app.run                       -> log_quiet_test.go (QuietRunKeepsOnlyCommandLinesAndTaskEnds, QuietIsNeverOnByItself)
@@ -172,7 +172,7 @@
 // 148. make tui.LineWriter.Restart write col directly instead of flagging -> live_test.go (RestartingTheOtherStreamsWriterIsRaceFree, under -race)
 // 149. drop the leading blank line in tui.card.render -> frame_test.go (OpensWithOneBlankLine)
 // 150. stop skipping the opening sequences in runner.conPTYFilter.Write -> runner/conptyfilter_test.go (OpeningSequencesLeaveTheOutputPrefixedOnBothStreams)
-// 151. drop the required-answer refusal in ask.Question.judgeText -> runner/get_test.go (TextJudge_AppliesDefaultRequiredAndSkipRules), tui/prompt_text_test.go (Update_Answers, required prompt on an empty field)
+// 151. drop the required-answer refusal in ask.Question.judgeText -> getentry/question_test.go (TextJudge_AppliesDefaultRequiredAndSkipRules), tui/prompt_text_test.go (Update_Answers, required prompt on an empty field)
 // 152. drop the empty-picks refusal in ask.Question.shaped -> tui/prompt_select_test.go (MultiEnter_NoSelections)
 //
 // 153. drop the token compare in browser.Server.guard                       -> browser_test.go (RequestsNeedTheToken)
@@ -197,10 +197,10 @@
 // 172. accept --browser on Windows in app.checkBrowserFlag                        -> internal/app/args_test.go (BrowserFlagFailsOnWindows)
 // 173. skip the Judge call in browser.state.PromptAsk                       -> browser_prompt_test.go (RefusedAnswerKeepsThePromptWithTheReason)
 // 174. let browser.state.skip skip a required prompt                         -> browser_prompt_test.go (SkipContinuesAnOptionalPromptWithoutAnAnswer)
-// 175. send a secret prompt's default to the page in browser.state.PromptAsk -> browser_prompt_test.go (SecretPromptIsHiddenAndMaskedOnTheRailAndInTheLog)
+// 175. send a secret prompt's default to the page (skip clearing Text in browser.shownStart) -> browser_prompt_test.go (SecretPromptIsHiddenAndMaskedOnTheRailAndInTheLog)
 // 176. put a secret answer on the rail unmasked in browser.state.PromptAsk    -> browser_prompt_test.go (SecretPromptIsHiddenAndMaskedOnTheRailAndInTheLog)
 // 177. drop the prompt id check in browser.state.openPrompt                   -> browser_prompt_test.go (AnswerToAPromptThatIsNotOpenIsRefused)
-// 178. pass runner.TerminalPrompts() instead of browserPrompts in browserFrontEnd.Begin -> browser_prompt_test.go (TextPromptShowsInfoAndDefaultAndTakesTheAnswer)
+// 178. pass a terminalAdapter instead of browserAdapter in browserFrontEnd.Begin -> browser_prompt_test.go (TextPromptShowsInfoAndDefaultAndTakesTheAnswer)
 // 179. drop the stop call for the first press in browser.Server.Cancel -> browser_test.go (CancelStopsAStepGracefullyAndTheResultIsCancelled)
 // 180. drop the kill call for a later press in browser.Server.Cancel -> browser_test.go (SecondCancelForceStopsAStepThatIgnoresTheFirst)
 // 181. never set cancelling in browser.Server.Cancel -> browser_test.go (SecondCancelForceStopsAStepThatIgnoresTheFirst)
@@ -214,13 +214,13 @@
 // 189. drop the required-answer refusal in ask.Question.judgeText               -> browser_prompt_test.go (EmptyAnswerToARequiredPromptIsRefused)
 // 190. drop the check: judgement from ask.Question.checked                      -> browser_menu_test.go (MenuChoiceThatFailsItsCheckIsRefusedWithTheReason)
 // 191. take every option a multi menu is answered with, offered or not, in ask.Question.judgeMenu -> browser_menu_test.go (MenuRefusesAnOptionItDoesNotOfferAndAnEmptyMultiChoice)
-// 192. drop the multi menu's ticked defaults from browser.state.PromptAsk -> browser_menu_test.go (MultiMenuHasItsDefaultTickedAndTakesSeveralChoices)
+// 192. drop the multi menu's ticked defaults (clear Start.Picks in browser.shownStart) -> browser_menu_test.go (MultiMenuHasItsDefaultTickedAndTakesSeveralChoices)
 // 193. let a required multi menu go through with nothing ticked in ask.Question.shaped -> browser_menu_test.go (MenuRefusesAnOptionItDoesNotOfferAndAnEmptyMultiChoice)
 // 194. show what match: excludes in ask.PathRules.List (drop the Excluded check) -> browser_picker_test.go (PickerStartsAtTheDefaultFolderAndHidesWhatMatchExcludes)
 // 195. list files that match: doesn't include in ask.PathRules.List -> browser_picker_test.go (PickerStartsAtTheDefaultFolderAndHidesWhatMatchExcludes)
 // 196. open a file's folder instead of the default folder in ask.PathRules.Opening -> browser_picker_test.go (PickerStartsAtTheDefaultFolderAndHidesWhatMatchExcludes, FolderPickerStartsWithItsDefaultSelectedAndAnswersAtOnce)
 // 197. leave a folder picker's default unselected in ask.PathRules.Opening -> browser_picker_test.go (FolderPickerStartsWithItsDefaultSelectedAndAnswersAtOnce)
-// 198. open a path that is not a folder in browser.state.askPicker -> browser_picker_test.go (OpeningAFolderByPostChangesTheListing)
+// 198. open a path that is not a folder in browser.state.showPicker -> browser_picker_test.go (OpeningAFolderByPostChangesTheListing)
 // 199. accept a path match: excludes in ask.PathRules.Verify -> browser_picker_test.go (MultiPickerAnswersWithSeveralPathsAndRefusesBadOnes)
 // 200. let a required picker go through with no pick in ask.Question.shaped -> browser_picker_test.go (OptionalPickerCanBeSkippedAndARequiredOneRefusesAnEmptyAnswer)
 // 201. never close the previous tab's replaced channel in browser.Server.serveEvents -> browser_lifecycle_test.go (NewestTabWinsAndTheOldOneIsToldAndClosed)
@@ -250,10 +250,10 @@
 // 225. keep the token in a fixed server's browser.Server.URL -> browser_test.go (PortServesThePageWithoutATokenAndOpensNoBrowser)
 // 226. start the grace timer on a fixed server in browser.Server.watchGrace -> browser_test.go (PortWaitsForATabPastTheGrace)
 // 227. run a named task under --port in browserFrontEnd.Begin -> browser_test.go (PortRefusals)
-// 228. read a multi menu's JSON-list default as one option's text in runner.menuPicks -> runner/get_test.go (MenuQuestion_ResolvesDefaultsIntoPicks)
-// 229. skip the default fallback for an empty text answer in ask.Question.judgeText -> runner/get_test.go (TextJudge_AppliesDefaultRequiredAndSkipRules)
-// 230. leave match: out of the text Check in runner.checkCandidate -> runner/get_test.go (TextJudge_RefusesWithMatchAndCheckWording)
-// 231. take menu picks in the order given, not the options', in ask.Question.judgeMenu -> runner/get_test.go (MenuJudge_AppliesPickRules)
+// 228. read a multi menu's JSON-list default as one option's text in getentry.menuPicks -> getentry/question_test.go (MenuQuestion_ResolvesDefaultsIntoPicks)
+// 229. skip the default fallback for an empty text answer in ask.Question.judgeText -> getentry/question_test.go (TextJudge_AppliesDefaultRequiredAndSkipRules)
+// 230. leave match: out of the text Check in getentry.Judge.check -> getentry/verdict_test.go (ARefusalReadsTheSameWhateverTheSource)
+// 231. take menu picks in the order given, not the options', in ask.Question.judgeMenu -> getentry/question_test.go (MenuJudge_AppliesPickRules)
 // 232. emit Stopping on every call, not just the first, in runevents.Stream.Stopping -> runevents/stream_test.go (StoppingReportsOnlyTheFirstInterruptOnTheInnermostTask), live_test.go
 // 233. drop the Call line from browser.state's log (leave Call to runevents.Nop) -> browser/state_test.go (DetailsLogCarriesEveryEventTheTerminalShows)
 // 234. log the failure line twice, from StepFailed and again from Finished, in browser.state.Finished (drop the failureLogged check) -> browser/state_test.go (FailedResultIsLabelledWithTheNamedTaskAndLogsTheFailureOnce)
@@ -269,9 +269,9 @@
 // 244. pick from a front end that cannot pick in app.selectAndRun (skip CanPick) -> app/frontend_test.go (SelectAndRunListsWhenTheFrontEndCannotPick)
 // 245. drop the ~ expansion in ask.PathRules.Resolve -> ask path_test.go (PathQuestion_JudgesEachPickedPath), get_path_test.go (PathIsCleanedAndHomeExpanded)
 // 246. list a path's picks more than once in ask.Question.judgePath -> ask path_test.go (PathQuestion_ShapesTheAnswerLikeAMenu)
-// 247. accept the answer despite a refusal in tui.pathModel.judge -> prompt_path_test.go (RefusalFromTheJudgeShowsOnTheErrorLineAndKeepsThePickerOpen)
-// 248. open a folder picker at its parent when its default fails match: in browser.pickerView.start -> browser/picker_test.go (PickerStart_DirDefaultFailingMatchOpensThatFolder)
-// 249. highlight nothing when the default fails match: in tui.newPathModel -> prompt_path_test.go (PathModel_Open_DirDefaultFailingMatchIsStillHighlighted), ask path_test.go (PathRules_DefaultTargetIsTheFirstDefaultOfTheKindWhetherOrNotMatchAllowsIt)
+// 247. accept the answer despite a refusal in tui.verdictModel.take -> get_path_test.go (FailingCheckRefusesThePick)
+// 248. open a folder default's parent in a folder picker in ask.PathRules.Opening -> ruling_test.go (GetPath_TerminalDirPickerOpensInItsFolderDefault, Browser_DirPickerOpensAFolderDefaultThatMatchRulesOut)
+// 249. leave a file picker's default unhighlighted in tui.newPathModel -> get_path_test.go (GetPath_MultiDefaultTakesAListAPlainValueAndJSONText)
 // 250. leave the variable name out of a preset path's wrong-kind refusal in ask.PathRules.wrongKind -> get_path_test.go (FilePresetThatIsADirectoryFails, DirPresetThatIsAFileFails)
 // 251. accept a relative path the page posts in browser.readPaths -> browser/picker_test.go (ReadPaths_RefusesARelativePathFromThePage)
 // 252. let a soft StepError forgive the recorded failure in runevents.Stream.StepError -> runevents/stream_test.go (FinishKeepsAFailureASoftStepErrorDidNotForgive)
@@ -285,40 +285,40 @@
 // 260. split a task name at the last colon, not the first, in cli.GroupByPrefix -> browser_test.go (PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast)
 // 261. put the ungrouped tasks first, not last, in cli.GroupByPrefix -> browser_test.go (PickerGroupsTasksByTheNameBeforeTheFirstColonUngroupedLast)
 // 262. skip the offered-task check across groups in browser.state.choose -> browser_test.go (ChoosingAGroupedTaskByItsFullNameRunsItAndOneNotOfferedIsRefused)
-// 263. drop the defaultList wrap of a plain default in runner.getFromNoPrompts -> get_test.go (MultiDefaultFormsGiveTheSameListAtThePromptAndWithPromptsOff)
+// 263. drop the list wrap of a plain default in getentry.defaultEntries -> get_test.go (MultiDefaultFormsGiveTheSameListAtThePromptAndWithPromptsOff)
 // 264. drop the list-without-multi check in config.parseGetNode      -> get_test.go (ListDefaultWithoutMultiFailsAtLoadNamingTheVariable)
-// 265. drop the defaultList call in runner.getPathInteractive       -> get_path_test.go (MultiDefaultTakesAListAPlainValueAndJSONText)
+// 265. drop the getentry.defaultEntries call in getentry.Judge.writtenPaths -> get_path_test.go (MultiDefaultTakesAListAPlainValueAndJSONText)
 // 266. drop the trimming of typed text in ask.Question.trimmed -> get_answers_test.go (TextAnswerIsStoredWithoutTheSpacesAroundIt, OnlySpacesIsRefusedWhenRequiredAndNoAnswerWhenOptional), browser: get_answers_test.go (TextAnswerIsTrimmedAndASecretKeepsItsSpaces)
 // 267. trim a secret's text too in ask.Question.trimmed -> get_answers_test.go (SecretAnswerKeepsItsSpaces)
-// 268. let an empty options: list fall through to a text box in runner.getInteractive -> get_answers_test.go (EmptyOptionsListStopsTheTask, EmptyOptionsListOptionalIsEmptyWithoutAsking)
-// 269. skip the options-order and no-duplicates step in runner.defaultEntries -> get_test.go (MultiDefaultStoresTextOptionsInOrderAndNoDuplicatesWithPromptsOff)
-// 270. keep a multi: default's entries as their own kinds, not text, in runner.defaultEntriesOf/entriesOf -> get_test.go (MultiDefaultStoresTextOptionsInOrderAndNoDuplicatesWithPromptsOff)
+// 268. let an empty options: list fall through to a text box in getentry.Judge.Question -> get_answers_test.go (EmptyOptionsListStopsTheTask, EmptyOptionsListOptionalIsEmptyWithoutAsking)
+// 269. skip the options-order and no-duplicates step in getentry.Judge.defaultList -> get_test.go (MultiDefaultStoresTextOptionsInOrderAndNoDuplicatesWithPromptsOff)
+// 270. keep a multi: default's entries as their own kinds, not text, in getentry.defaultEntries -> get_test.go (MultiDefaultStoresTextOptionsInOrderAndNoDuplicatesWithPromptsOff)
 // 271. drop the closed-menu option check on a multi: default under --no-input -> get_test.go (MultiDefaultOutsideAClosedMenuStillFailsWithPromptsOff)
-// 272. drop the resolved-path dedupe in runner.defaultEntries -> get_path_test.go (MultiFileDefaultNamingTheSamePathTwiceIsOneEntryWithPromptsOff)
-// 273. read only a text default as a directory in runner.isDirDefault, not a one-entry list -> get_path_test.go (MultiDirectoryDefaultIsNoAnswerInEveryFormWithPromptsOff)
+// 272. drop the resolved-path dedupe in getentry.Judge.defaultPath -> get_path_test.go (MultiFileDefaultNamingTheSamePathTwiceIsOneEntryWithPromptsOff)
+// 273. read only a text default as a directory in getentry.Judge.onlySaysWhereToStart, not a one-entry list -> get_path_test.go (MultiDirectoryDefaultIsNoAnswerInEveryFormWithPromptsOff)
 // 274. test len(FromList) instead of HasOptions in config.parseGetNode's options-with-a-path-type check -> get_answers_test.go (EmptyOptionsWithAPathTypeFailsAtLoadNamingTheVariable)
 // 275. trim only the space character in ask.Question.trimmed -> get_answers_test.go (TabsAroundATextAnswerAreRemovedAndALoneTabIsEmpty, Browser_TabsAroundATextAnswerAreRemovedAndALoneTabIsRefused)
 // 276. trim a secret's tabs too in ask.Question.trimmed -> get_answers_test.go (SecretAnswerKeepsItsTabs)
-// 277. drop the no-options check from runner.getFromNoPrompts -> get_answers_test.go (OptionalMenuWithNoOptionsAndADefaultIsEmptyWithPromptsOff, RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithPromptsOff)
+// 277. drop the no-options check from getentry.Judge.Default -> get_answers_test.go (OptionalMenuWithNoOptionsAndADefaultIsEmptyWithPromptsOff, RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithPromptsOff)
 // 278. drop the trimming of the search text in tui.matchRows or the page's matchAll -> internal/testdata/search_cases.json (spaces around the search are ignored), run by tui/search_cases_test.go and browser/search_cases_test.go
 // 279. lowercase a whole word in the page's search, or count bytes or UTF-16 units in either search -> internal/testdata/search_cases.json (sigma, dotted I, length cases)
 // 280. drop the map check on default: in config.parseGetNode -> get_answers_test.go (MapDefaultFailsAtLoadNamingTheVariable)
-// 281. leave a text prompt's default untrimmed in runner.getInteractive -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
-// 282. leave a text default untrimmed in runner.getFromNoPrompts, or trim a secret's -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
+// 281. leave a text prompt's default untrimmed in getentry.Judge.Question -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
+// 282. leave a text default untrimmed in getentry.Judge.Default, or trim a secret's -> get_answers_test.go (TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret)
 // 283. let tab tick a row in tui.promptModel.Update -> prompt_select_test.go (TabDoesNothingInAMenu)
 // 284. confirm instead of ticking when a multi menu has search text in tui.promptModel.confirm -> prompt_select_test.go (MultiEnterWithTextTicksClearsTheSearchAndLandsOnTheRow)
 // 285. skip an optional prompt before clearing its text in tui.promptModel.Update -> prompt_text_test.go (Update_Answers)
 // 286. drop the one-pair check on an options: item in config.parseOption -> get_hints_test.go (OptionItemWithNoPairOrSeveralFailsAtLoadNamingTheVariable)
-// 287. skip scope.Mask on a hint in runner.renderHints -> get_hints_test.go (HintUsesAnEarlierValueAndMasksASecret), browser: get_hints_test.go (MenuSnapshotCarriesHintsMaskedAndTheAnswerIsTheName)
+// 287. skip scope.Mask on a hint in getentry.Judge.renderHints -> get_hints_test.go (HintUsesAnEarlierValueAndMasksASecret), browser: get_hints_test.go (MenuSnapshotCarriesHintsMaskedAndTheAnswerIsTheName)
 // 288. store the hint with the name instead of the name alone in config.parseOption -> get_hints_test.go (OptionsMixHintsAndPlainStringsAndTheAnswerIsTheName, MatchDefaultAndPresetSeeTheNameAlone)
 // 289. leave the hint out of the joined text in tui.promptModel.rows or the page's optionText -> internal/testdata/search_cases.json (hint-only and across-name-and-hint cases), tui/prompt_hints_test.go (SearchMatchesTheHintAndAcrossNameAndHint)
 // 290. stop cutting a hint off with … in tui.promptModel.renderRow -> prompt_hints_test.go (LongHintIsCutOffWithAnEllipsisSoTheRowStaysOnOneLine)
 // 291. refuse typed text that isn't an option on a freeform menu in ask.Question.judgeMenu -> get_freeform_test.go (FreeformMenuStoresAnOptionOrTypedText)
 // 292. leave a closed menu open to typed text in ask.Question.judgeMenu -> get_freeform_test.go (ClosedMenuStillRefusesTypedText), ask freeform_test.go (Judge_TypedTextOnAMenu)
-// 293. drop match: from a freeform menu's Check in runner.getInteractive -> get_freeform_test.go (FreeformTypedAnswerMustPassMatchAndCheck)
-// 294. keep checking a freeform default against the options under --no-input in runner.validateGetValue -> get_freeform_test.go (FreeformDefaultOutsideTheOptionsIsAcceptedWithPromptsOff)
-// 295. fill a freeform default that isn't an option in as a pick, not typed text, in runner.freeformStart -> get_freeform_test.go (FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow)
-// 296. stop a freeform menu with no options falling back to the typing row in runner.getInteractive -> get_freeform_test.go (FreeformWithNoOptionsIsTheTypingRowAlone)
+// 293. drop match: from a freeform menu's Check in getentry.Judge.setRules -> get_freeform_test.go (FreeformTypedAnswerMustPassMatchAndCheck)
+// 294. keep checking a freeform default against the options under --no-input in getentry.Judge.menuValueMustBeAnOption -> get_freeform_test.go (FreeformDefaultOutsideTheOptionsIsAcceptedWithPromptsOff)
+// 295. fill a freeform default that isn't an option in as a pick, not typed text, in getentry.menuStart -> get_freeform_test.go (FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow)
+// 296. stop a freeform menu with no options falling back to the typing row in getentry.Judge.Question -> get_freeform_test.go (FreeformWithNoOptionsIsTheTypingRowAlone)
 // 297. let the cursor stay on an option when a search matches nothing on a freeform menu, in tui.promptModel.updateMenuWithTyping -> prompt_freeform_test.go (FreeformSearchFillsTheTypingRowAndTheCursorLandsOnItWhenNothingMatches)
 // 298. filter the options while writing on the typing row in tui.promptModel.updateMenuWithTyping -> prompt_freeform_test.go (FreeformWritingOnTheRowDoesNotFilterTheOptions)
 // 299. send the cursor to the first option after clearing written text in tui.promptModel.eraseText -> prompt_freeform_test.go (FreeformEscAndBackspaceClearASearchBackToTheFirstOptionButKeepTheCursorOnWrittenText)
@@ -328,19 +328,19 @@
 // 303. skip match: on typed entries when confirming in ask.Question.judgeMenu -> ask freeform_test.go (Judge_MultiAppliesMatchToEveryTypedEntryOnConfirm), get_entries_test.go (MatchRefusesADefaultEntryOnConfirmAndWithPromptsOff)
 // 304. skip match: when adding an entry in ask.Question.Add -> ask freeform_test.go (Add_RulesOnTextBeforeItJoinsTheEntries), prompt_entries_test.go (MultiEntryRefusedByMatchShowsTheReasonAndKeepsTheText)
 // 305. keep default entries untrimmed in ask.Entries -> get_entries_test.go (MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff)
-// 306. skip ask.Entries on default entries under --no-input in runner.defaultEntries -> get_entries_test.go (MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff)
+// 306. skip ask.Entries on default entries under --no-input in getentry.Judge.defaultList -> get_entries_test.go (MultiDefaultEntriesThatAreNotOptionsStartAsTickedEntriesAndStoreTheSameWithPromptsOff)
 // 307. let the cursor leave the typing row after adding in tui.promptModel.addTyped -> prompt_entries_test.go (MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere)
 // 308. skip ticking an option or earlier entry that the added text equals in tui.promptModel.addTyped -> prompt_entries_test.go (MultiTextEqualToAnOptionOrAnEarlierEntryTicksThatOneInstead)
-// 309. show a secret typed entry as typed in tui.promptModel.shownItem -> prompt_entries_test.go (MultiTypedEntriesOfASecretShowAsDotsWhateverTheirLengthAndAreStoredExactly)
+// 309. show a secret typed entry as typed in tui.promptModel.shownItem -> get_entries_test.go (SecretMultiTextKeepsEachEntryExactAndMasksTheList)
 // 310. drop the starting entries from the browser's answer in browser.PromptAsk -> browser_entries_test.go (UntickingAStartingEntryDropsIt)
-// 311. keep the typed text after adding it in tui.promptModel.finishEntry -> prompt_entries_test.go (MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere)
-// 312. drop the default entries of multi text in runner.getInteractive -> get_entries_test.go (MultiTextDefaultTakesAListAPlainValueOrJSONTextWithPromptsOnAndOff)
+// 311. keep the typed text after adding it in tui.promptModel.finishEntry -> get_entries_test.go (MultiTextBuildsAListFromTypedEntries)
+// 312. drop the default entries of multi text in getentry.Judge.Question -> get_entries_test.go (MultiTextDefaultTakesAListAPlainValueOrJSONTextWithPromptsOnAndOff)
 // 313. use the menu's empty-multi refusal for multi text in ask.Question.judgeMenu -> get_entries_test.go (MultiTextWithNothingAddedIsRefusedOrSkippedWhenOptional), prompt_entries_test.go (MultiTextStartsWithItsDefaultEntriesTickedAndRefusesNothingTicked)
 // 314. name enter "tick" instead of "add" on the typing row in tui.promptModel.enterVerb -> prompt_entries_test.go (MultiKeyHintsNameWhatEnterDoesNow)
 // 315. quote a secret's text in a refusal in ask.Question.refusedEntry or the "is not one of the options" refusals -> get_secret_text_test.go (RefusalsAtThePromptNeverQuoteASecret)
-// 316. quote a secret's text in runner.validateMatch, runner.validateGetValue or runner.multiList -> get_secret_text_test.go (ErrorsWithPromptsOffNeverQuoteASecret)
-// 317. compare a freeform default with the options before trimming it in runner.getInteractive -> get_secret_text_test.go (MultiFreeformDefaultEqualToAnOptionAfterTrimmingStartsTicked)
-// 318. trim a secret freeform menu's default in runner.getInteractive -> get_secret_text_test.go (SecretFreeformDefaultKeepsItsSpacesAtThePromptAndWithPromptsOff)
+// 316. quote a secret's text in getentry.Judge.menuValueMustBeAnOption or getentry.Judge.list -> get_secret_text_test.go (ErrorsWithPromptsOffNeverQuoteASecret)
+// 317. compare a freeform default with the options before trimming it in getentry.Judge.Question -> get_secret_text_test.go (MultiFreeformDefaultEqualToAnOptionAfterTrimmingStartsTicked)
+// 318. trim a secret freeform menu's default in getentry.Judge.Question -> get_secret_text_test.go (SecretFreeformDefaultKeepsItsSpacesAtThePromptAndWithPromptsOff)
 // 319. drop the nested-info check in config.parseOption -> get_secret_text_test.go (OptionInfoThatIsAMapOrAListFailsAtLoadNamingTheVariable)
 // 320. let a paste skip the search by sending it to the text input alone in tui.promptModel.Update -> prompt_typing_test.go (PastedTextActsLikeTypingIt)
 // 321. recompute writing from the text alone when the cursor moves down in tui.promptModel.updateMenuWithTyping -> prompt_typing_test.go (TextWrittenOnTheRowStaysWrittenWhenTheCursorLeavesAndComesBack)
@@ -356,44 +356,66 @@
 // 331. keep the refusal when esc clears the text in tui.promptModel.Update -> prompt_typing_test.go (EscClearsARefusalAlongWithTheText)
 // 332. keep the options filtered by the text when the cursor moves down onto the row after a search in tui.promptModel.updateMenuWithTyping -> prompt_typing_test.go (MovingDownToTheRowAfterASearchMeansWritingAnAnswer)
 // 333. treat text that landed on the row because nothing matched as written in tui.promptModel.updateMenuWithTyping -> prompt_typing_test.go (TextThatLandedOnTheRowBecauseNothingMatchedKeepsSearching)
-// 334. drop the blank-default check in runner.getFromNoPrompts -> get_secret_text_test.go (BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff)
-// 335. treat a secret's or optional entry's blank default as no default in runner.getFromNoPrompts -> get_secret_text_test.go (BlankDefaultLeavesAnOptionalEntryEmptyAndASecretKeepsItsExactText)
+// 334. drop the blank-default check in getentry.Judge.Default -> get_secret_text_test.go (BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff)
+// 335. treat a secret's or optional entry's blank default as no default in getentry.Judge.blank -> get_secret_text_test.go (BlankDefaultLeavesAnOptionalEntryEmptyAndASecretKeepsItsExactText)
 // 336. drop the typed-text branch from browser.readPicks -> browser_freeform_test.go (FreeformMenuSaysItTakesTypedAnswersAndStartsOnATypedDefault)
-// 337. send a secret freeform menu's default or picks to the page in browser.startMenu -> browser_freeform_test.go (SecretFreeformDefaultNeverReachesThePageAndContinuingUntouchedStoresIt)
+// 337. send a secret freeform menu's typed default to the page from browser.shownStart -> browser_freeform_test.go (SecretFreeformDefaultNeverReachesThePageAndContinuingUntouchedStoresIt)
 // 338. leave Freeform out of the browser.Prompt a menu sends -> browser_freeform_test.go (FreeformMenuSaysItTakesTypedAnswersAndStartsOnATypedDefault)
 // 339. rule on added text in the page without asking ask.Question.Add, in browser.adder -> browser_entries_test.go (AddingAnEntryThatFailsMatchIsRefusedWithTheReasonAndThePromptStaysOpen)
 // 340. make added text equal to an option an entry instead of naming the option in browser.adder -> browser_entries_test.go (AddingTextThatNamesAnOptionTicksThatOption)
 // 341. make added text equal to an earlier entry a second entry in browser.adder -> browser_entries_test.go (MultiFreeformStartsWithItsEntriesAndTakesAddedOnesInTheOrderAdded)
 // 342. drop the text from the answer in browser.readMulti -> browser_entries_test.go (ContinueAddsTextNotAddedYetOrRefusesItAndKeepsThePromptOpen)
 // 343. read an entry's handle as a position in the answer, not in the entries kept, in browser.readMulti -> browser_entries_test.go (UntickingAStartingEntryDropsIt)
-// 344. send a secret multi prompt's starting typed entries or the text or length of an added one to the page in browser.startMenu or browser.adder -> browser_entries_test.go (SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked)
-// 345. send a multi text prompt as a text box, not a menu, in browser.state.PromptAsk -> browser_entries_test.go (AddingAnEntryThatFailsMatchIsRefusedWithTheReasonAndThePromptStaysOpen)
+// 344. send a secret multi prompt's starting typed entries or the text or length of an added one to the page in browser.shownStart or browser.adder -> browser_entries_test.go (SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked)
+// 345. read a multi text prompt's answer as a text box's (add ask.LayoutMultiText to that case in browser.state.PromptAsk) -> browser_entries_test.go (AddingAnEntryThatFailsMatchIsRefusedWithTheReasonAndThePromptStaysOpen)
 // 346. drop the bounds check on entry handles in browser.readMulti -> browser_entries_test.go (AnAnswerNamingAnEntryThatDoesNotExistIsRefusedAndThePromptStaysOpen)
 // 347. drop the open.add == nil guard in browser.state.addEntry -> browser_entries_test.go (AddToAPromptThatTakesNoEntriesIsRefusedAndThePromptStaysOpen)
 // 348. keep the old Refusal after an add that succeeds in browser.state.addEntry -> browser_entries_test.go (AnAddThatSucceedsClearsTheEarlierRefusal)
-// 349. leave a secret multi menu's starting options out of Defaults, or send them as typed entries, in browser.startMenu -> browser_entries_test.go (SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked)
+// 349. clear a secret multi menu's starting picks, or send them as typed entries, in browser.shownStart -> browser_entries_test.go (SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked)
 // 350. make the search text a single choice's answer while options still match, in page.html menu() nothingMatches -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 351. let enter in a single choice's search box take the top match, not the choice, in page.html menu() keys -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 352. clear the field after an add whatever it holds by then, in page.html menu() add -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 353. lose a secret default once an option was picked and Other is clicked again, in page.html menu() answer -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
-// 354. start a single choice without a default with nothing chosen, in page.html menu() menuDraft -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 354. start a single choice without a default with no pick in getentry.menuStart -> browser_layout_test.go (EveryLayoutReachesThePageWithItsStart)
 // 355. leave a single choice where it was while a search matches, in page.html menu() searched -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 356. keep the search's choice when the search is cleared, in page.html menu() searched -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
-// 357. keep a secret single choice's option default off the page in browser.startMenu -> browser_freeform_test.go (SecretFreeformDefaultReachesThePageOnlyAsTheOptionItNames)
-// 358. let a secret option default count as a hidden typed one, in page.html menu() hiddenDefault -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
-// 359. let a multi: default referring to a map count as an entry in runner.defaultValue -> get_entries_test.go (MultiDefaultReferringToAMapFailsNamingTheVariable)
-// 360. judge the empty list of an optional multi menu with nothing offered, via acceptAnswer in runner.menuOptions -> get_answers_test.go (OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPromptsOnOrOff)
-// 361. judge the empty list of an optional multi: entry with no default, via acceptAnswer in runner.getFromNoPrompts -> get_answers_test.go (OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrOff)
+// 357. clear a secret single choice's option default in browser.shownStart -> browser_freeform_test.go (SecretFreeformDefaultReachesThePageOnlyAsTheOptionItNames)
+// 358. say a secret option default has hidden text in browser.shownStart -> browser_freeform_test.go (SecretFreeformDefaultReachesThePageOnlyAsTheOptionItNames)
+// 359. let a multi: default referring to a map count as an entry in getentry.Judge.defaultValue -> get_entries_test.go (MultiDefaultReferringToAMapFailsNamingTheVariable)
+// 360. leave a multi: entry empty text, not an empty list, in runner.setNoAnswer -> get_answers_test.go (OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPromptsOnOrOff)
+// 361. leave Multi off the question in getentry.Judge.noAnswer -> get_answers_test.go (OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrOff)
+// 362. treat a written default: "" as no default: in getentry.Judge.Default -> get_secret_text_test.go (BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff)
+// 363. leave --no-input: off a path default's refusal in getentry.Judge.defaultPath -> getentry/path_test.go (APathRefusalReadsTheSameWhateverTheSource)
+// 364. accept an empty preset on a required path entry in getentry.Judge.presetPath -> get_path_test.go (EmptyPresetNotOptionalFails, EmptyMultiPresetNotOptionalFails)
+// 365. leave Secret off the rules in getentry.Judge.pathRules -> get_secret_text_test.go (ErrorsWithPromptsOffNeverQuoteASecret)
+// 366. leave the status line up while a prompt is open (drop the Pause in app.terminalAdapter.Ask) -> app/prompts_test.go (TerminalAdapterTakesTheStatusLineDownWhileAPromptIsUp)
+// 367. pass a prompt's error on unread in app.terminalError -> log_ends_test.go (InterruptedRunSaysStoppingOnceThenEndsEveryTaskStopped)
+// 368. leave errAborted out of tui.IsInterrupted -> log_ends_test.go (InterruptAtASayMessageEndsTheTaskStopped)
+// 369. leave the layout off the page's prompt in browser.state.PromptAsk -> browser_layout_test.go (EveryLayoutReachesThePageWithItsStart)
+// 370. leave TextHidden unset for a secret's withheld text in browser.shownStart -> browser_layout_test.go (EveryLayoutReachesThePageWithItsStart)
+// 371. pick the first option although a freeform single starts on text, in getentry.menuStart -> browser_layout_test.go (EveryLayoutReachesThePageWithItsStart)
+// 372. start the typed entries unticked in page.html menu() menuDraft     -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 373. show multi text as a text box in page.html ask                     -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 374. give multi text no typing row in page.html menu() adding           -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 375. answer with the drawn text in tui.promptModel.typedText, losing a default's tabs -> get_answers_test.go (AcceptedTextDefaultKeepsItsTabsAndNewlines)
+// 376. answer with the input's own value in page.html typedText, losing a default's newlines -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 377. run check: while ruling on whether an answer can be sent in ask.Question.Unsendable -> ruling_test.go (Browser_ARulingRunsNoCheck)
+// 378. leave match: out of the ruling on a typed answer in getentry's setRules (no MatchCheck) -> ruling_test.go (Browser_ContinueRulingIsTheRefusalSendingWouldGive)
+// 379. tick a row the judge refuses in a multi picker (tui.pathModel.Update tab) -> ruling_test.go (GetPath_TerminalPickerRefusesAnUnusableChoiceInTheJudgesWords)
+// 380. ignore enter on a picker with no row listed in tui.pathModel.Update -> ruling_test.go (Get_TerminalRefusesWhatCannotBeSent)
+// 381. give the page's prompts no ruling in browser.state.PromptAsk     -> ruling_test.go (Browser_ContinueRulingIsTheRefusalSendingWouldGive)
+// 382. leave Continue enabled whatever the ruling says, in page.html rule -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 383. apply a ruling on an answer since changed, in page.html rule      -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 384. leave Continue enabled before the first ruling, in page.html rule -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 385. ignore a failed ruling, leaving Continue off, in page.html rule  -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 package e2e
 
 import (
 	"bytes"
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -402,7 +424,6 @@ import (
 
 	"github.com/jakesmd/hobnob/internal/app"
 	"github.com/jakesmd/hobnob/internal/ask"
-	"github.com/jakesmd/hobnob/internal/runner"
 	"github.com/jakesmd/hobnob/internal/termsim"
 	"github.com/jakesmd/hobnob/internal/tui"
 	"github.com/jakesmd/hobnob/internal/value"
@@ -412,6 +433,9 @@ import (
 // os.Stdout/Stderr, and the working directory. Tests in this package must
 // never call t.Parallel() — see the note on Run below.
 var envMu sync.Mutex
+
+// interruptSay is the Case.Interrupt that stops the run at a say: message.
+const interruptSay = "say:"
 
 // Files maps a relative path to file content. "hobnob.yml" is the entry
 // point app.Run is pointed at.
@@ -423,14 +447,14 @@ type Case struct {
 	Files    Files               // multi-file, inline; wins over Yml if both set
 	Dir      string              // OR: copy this internal/e2e/testdata subdirectory in
 	Args     []string            // as the user types, without --file
-	Answers  map[string][]string // fake prompt answers by var name; consumed in order, re-tried against check:
+	Answers  map[string][]string // what is typed or picked at the prompts, by var name; consumed in order, the next after a refusal
 	TaskPick string              // answer for the interactive task-select picker
 	Env      map[string]string   // the ONLY env vars visible to the run (plus PATH/HOME/TMPDIR)
 	TTY      bool                // App.IsTerminal (default false). Set true to reach get:'s interactive
 	// path at all — like the real CLI, a non-terminal stdin skips straight to
 	// getFromNoPrompts regardless of Answers, so any test asserting on a
 	// prompt (Answers, TaskPick, .Prompted) needs TTY: true.
-	Interrupt string      // var name whose text prompt ends as if CTRL+C had torn it down
+	Interrupt string      // var name, or interruptSay, whose prompt ends as if CTRL+C had stopped the run
 	Probe     []string    // paths (relative to the temp root) a picker's Included/Excluded predicates are asked about; the answers land in PromptCall.Included/Excluded
 	Cwd       string      // subdir of the temp root to chdir into (default: the root itself)
 	Discover  bool        // omit --file, exercise findTaskfile's upward walk
@@ -481,18 +505,16 @@ func screenOf(cols, rows int) (screen *tui.Screen, resize func(cols, rows int)) 
 type PromptCall struct {
 	VarName  string
 	Info     string
-	Default  string
 	Items    []string
 	Hints    map[string]string
 	Multi    bool
 	Freeform bool
-	Picks    []string // the options a menu started chosen or ticked
-	Entries  []string // the typed entries a multi prompt started with
 	Secret   bool
 	Optional bool
 	Task     string
 	Type     string   // "file" or "dir" for a picker, "say" for a say: step (Info is its message), empty for a text prompt or menu
-	Refusals []string // what the judge refused of the answers offered before the one it took
+	Opened   []string // the lines inside the prompt's card as it opened
+	Refusals []string // the refusals the prompt showed, unwrapped, in order
 
 	// What the picker's predicates reported for each Case.Probe path (keyed as
 	// given). Nil when the picker got no predicate.
@@ -563,11 +585,11 @@ func Yml(t *testing.T, yml string, args ...string) *Result {
 }
 
 // Run writes c's files into a fresh temp dir, points a real app.Run at them
-// with every seam (terminal, prompts, task picker, environment, cwd)
+// with every seam (terminal, keyboard, task picker, environment, cwd)
 // substituted, and captures exactly what got printed.
 //
-// Every seam Run touches — os.Stdout/os.Stderr, os.Environ, the process cwd,
-// runner's prompt funcs — is process-global, so tests in this package must
+// Every seam Run touches — os.Stdout/os.Stderr, os.Environ, the process cwd
+// — is process-global, so tests in this package must
 // never run in parallel (no t.Parallel()). envMu enforces serialization
 // against other e2e tests; it does nothing for non-e2e tests sharing the
 // process, which is why this package owns its own dedicated test binary.
@@ -625,12 +647,10 @@ func Run(t *testing.T, c Case) *Result {
 
 	state := newPromptState(t, c.Answers)
 	state.dir, state.probe, state.interrupt = dir, c.Probe, c.Interrupt
-	restorePrompts := runner.SetPrompts(state.ask, state.say)
-	defer restorePrompts()
-
 	a := app.New("v0.0.0-test")
 	a.IsTerminal = func() bool { return c.TTY }
 	a.Screen = func() *tui.Screen { return c.Screen }
+	a.TerminalPrompts = state
 	restoreStdin := feedStdin(t, c.Stdin)
 	defer restoreStdin()
 	a.SelectTask = func(ctx context.Context, tasks []tui.TaskItem) (string, error) {
@@ -866,8 +886,9 @@ func copyTestdataDir(t *testing.T, name, destRoot string) {
 	}
 }
 
-// promptState backs the fake prompt implementations installed via
-// runner.SetPrompts, plus the fake task-select. It is not itself concurrency
+// promptState is the person at a case's terminal: it puts each question to
+// the real terminal prompt with scripted keys, and records it. It also stands
+// in for the task-select. It is not itself concurrency
 // -safe against Run() calls in other tests — Run's envMu lock already
 // prevents that — but the drain goroutines in captureOutput never touch it,
 // so no locking is needed for those.
@@ -893,37 +914,42 @@ func (s *promptState) record(c PromptCall) {
 	s.calls = append(s.calls, c)
 }
 
-// ask implements runner.AskFunc as a plain answer feeder (a picker's answers are paths, relative ones from the invocation directory): it offers each
-// answer for q.VarName to the question's judge in turn, as a person retyping
-// after a refusal would, and takes the first one the judge doesn't refuse.
-// Menu answers are option names and picker answers paths, comma-separated under multi:; on a freeform menu any other text is typed. It fails loudly
-// rather than hanging if every answer is exhausted without success.
-func (s *promptState) ask(ctx context.Context, q ask.Question) (value.Value, error) {
+// Ask puts q to the real terminal prompt, with a keyboard giving the answers
+// for q.VarName in turn, as a person retyping after a refusal would, until the
+// prompt closes. It fails loudly rather than hanging if every answer is
+// exhausted without success.
+func (s *promptState) Ask(ctx context.Context, q ask.Question) (value.Value, error) {
 	s.t.Helper()
-	if q.VarName == s.interrupt {
-		return value.Value{}, tea.ErrProgramKilled
-	}
-	answers := s.answers[q.VarName]
+	var opened []string
 	var refusals []string
-	for i := s.askIdx[q.VarName]; i < len(answers); i++ {
-		answer, refusal := answerFrom(q, answers[i])
-		if refusal == "" {
-			if verdict := q.Judge(answer); verdict.Refusal != "" {
-				refusal = verdict.Refusal
-			} else {
-				s.askIdx[q.VarName] = i + 1
-				call := PromptCall{VarName: q.VarName, Info: q.Info, Default: q.Default + strings.Join(q.Picks, ","), Items: q.Options, Hints: q.Hints, Multi: q.Multi, Freeform: q.Freeform, Picks: q.Picks, Entries: q.Entries, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Refusals: refusals}
-				if q.Path != nil {
-					s.describePicker(&call, q.Path)
-				}
-				s.record(call)
-				return verdict.Value, nil
-			}
+	terminal := tui.Terminal{Keys: func(screen string, press func(tea.KeyMsg) string) {
+		if q.VarName == s.interrupt {
+			press(tea.KeyMsg{Type: tea.KeyCtrlC})
+			return
 		}
-		refusals = append(refusals, refusal)
+		opened = shownOn(screen)
+		k := newKeyboard(s.t, q, screen, press)
+		answers := s.answers[q.VarName]
+		for k.open() {
+			i := s.askIdx[q.VarName]
+			if i >= len(answers) {
+				s.t.Fatalf("unexpected prompt for %q (task %q): no answer was accepted (refusals: %q), or none were provided", q.VarName, q.Task, k.refusals)
+			}
+			s.askIdx[q.VarName] = i + 1
+			k.answer(answers[i])
+		}
+		refusals = k.refusals
+	}}
+	answer, err := terminal.Ask(ctx, q)
+	if err != nil {
+		return value.Value{}, err
 	}
-	s.t.Fatalf("unexpected prompt for %q (task %q): no answer was accepted (refusals: %q), or none were provided", q.VarName, q.Task, refusals)
-	return value.Value{}, errors.New("unreachable")
+	call := PromptCall{VarName: q.VarName, Info: q.Info, Items: q.Options, Hints: q.Hints, Multi: q.Multi, Freeform: q.Freeform, Secret: q.Secret, Optional: q.Optional, Task: q.Task, Opened: opened, Refusals: refusals}
+	if q.Path != nil {
+		s.describePicker(&call, q.Path)
+	}
+	s.record(call)
+	return answer, nil
 }
 
 // describePicker records what a picker question carried: its kind, defaults
@@ -933,7 +959,6 @@ func (s *promptState) describePicker(call *PromptCall, rules *ask.PathRules) {
 	if rules.Dir {
 		call.Type = "dir"
 	}
-	call.Default = strings.Join(rules.Defaults, ",")
 	for _, p := range s.probe {
 		full := filepath.Join(s.dir, p)
 		info, err := os.Stat(full)
@@ -955,54 +980,19 @@ func (s *promptState) describePicker(call *PromptCall, rules *ask.PathRules) {
 	}
 }
 
-// startingAnswer is the fake answer of a person who confirms a multi prompt
-// as it opened.
-const startingAnswer = "<starting answer>"
-
-// answerFrom is what the person did for one fake answer. A multi prompt's
-// answer is comma-separated: each part naming an option ticks it, and any
-// other part is typed into the typing row and added, as the judge rules on
-// adding it, so a refusal of that is returned as is.
-func answerFrom(q ask.Question, raw string) (answer ask.Answer, refusal string) {
-	switch {
-	case q.Path != nil:
-		if raw == "" {
-			return ask.Answer{}, ""
-		}
-		if q.Multi {
-			return ask.Answer{Picks: strings.Split(raw, ",")}, ""
-		}
-		return ask.Answer{Picks: []string{raw}}, ""
-	case q.Multi && raw == startingAnswer:
-		return ask.Answer{Picks: q.Picks, Entries: q.Entries}, ""
-	case q.Multi:
-		rows := slices.Clone(q.Entries)
-		for _, part := range strings.Split(raw, ",") {
-			if part == "" {
-				continue
-			}
-			addition := q.Add(rows, part)
-			switch {
-			case addition.Refusal != "":
-				return ask.Answer{}, addition.Refusal
-			case addition.Option:
-				answer.Picks = append(answer.Picks, addition.Entry)
-			default:
-				rows = append(rows, addition.Entry)
-				answer.Entries = append(answer.Entries, addition.Entry)
-			}
-		}
-		return answer, ""
-	case !q.IsMenu() || q.Freeform && !slices.Contains(q.Options, raw):
-		return ask.Answer{Text: raw}, ""
-	case raw == "":
-		return ask.Answer{}, ""
+// Say shows the real terminal card and presses Enter, or CTRL+C when the case
+// interrupts its say: message.
+func (s *promptState) Say(ctx context.Context, message, task string) error {
+	key := tea.KeyEnter
+	if s.interrupt == interruptSay {
+		key = tea.KeyCtrlC
 	}
-	return ask.Answer{Picks: []string{raw}}, ""
-}
-
-// say implements runner.SayPromptFunc: the person always continues.
-func (s *promptState) say(ctx context.Context, message, task string) error {
+	terminal := tui.Terminal{Keys: func(_ string, press func(tea.KeyMsg) string) {
+		press(tea.KeyMsg{Type: key})
+	}}
+	if err := terminal.Say(ctx, message, task); err != nil {
+		return err
+	}
 	s.record(PromptCall{Type: "say", Info: message, Task: task})
 	return nil
 }

@@ -3,6 +3,7 @@ package e2e
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -164,7 +165,7 @@ func TestE2E_GetPath_SymlinkToDirectoryFailsAsAFile(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get CONF:", "link is a directory; CONF needs a file")
+	res.Err(t, "get CONF:", "link is a directory, not a file")
 }
 
 func TestE2E_GetPath_FilePresetThatIsADirectoryFails(t *testing.T) {
@@ -186,7 +187,7 @@ func TestE2E_GetPath_FilePresetThatIsADirectoryFails(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get CONF: "+filepath.Join(res.Dir, "sub")+" is a directory; CONF needs a file")
+	res.Err(t, "get CONF: "+filepath.Join(res.Dir, "sub")+" is a directory, not a file")
 }
 
 func TestE2E_GetPath_DirPresetThatIsAFileFails(t *testing.T) {
@@ -207,7 +208,7 @@ func TestE2E_GetPath_DirPresetThatIsAFileFails(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get OUT:", "is a file; OUT needs a directory")
+	res.Err(t, "get OUT:", "is a file, not a directory")
 }
 
 func TestE2E_GetPath_MissingPresetFails(t *testing.T) {
@@ -373,7 +374,7 @@ func TestE2E_GetPath_EmptyPresetNotOptionalFails(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get OUT: no directory given")
+	res.Err(t, "get OUT: an answer is required")
 }
 
 func TestE2E_GetPath_EmptyMultiPresetNotOptionalFails(t *testing.T) {
@@ -396,7 +397,7 @@ func TestE2E_GetPath_EmptyMultiPresetNotOptionalFails(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get SRCS: no file given")
+	res.Err(t, "get SRCS: an answer is required")
 }
 
 func TestE2E_GetPath_DirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T) {
@@ -419,7 +420,7 @@ func TestE2E_GetPath_DirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "CONF requires input")
+	res.Err(t, "get CONF: --no-input: an answer is required")
 }
 
 func TestE2E_GetPath_DirectoryDefaultOptionalIsEmptyWithPromptsOff(t *testing.T) {
@@ -468,7 +469,7 @@ func TestE2E_GetPath_MultiDirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T)
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "CONF requires input", "its default is a directory")
+	res.Err(t, "get CONF: --no-input: an answer is required")
 }
 
 func TestE2E_GetPath_MultiDirectoryDefaultOptionalIsEmptyWithPromptsOff(t *testing.T) {
@@ -541,7 +542,7 @@ func TestE2E_GetPath_BadDefaultFailsWithPromptsOff(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, "get OUT:", "nowhere doesn't exist")
+	res.Err(t, "get OUT: --no-input: ", "nowhere doesn't exist")
 }
 
 func TestE2E_GetPath_OptionalWithDefaultUsesDefaultWithPromptsOff(t *testing.T) {
@@ -783,15 +784,18 @@ func TestE2E_GetPath_MultiDefaultTakesAListAPlainValueAndJSONText(t *testing.T) 
 	// Act
 	off := Run(t, Case{Files: files, Args: []string{"t", "--no-input"}})
 	on := Run(t, Case{Files: files, Args: []string{"t"}, TTY: true, Answers: map[string][]string{
-		"AS_LIST": {"a.txt,b.txt"}, "AS_PLAIN": {"a.txt"}, "AS_JSON": {"a.txt,b.txt"},
+		"AS_LIST": {startingAnswer}, "AS_PLAIN": {startingAnswer}, "AS_JSON": {startingAnswer},
 	}})
 
 	// Assert
 	off.OK(t)
 	off.Lines(t, "list=2 plain=1 json=2")
 	on.OK(t)
-	if got := []string{on.Prompts[0].Default, on.Prompts[1].Default, on.Prompts[2].Default}; got[0] != "a.txt,b.txt" || got[1] != "a.txt" || got[2] != "a.txt,b.txt" {
-		t.Errorf("pickers started with %q, want [a.txt,b.txt a.txt a.txt,b.txt]", got)
+	both := []string{"▶ ◉ a.txt", "  ◉ b.txt", "  ○ hobnob.yml"}
+	for i, want := range [][]string{both, {"▶ ◉ a.txt", "  ○ b.txt", "  ○ hobnob.yml"}, both} {
+		if got := on.Prompts[i].Opened; !slices.Equal(got[len(got)-len(want):], want) {
+			t.Errorf("picker %d opened showing %q, want it to end %q", i, got, want)
+		}
 	}
 }
 
@@ -848,7 +852,7 @@ func TestE2E_GetPath_MultiDirectoryDefaultIsNoAnswerInEveryFormWithPromptsOff(t 
 
 		// Assert
 		failed.Fails(t)
-		failed.Err(t, "CONF requires input", "its default is a directory")
+		failed.Err(t, "get CONF: --no-input: an answer is required")
 		empty.OK(t)
 		empty.Lines(t, "conf=[]")
 	}

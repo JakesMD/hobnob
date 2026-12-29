@@ -302,6 +302,10 @@ function tasks(s) {
 
 let draft = { id: null, text: '', touched: false };
 
+// typedText is what an input holding typed answers: the start exactly while it
+// shows the start, since an input drops the newlines of the text it is given.
+const typedText = (typed, start = '') => typed === start.replace(/[\r\n]/g, '') ? start : typed;
+
 // menuDraft is what the person has done at the open menu. text is the typing
 // row's text and own says it is the answer, which a freeform menu's single
 // choice uses. typed says the person typed in the row, which a secret default
@@ -318,19 +322,19 @@ function menu(s) {
   const names = p.options || [];
   const options = names.map((name, i) => ({ name, hint: (p.hints || [])[i] || '' }));
   // A single choice has the Other card; a multi menu has the field that adds entries.
-  const typing = p.freeform && !p.multi;
-  const adding = p.freeform && p.multi;
+  const typing = p.layout === 'freeform-single';
+  const adding = p.layout === 'freeform-multi' || p.layout === 'multi-text';
   const hasField = typing || adding;
-  const hiddenDefault = p.freeform && p.secret && p.hasDefault && p.default === undefined;
+  const hiddenDefault = typing && !!p.textHidden;
   // A redraw of the same menu, such as after a refusal, gives the typing row its focus back.
   const refocus = typingRow && menuDraft.id === p.id;
   if (menuDraft.id !== p.id) {
-    const typedStart = typing && p.hasDefault && !names.includes(p.default);
+    const start = p.start;
     menuDraft = { id: p.id, filter: '', at: -1, typed: false,
-      picks: p.multi ? [...(p.defaults || [])] : p.hasDefault && !typedStart ? [p.default] : typedStart ? [] : names.slice(0, 1),
+      picks: [...(start.picks || [])],
       before: null,
-      entries: (p.entries || []).map(e => ({ id: e.id, text: e.text || '', on: true })),
-      own: typedStart, text: typedStart && !p.secret ? p.default : '' };
+      entries: (start.entries || []).map((text, id) => ({ id, text, on: true })),
+      own: !!start.onText, text: start.text || '' };
   }
   const d = menuDraft;
   let shown = [], search = null, field = null, other = null;
@@ -345,17 +349,14 @@ function menu(s) {
     if (nothingMatches()) return { own: true, text: d.filter, picks: [], hidden: false };
     return { own: d.own, text: d.text, picks: d.picks, hidden: hiddenDefault && d.own && !d.typed };
   };
-  const answered = () => {
-    if (!typing) return d.picks.length > 0 || d.entries.some(e => e.on) || leftover() !== '';
+  const value = () => {
+    if (p.multi) return { picks: d.picks, entries: d.entries.filter(e => e.on).map(e => e.id), text: leftover() };
     const a = answer();
-    return a.hidden || a.picks.length > 0 || (a.own && a.text !== '');
+    if (a.hidden) return null;
+    return a.own ? { text: a.text } : (a.picks[0] || '');
   };
-  const send = () => {
-    if (p.multi) return post('answer', { id: p.id, value: { picks: d.picks, entries: d.entries.filter(e => e.on).map(e => e.id), text: leftover() } });
-    const a = answer();
-    if (a.hidden) return post('answer', { id: p.id, value: null });
-    return post('answer', { id: p.id, value: a.own ? { text: a.text } : (a.picks[0] || '') });
-  };
+  const send = () => post('answer', { id: p.id, value: value() });
+  const line = refusalLine();
   const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
   // add asks hobnob to rule on the text in the field. An accepted text becomes
   // a ticked entry or ticks the option it names; a refusal comes back in the
@@ -412,7 +413,7 @@ function menu(s) {
       const shownText = d.filter !== '' ? d.filter : d.text;
       if (field.value !== shownText) field.value = shownText;
     }
-    next.disabled = !p.optional && !answered();
+    rule(p, value(), next, line);
     cards.style.display = cards.children.length ? '' : 'none';
     const at = cards.querySelector(p.multi ? '.at' : '.card.on');
     if (at) {
@@ -427,7 +428,8 @@ function menu(s) {
   };
   // write is the person typing in the typing row, which doesn't filter.
   const write = (text) => {
-    d.text = field.value = text;
+    field.value = text;
+    d.text = typedText(text, p.start.text);
     d.typed = true;
     d.before = null;
     if (!adding) {
@@ -471,7 +473,7 @@ function menu(s) {
       fill();
     } else if (!p.multi && event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
-      if (!next.disabled) send();
+      if (!barred(next)) send();
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       d.at = Math.max(0, Math.min(shown.length - 1, d.at + (event.key === 'ArrowDown' ? 1 : -1)));
@@ -491,10 +493,10 @@ function menu(s) {
       fill();
     } else if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
-      if (p.multi && !search.value) { if (!next.disabled) send(); return; }
+      if (p.multi && !search.value) { if (!barred(next)) send(); return; }
       if (top === undefined) {
         if (adding && d.text !== '') add();
-        else if (typing && !next.disabled) send();
+        else if (typing && !barred(next)) send();
         return;
       }
       d.picks = [...new Set([...d.picks, top])];
@@ -514,7 +516,7 @@ function menu(s) {
       else if (event.key === 'Enter' && !event.isComposing) {
         event.preventDefault();
         if (adding && d.text !== '') add();
-        else if (!next.disabled) send();
+        else if (!barred(next)) send();
       }
     });
   }
@@ -542,7 +544,7 @@ function menu(s) {
   if (hasField && (!search || refocus)) {
     setTimeout(() => { field.focus(); field.setSelectionRange(field.value.length, field.value.length); }, 0);
   }
-  body.push(cards, other, p.refusal ? el('div', { class: 'refusal', id: 'refusal' }, p.refusal) : null);
+  body.push(cards, other, line);
   const buttons = [];
   if (p.optional) buttons.push(el('button', { class: 'btn alt', id: 'skip', onclick: () => post('skip', { id: p.id }) }, 'Skip'));
   buttons.push(next);
@@ -566,29 +568,80 @@ function say(s) {
   return { body: [el('h1', { class: 'message' }, linked(p.info))], bar: [cancelButton(), el('div', { class: 'actions' }, [next])] };
 }
 
-function ask(s) {
-  const p = s.prompt;
-  if (p.kind === 'menu') return menu(s);
-  if (p.kind === 'say') return say(s);
-  if (draft.id !== p.id) draft = { id: p.id, text: p.default || '', touched: false };
-  const send = () => { if (!next.disabled) post('answer', { id: p.id, value: p.secret && p.hasDefault && !draft.touched ? null : draft.text }); };
-  // Empty text takes the default, so only a required prompt without one waits.
+// ruled is hobnob's word on whether the open prompt's answer can be sent.
+let ruled = { id: null };
+const refusalLine = () => el('div', { class: 'refusal', id: 'refusal' });
+// blank is an answer with nothing in it.
+const blank = (value) => value !== null && (typeof value !== 'object' ? value === ''
+  : !value.length && !value.picks?.length && !value.entries?.length && !value.text);
+// barred says Enter must not send. An answer still being ruled on may go, as
+// hobnob judges whatever is sent.
+const barred = (next) => next.disabled && !ruled.pending;
+
+// rule asks hobnob about value, the answer as it stands, and shows what it says
+// on Continue and the refusal line: the page never judges. Continue is off until
+// the first ruling is in. Why is held back until the person has something to be
+// refused.
+function rule(p, value, next, line) {
+  const asked = JSON.stringify(value);
+  if (ruled.id !== p.id) ruled = { id: p.id, first: asked, asked: null, replied: false, refusal: '', pending: false, touched: !blank(value) };
+  const r = ruled;
+  if (asked !== r.first) r.touched = true;
+  r.show = () => {
+    next.disabled = !r.replied || !!r.refusal;
+    const why = (r.touched && r.refusal) || p.refusal || '';
+    line.replaceChildren(why);
+    line.style.display = why ? '' : 'none';
+  };
+  r.show();
+  if (asked === r.asked) return;
+  r.asked = asked;
+  r.pending = true;
+  // A ruling that fails refuses nothing, as hobnob judges whatever is sent.
+  fetch('/actions/rule' + tokenQuery, { method: 'POST', body: JSON.stringify({ id: p.id, value }) })
+    .then(res => res.ok ? res.json() : {})
+    .catch(() => ({}))
+    .then((reply) => {
+      if (ruled !== r || r.asked !== asked) return;
+      r.pending = false;
+      r.replied = true;
+      r.refusal = reply.refusal || '';
+      r.show();
+    });
+}
+
+function textBox(s) {
+  const p = s.prompt, start = p.start.text || '';
+  if (draft.id !== p.id) draft = { id: p.id, text: start, touched: false };
+  // A secret's start the page never got, left alone, is still an answer.
+  const value = () => p.textHidden && !draft.touched ? null : draft.text;
+  const send = () => { if (!barred(next)) post('answer', { id: p.id, value: value() }); };
+  const line = refusalLine();
   const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
-  const ready = () => { next.disabled = !p.optional && !p.hasDefault && draft.text === ''; };
+  const ready = () => rule(p, value(), next, line);
   const field = el('input', { class: 'field', type: p.secret ? 'password' : 'text', id: 'answer',
-    autocomplete: 'off', spellcheck: 'false', placeholder: p.hasDefault && p.secret ? '••••' : '',
+    autocomplete: 'off', spellcheck: 'false', placeholder: p.textHidden ? '••••' : '',
     onkeydown: (event) => { if (event.key === 'Enter') send(); } });
   field.value = draft.text;
-  field.addEventListener('input', () => { draft.text = field.value; draft.touched = true; ready(); });
+  field.addEventListener('input', () => { draft.text = typedText(field.value, start); draft.touched = true; ready(); });
   ready();
   setTimeout(() => field.focus(), 0);
   const buttons = [];
   if (p.optional) buttons.push(el('button', { class: 'btn alt', id: 'skip', onclick: () => post('skip', { id: p.id }) }, 'Skip'));
   buttons.push(next);
   return {
-    body: [el('h1', {}, p.info || p.varName), field, p.refusal ? el('div', { class: 'refusal', id: 'refusal' }, p.refusal) : null],
+    body: [el('h1', {}, p.info || p.varName), field, line],
     bar: [cancelButton(), el('div', { class: 'actions' }, buttons)],
   };
+}
+
+function ask(s) {
+  switch (s.prompt.layout) {
+    case 'picker': return picker(s);
+    case 'say': return say(s);
+    case 'text-box': return textBox(s);
+    default: return menu(s);
+  }
 }
 
 let pick = { id: null, selected: [], open: null, filter: '' };
@@ -641,15 +694,16 @@ function picker(s) {
   search.id = 'picker-search';
   // The open folder is the last column: on a narrow page, scroll it into view.
   setTimeout(() => { const box = document.getElementById('cols'); if (box) box.scrollLeft = box.scrollWidth; }, 0);
-  const answer = pick.selected;
-  const send = () => post('answer', { id: p.id, value: multi ? answer : (answer[0] || '') });
+  const value = multi ? pick.selected : (pick.selected[0] || '');
+  const send = () => post('answer', { id: p.id, value });
   const buttons = [];
   if (p.optional) buttons.push(el('button', { class: 'btn alt', id: 'skip', onclick: () => post('skip', { id: p.id }) }, 'Skip'));
   const next = el('button', { class: 'btn brand', id: 'continue', onclick: send }, 'Continue');
-  next.disabled = !p.optional && !answer.length;
+  const line = refusalLine();
+  rule(p, value, next, line);
   buttons.push(next);
   return {
-    body: [el('h1', {}, p.info || p.varName), search, el('div', { class: 'cols', id: 'cols' }, cols), p.refusal ? el('div', { class: 'refusal', id: 'refusal' }, p.refusal) : null],
+    body: [el('h1', {}, p.info || p.varName), search, el('div', { class: 'cols', id: 'cols' }, cols), line],
     bar: [cancelButton(), el('div', { class: 'actions' }, buttons)],
   };
 }
@@ -690,7 +744,7 @@ function render() {
   if (s.screen === 'tasks') return tasks(s);
   pickedGroup = null;
   taskFilter = '';
-  const screen = s.screen === 'prompt' ? (s.prompt.kind === 'path' ? picker(s) : ask(s)) : s.screen === 'progress' ? progress(s) : result(s);
+  const screen = s.screen === 'prompt' ? ask(s) : s.screen === 'progress' ? progress(s) : result(s);
   app.replaceChildren(el('div', { class: 'shell' }, rail(s),
     el('div', { class: 'main' }, el('main', { class: 'pagebody' }, screen.body), el('footer', { class: 'bar' }, screen.bar))));
 }

@@ -141,6 +141,12 @@ func (v Value) IsEmpty() bool {
 	return v.String() == ""
 }
 
+// IsEmptyList reports whether v is a list with nothing in it.
+func (v Value) IsEmptyList() bool {
+	items, ok := v.Any().([]any)
+	return ok && len(items) == 0
+}
+
 func stringify(v any) (string, error) {
 	switch typed := v.(type) {
 	case nil:

@@ -253,23 +253,25 @@ func TestE2E_Get_TabsAroundATextAnswerAreRemovedAndALoneTabIsEmpty(t *testing.T)
 	}
 }
 
-func TestE2E_Get_SecretAnswerKeepsItsTabs(t *testing.T) {
-	// given a secret get:, when the answer has tabs around it, then they are
-	// kept (why: a secret's exact text is the answer)
+func TestE2E_Browser_SecretAnswerKeepsItsTabs(t *testing.T) {
+	// given a secret get:, when the page's answer has tabs around it, then
+	// they are kept (why: a secret's exact text is the answer; the terminal's
+	// text box can't hold a tab, so only the page can send one)
 	// Arrange
-	c := Case{
-		Yml: `
-			tasks:
-			  t:
-			    steps:
-			      - get:
-			          - PW: { secret: true }
-			      - run: '[ "{{.PW}}" = "$(printf "\tpw\t")" ] && echo exact'
-		`,
-		Args:    []string{"t"},
-		Answers: map[string][]string{"PW": {"\tpw\t"}},
-		TTY:     true,
-	}
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - PW: { secret: true }
+		      - run: '[ "{{.PW}}" = "$(printf "\tpw\t")" ] && echo exact'
+	`
+	c := Case{Yml: yml, Args: []string{"--browser", "t"}, Browser: func(b *Browser) {
+		tab := b.Open()
+		asked := tab.Screen(browser.ScreenPrompt)
+		b.Post("answer", map[string]any{"id": asked.Prompt.ID, "value": "\tpw\t"})
+		tab.Screen(browser.ScreenDone)
+	}}
 
 	// Act
 	res := Run(t, c)
@@ -361,7 +363,7 @@ func TestE2E_Get_RequiredMenuWithNoOptionsAndADefaultStopsNamingTheVariableWithP
 
 			// Assert
 			res.Fails(t)
-			res.Err(t, "get TAG: no options")
+			res.Err(t, "get TAG: --no-input: no options")
 		})
 	}
 }
@@ -384,16 +386,15 @@ func TestE2E_Get_TextDefaultIsTrimmedWithPromptsOnAndOffUnlessSecret(t *testing.
 
 	// Act
 	off := Yml(t, yml, "t", "--no-input")
-	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true, Answers: map[string][]string{"NAME": {""}, "PW": {""}}})
+	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true, Answers: map[string][]string{"NAME": {startingAnswer}, "PW": {startingAnswer}}})
 
 	// Assert
 	off.OK(t)
 	off.Out(t, "t │ ok")
 	on.OK(t)
 	on.Out(t, "t │ ok")
-	if got := on.Prompts[0].Default; got != "ada" {
-		t.Errorf("text prompt started with %q, want %q", got, "ada")
-	}
+	on.Opened(t, 0, "› ada")
+	on.Opened(t, 1, "› ••••")
 }
 
 func TestE2E_Get_MapDefaultFailsAtLoadNamingTheVariable(t *testing.T) {
@@ -435,7 +436,7 @@ func TestE2E_Get_OptionalMultiMenuWithNothingOfferedIsAnUncheckedEmptyListWithPr
 	`
 
 	// Act
-	on := Yml(t, yml, "t")
+	on := Run(t, Case{Yml: yml, Args: []string{"t"}, TTY: true})
 	off := Yml(t, yml, "t", "--no-input")
 
 	// Assert
@@ -469,4 +470,51 @@ func TestE2E_Get_OptionalMultiWithNoAnswerIsAnUncheckedEmptyListWithPromptsOnOrO
 	on.Out(t, "got=[][][]")
 	off.OK(t)
 	off.Out(t, "got=[][][]")
+}
+
+func TestE2E_Get_AcceptedTextDefaultKeepsItsTabsAndNewlines(t *testing.T) {
+	// given text defaults holding a tab and a newline, secret and on a
+	// freeform typing row too, when each prompt is accepted as it opened or
+	// prompts are off, then the variable is the same exact text (why: a
+	// terminal line cannot draw those, but must not rewrite the answer)
+	for mode, args := range map[string][]string{"prompts on": {"t"}, "prompts off": {"t", "--no-input"}} {
+		t.Run(mode, func(t *testing.T) {
+			// Arrange
+			c := Case{
+				Yml: `
+					tasks:
+					  t:
+					    steps:
+					      - get:
+					          - NAME:
+					              default: "a\tb\nc"
+					          - PW:
+					              secret: true
+					              default: " d\te\nf "
+					          - ENV:
+					              options: [dev]
+					              freeform: true
+					              default: "g\th\ni"
+					      - run: '[ "{{.NAME}}" = "$(printf "a\tb\nc")" ] && echo name exact'
+					      - run: '[ "{{.PW}}" = "$(printf " d\te\nf ")" ] && echo secret exact'
+					      - run: '[ "{{.ENV}}" = "$(printf "g\th\ni")" ] && echo freeform exact'
+				`,
+				Args: args,
+				TTY:  true,
+			}
+			if mode == "prompts on" {
+				c.Answers = map[string][]string{"NAME": {startingAnswer}, "PW": {startingAnswer}, "ENV": {startingAnswer}}
+			}
+
+			// Act
+			res := Run(t, c)
+
+			// Assert
+			res.OK(t)
+			res.Lines(t, "name exact", "secret exact", "freeform exact")
+			if mode == "prompts on" {
+				res.Opened(t, 1, "› ••••")
+			}
+		})
+	}
 }

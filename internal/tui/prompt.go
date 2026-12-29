@@ -1,14 +1,11 @@
 package tui
 
 import (
-	"context"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
 	"github.com/jakesmd/hobnob/internal/ask"
-	"github.com/jakesmd/hobnob/internal/value"
 
 	"github.com/atotto/clipboard"
 	"github.com/charmbracelet/lipgloss"
@@ -17,28 +14,6 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 )
-
-// PromptAsk shows q in the terminal: a picker when it has path rules, else the
-// prompt model, which is a menu when q has options and a text box when it has
-// none. It returns what q's judge accepted, or the empty value for a skipped
-// optional question.
-func PromptAsk(ctx context.Context, q ask.Question) (value.Value, error) {
-	var model tea.Model = newPromptModel(q)
-	if q.Path != nil {
-		model = newPathModel(q)
-	}
-	result, err := tea.NewProgram(model, tea.WithContext(ctx)).Run()
-	if err != nil {
-		return value.Value{}, err
-	}
-	switch final := result.(type) {
-	case promptModel:
-		return final.answer, final.finished()
-	case pathModel:
-		return final.answer, final.finished()
-	}
-	return value.Value{}, fmt.Errorf("unexpected prompt model %T", result)
-}
 
 const secretDefaultMask = "••••"
 
@@ -49,7 +24,7 @@ const typingPlaceholder = "type your own"
 // person's own answer. A menu is the options alone and a text box is the
 // typing row alone.
 type promptModel struct {
-	question ask.Question
+	verdictModel
 	// items are the options, then the typed entries of a multi prompt in the
 	// order they were added.
 	items []string
@@ -59,6 +34,9 @@ type promptModel struct {
 	// search of a menu with options, until it is written there instead.
 	hasTyping bool
 	typed     textinput.Model
+	// drawnStart is the start text as the typing row holds it, which has a
+	// space for each tab and newline.
+	drawnStart string
 	// onRow says the cursor is on the typing row of a menu with options.
 	onRow bool
 	// writing says the typing row's text was started there, so it is an
@@ -67,11 +45,6 @@ type promptModel struct {
 	// maskedDefault is set for a secret default, which shows as a fixed
 	// mask until edited so its length isn't revealed.
 	maskedDefault bool
-	answer        value.Value
-	errMsg        string
-	done          bool
-	quit          bool
-	termWidth     int
 }
 
 func newPromptModel(q ask.Question) promptModel {
@@ -79,28 +52,29 @@ func newPromptModel(q ask.Question) promptModel {
 	selected := make(map[int]bool)
 	items := slices.Clone(q.Options)
 	for i, item := range q.Options {
-		if len(q.Picks) > 0 && item == q.Picks[0] {
+		if len(q.Start.Picks) > 0 && item == q.Start.Picks[0] {
 			cursor = i
 		}
-		if q.Multi && slices.Contains(q.Picks, item) {
+		if q.Multi && slices.Contains(q.Start.Picks, item) {
 			selected[i] = true
 		}
 	}
-	for _, entry := range q.Entries {
+	for _, entry := range q.Start.Entries {
 		selected[len(items)] = true
 		items = append(items, entry)
 	}
 	model := promptModel{
-		question:  q,
-		items:     items,
-		listState: listState{cursor: cursor, offset: scrollTo(cursor, 0, menuListHeight)},
-		selected:  selected,
-		hasTyping: q.TakesText(),
+		verdictModel: verdictModel{question: q},
+		items:        items,
+		listState:    listState{cursor: cursor, offset: scrollTo(cursor, 0, menuListHeight)},
+		selected:     selected,
+		hasTyping:    q.Layout != ask.LayoutClosedMenu,
 	}
 	if model.hasTyping {
 		model.typed = newTypingInput(q)
-		model.maskedDefault = q.Secret && q.Default != ""
-		model.onRow = q.IsMenu() && q.Default != "" || q.Multi && !q.IsMenu()
+		model.drawnStart = model.typed.Value()
+		model.maskedDefault = q.Secret && q.Start.Text != ""
+		model.onRow = q.Start.OnText || q.Layout == ask.LayoutMultiText
 		model.writing = model.onRow
 	}
 	return model
@@ -113,21 +87,14 @@ func newTypingInput(q ask.Question) textinput.Model {
 		input.EchoMode = textinput.EchoPassword
 		input.EchoCharacter = '•'
 	}
-	if q.IsMenu() || q.Multi {
+	if q.Layout != ask.LayoutTextBox {
 		input.Prompt = ""
 		input.Placeholder = typingPlaceholder
 		input.PlaceholderStyle = SInfo
 	}
-	input.SetValue(q.Default)
+	input.SetValue(q.Start.Text)
 	input.Focus()
 	return input
-}
-
-func (model promptModel) finished() error {
-	if model.quit {
-		return fmt.Errorf("aborted")
-	}
-	return nil
 }
 
 func (model promptModel) Init() tea.Cmd {
@@ -140,7 +107,7 @@ func (model promptModel) Init() tea.Cmd {
 // hasOptions says the prompt lists rows above any typing row: options, or the
 // typed entries of a multi prompt.
 func (model promptModel) hasOptions() bool {
-	return model.question.IsMenu() || len(model.items) > 0
+	return model.question.Layout.ListsOptions() || len(model.items) > 0
 }
 
 // onTypingRow says the cursor is on the typing row, so keys edit its text.
@@ -360,7 +327,7 @@ func (model *promptModel) finishEntry() {
 // the row; a refusal keeps the text.
 func (model promptModel) addTyped() promptModel {
 	options := len(model.question.Options)
-	addition := model.question.Add(model.items[options:], model.typed.Value())
+	addition := model.question.Add(model.items[options:], model.typedText())
 	if addition.Refusal != "" {
 		model.errMsg = addition.Refusal
 		return model
@@ -389,7 +356,7 @@ func (model promptModel) confirm() (tea.Model, tea.Cmd) {
 		return model.judge(model.ticked())
 	}
 	if model.onTypingRow() {
-		return model.judge(ask.Answer{Text: model.typed.Value()})
+		return model.judge(ask.Answer{Text: model.typedText()})
 	}
 	rows := model.rows()
 	if len(rows) == 0 {
@@ -398,32 +365,25 @@ func (model promptModel) confirm() (tea.Model, tea.Cmd) {
 	return model.judge(ask.Answer{Picks: []string{model.items[rows[model.cursor].index]}})
 }
 
-// judge takes the verdict on answer: a refusal shows on the error line, an
-// acceptance or a skip ends the prompt.
-func (model promptModel) judge(answer ask.Answer) (tea.Model, tea.Cmd) {
-	verdict := model.question.Judge(answer)
-	if verdict.Refusal != "" {
-		model.errMsg = verdict.Refusal
-		return model, nil
+// typedText is the typing row's answer: the start text exactly, until edited.
+func (model promptModel) typedText() string {
+	if model.typed.Value() == model.drawnStart {
+		return model.question.Start.Text
 	}
-	model.answer = verdict.Value
-	model.done = true
-	return model, tea.Quit
+	return model.typed.Value()
+}
+
+func (model promptModel) judge(answer ask.Answer) (tea.Model, tea.Cmd) {
+	cmd := model.take(answer)
+	return model, cmd
 }
 
 func (model promptModel) View() string {
 	if model.done {
 		return ""
 	}
-	frame := card{
-		task:      model.question.Task,
-		varName:   model.question.VarName,
-		optional:  model.question.Optional,
-		info:      model.question.Info,
-		errMsg:    model.errMsg,
-		termWidth: model.termWidth,
-		hints:     model.keyHints(),
-	}
+	frame := model.card()
+	frame.hints = model.keyHints()
 	var body []string
 	if model.hasOptions() {
 		body = append(body, model.optionsView(frame.innerWidth()))
@@ -504,10 +464,10 @@ func (model promptModel) spaceVerb() string {
 }
 
 func (model promptModel) typingView(innerWidth int) string {
-	maskedDefault := model.maskedDefault && model.typed.Value() == model.question.Default
+	maskedDefault := model.maskedDefault && model.typed.Value() == model.drawnStart
 	label := model.typingLabel()
 	if !model.hasOptions() {
-		if model.question.Multi {
+		if model.question.Layout == ask.LayoutMultiText {
 			return cursorPrefix(true) + SArrow.Render(label) + model.typed.View()
 		}
 		if maskedDefault {
@@ -536,7 +496,7 @@ func (model promptModel) typingView(innerWidth int) string {
 // typingLabel leads the typing row of a prompt that lists rows: "other ›"
 // beside options, "+" for multi text.
 func (model promptModel) typingLabel() string {
-	if model.question.IsMenu() {
+	if model.question.Layout.ListsOptions() {
 		return "other › "
 	}
 	return "+ "

@@ -84,6 +84,8 @@ fetch-question ✓ done after 0.5s • 1 soft failure
 - **`soft:` covers any failure**, not just a command exiting non-zero. A
   typo in a template or a path that leads nowhere is passed over just as
   quietly. Only use `soft:` on steps you expect might fail.
+- **`soft:` doesn't cover CTRL+C.** It stops the run, whether it lands on a
+  command or a prompt.
 - **Only `run:` and `call:` steps take `soft:`.** Inside a
   [loop](./loops.md), put it on the steps that might fail.
 - **A command killed by a signal has an `exit` of `-1`.**

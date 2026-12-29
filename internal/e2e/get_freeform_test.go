@@ -1,7 +1,6 @@
 package e2e
 
 import (
-	"slices"
 	"strings"
 	"testing"
 )
@@ -50,7 +49,7 @@ func TestE2E_Get_FreeformMenuStoresAnOptionOrTypedText(t *testing.T) {
 }
 
 func TestE2E_Get_ClosedMenuStillRefusesTypedText(t *testing.T) {
-	// given a menu without freeform:, when the answers are text that isn't an option and then an option, then the first is refused and the second stored
+	// given a menu without freeform:, when text that isn't an option is typed and then an option picked, then the text is only a search and the option is stored
 	// (why: menus stay closed unless the author opens them)
 	// Arrange
 	c := Case{
@@ -66,9 +65,6 @@ func TestE2E_Get_ClosedMenuStillRefusesTypedText(t *testing.T) {
 	// Assert
 	res.OK(t)
 	res.Lines(t, "branch=[main]")
-	if got := res.Prompts[0].Refusals; len(got) != 1 || got[0] != `"fix/x" is not one of the options` {
-		t.Errorf("refusals = %q", got)
-	}
 }
 
 func TestE2E_Get_FreeformTypedAnswerMustPassMatchAndCheck(t *testing.T) {
@@ -126,7 +122,7 @@ func TestE2E_Get_FreeformDefaultOutsideTheOptionsIsAcceptedWithPromptsOff(t *tes
 	open.OK(t)
 	open.Lines(t, "branch=[fix/x]")
 	shut.Fails(t)
-	shut.Err(t, `--no-input: BRANCH value " fix/x " not in options`)
+	shut.Err(t, `get BRANCH: --no-input: " fix/x " is not one of the options`)
 }
 
 func TestE2E_Get_FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow(t *testing.T) {
@@ -145,7 +141,7 @@ func TestE2E_Get_FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow(t *testing
 	c := Case{
 		Yml:     yml,
 		Args:    []string{"t"},
-		Answers: map[string][]string{"OUT": {"fix/x"}, "IN": {"develop"}},
+		Answers: map[string][]string{"OUT": {startingAnswer}, "IN": {startingAnswer}},
 		TTY:     true,
 	}
 
@@ -155,12 +151,38 @@ func TestE2E_Get_FreeformDefaultOutsideTheOptionsStartsOnTheTypingRow(t *testing
 	// Assert
 	res.OK(t)
 	res.Lines(t, "out=[fix/x] in=[develop]")
-	if out := res.Prompts[0]; out.Default != "fix/x" || len(out.Picks) != 0 {
-		t.Errorf("OUT default = %q, picks = %q, want the text fix/x and no pick", out.Default, out.Picks)
+	res.Opened(t, 0, "  main", "  develop", "▶ other › fix/x")
+	res.Opened(t, 1, "  main", "▶ develop", "  other › type your own")
+}
+
+func TestE2E_Get_SingleMenuWithoutADefaultStartsOnTheFirstOption(t *testing.T) {
+	// given a closed menu and a freeform one, neither with a default:, when the prompt opens and Enter is pressed, then the cursor is on the first option and it is the answer
+	// (why: the terminal starts where the page does)
+	// Arrange
+	yml := `
+		tasks:
+		  t:
+		    steps:
+		      - get:
+		          - CLOSED: { options: [main, develop] }
+		          - FREE: { options: [main, develop], freeform: true }
+		      - run: echo "closed=[{{.CLOSED}}] free=[{{.FREE}}]"
+	`
+	c := Case{
+		Yml:     yml,
+		Args:    []string{"t"},
+		Answers: map[string][]string{"CLOSED": {startingAnswer}, "FREE": {startingAnswer}},
+		TTY:     true,
 	}
-	if in := res.Prompts[1]; in.Default != "develop" || !slices.Equal(in.Picks, []string{"develop"}) {
-		t.Errorf("IN default = %q, picks = %q, want the pick develop", in.Default, in.Picks)
-	}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	res.Lines(t, "closed=[main] free=[main]")
+	res.Opened(t, 0, "▶ main", "  develop")
+	res.Opened(t, 1, "▶ main", "  develop", "  other › type your own")
 }
 
 func TestE2E_Get_FreeformValueFromOutsideNeedNotBeAnOptionButMustPassMatch(t *testing.T) {
@@ -187,7 +209,7 @@ func TestE2E_Get_FreeformValueFromOutsideNeedNotBeAnOptionButMustPassMatch(t *te
 	off.OK(t)
 	off.Lines(t, "branch=[fix/z]")
 	refused.Fails(t)
-	refused.Err(t, `get BRANCH: "docs/z" doesn't match fix/*`)
+	refused.Err(t, `get BRANCH: validation failed: must match fix/*`)
 }
 
 func TestE2E_Get_FreeformWithNoOptionsIsTheTypingRowAlone(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/jakesmd/hobnob/internal/ask"
+	"github.com/jakesmd/hobnob/internal/config"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -29,9 +30,11 @@ func highlighted(view string) string {
 	return strings.ReplaceAll(b.String(), "▏", "")
 }
 
-func branchesFreeform() ask.Question {
-	return ask.Question{VarName: "B", Options: []string{"main", "dev", "docs"}, Freeform: true}
+func branchesEntry() config.GetEntry {
+	return config.GetEntry{VarName: "B", FromList: []string{"main", "dev", "docs"}, Freeform: true}
 }
+
+func branchesFreeform() ask.Question { return asked(branchesEntry()) }
 
 func TestPromptModel_PastedTextActsLikeTypingIt(t *testing.T) {
 	// given a freeform menu with the cursor on main, when text that matches nothing is pasted, then the options are searched, the cursor lands on the typing row and enter stores the pasted text
@@ -106,9 +109,9 @@ func TestPromptModel_AnUneditedSecretDefaultShowsAsFourDotsWhereverTheCursorIs(t
 	// given a secret freeform menu with a long default, when the cursor is on the row and when it moves up, then four dots show both times
 	// (why: the dots must not give the secret's length away)
 	// Arrange
-	q := branchesFreeform()
-	q.Secret, q.Default = true, "hunter2hunter2"
-	model := newPromptModel(q)
+	entry := branchesEntry()
+	entry.Secret, entry.DefaultTmpl = true, defaultOf("hunter2hunter2")
+	model := newPromptModel(asked(entry))
 
 	// Act
 	opened := model.View()
@@ -151,7 +154,7 @@ func TestPromptModel_WideCharactersAreMeasuredInCellsSoNamesAreNotCutNeedlessly(
 	// given an option named 日本語 beside a hint, when the menu draws, then the name is whole and the hint follows the column
 	// (why: a terminal cell, not a character, is the unit of room)
 	// Arrange
-	model := newPromptModel(ask.Question{VarName: "B", Options: []string{"日本語", "dev"}, Hints: map[string]string{"日本語": "nihongo"}})
+	model := newPromptModel(asked(config.GetEntry{VarName: "B", FromList: []string{"日本語", "dev"}, FromHints: []string{"nihongo"}}))
 
 	// Act
 	view := model.View()
@@ -166,7 +169,7 @@ func TestPromptModel_AHintWithALineBreakStaysOnItsOptionsRow(t *testing.T) {
 	// given an option whose hint has a line break, when the menu draws, then the hint is on the option's own row
 	// (why: each option stays on one line)
 	// Arrange
-	model := newPromptModel(ask.Question{VarName: "B", Options: []string{"main", "dev"}, Hints: map[string]string{"main": "one\ntwo"}})
+	model := newPromptModel(asked(config.GetEntry{VarName: "B", FromList: []string{"main", "dev"}, FromHints: []string{"one\ntwo"}}))
 
 	// Act
 	view := model.View()
@@ -181,14 +184,14 @@ func TestPromptModel_NeverPanicsAtAnyWidth(t *testing.T) {
 	// given menus with and without hints, multi, freeform, secret and text boxes, when drawn at every width from 0 to 40, then none panics
 	// (why: a prompt must survive a tiny terminal)
 	// Arrange
-	hints := map[string]string{"main": "the default branch", "dev": "x"}
+	items, hints := []string{"main", "dev"}, []string{"the default branch", "x"}
 	questions := map[string]ask.Question{
-		"hints":    {VarName: "B", Options: []string{"main", "dev"}, Hints: hints},
-		"multi":    {VarName: "B", Options: []string{"main", "dev"}, Hints: hints, Multi: true, Entries: []string{"zed"}},
-		"freeform": {VarName: "B", Options: []string{"main", "dev"}, Hints: hints, Freeform: true, Default: "fix"},
-		"secret":   {VarName: "B", Options: []string{"main"}, Freeform: true, Secret: true, Default: "hunter2"},
-		"plain":    {VarName: "B", Options: []string{"main", "dev"}},
-		"text":     {VarName: "B", Default: "abc"},
+		"hints":    asked(config.GetEntry{VarName: "B", FromList: items, FromHints: hints}),
+		"multi":    asked(config.GetEntry{VarName: "B", FromList: items, FromHints: hints, Multi: true, Freeform: true, DefaultTmpl: defaultOf([]string{"zed"})}),
+		"freeform": asked(config.GetEntry{VarName: "B", FromList: items, FromHints: hints, Freeform: true, DefaultTmpl: defaultOf("fix")}),
+		"secret":   asked(config.GetEntry{VarName: "B", FromList: []string{"main"}, Freeform: true, Secret: true, DefaultTmpl: defaultOf("hunter2")}),
+		"plain":    asked(config.GetEntry{VarName: "B", FromList: items}),
+		"text":     asked(config.GetEntry{VarName: "B", DefaultTmpl: defaultOf("abc")}),
 	}
 
 	for name, q := range questions {
@@ -210,8 +213,8 @@ func TestPromptModel_HintHighlightMarksTheMatchedRunesOfTheHintAlone(t *testing.
 	// (why: the person sees what matched where)
 	withColors(t)
 	// Arrange
-	hintOnly := newPromptModel(ask.Question{VarName: "B", Options: []string{"main", "dev"}, Hints: map[string]string{"main": "last week"}})
-	both := newPromptModel(ask.Question{VarName: "B", Options: []string{"main", "dev"}, Hints: map[string]string{"main": "an old week"}})
+	hintOnly := newPromptModel(asked(config.GetEntry{VarName: "B", FromList: []string{"main", "dev"}, FromHints: []string{"last week"}}))
+	both := newPromptModel(asked(config.GetEntry{VarName: "B", FromList: []string{"main", "dev"}, FromHints: []string{"an old week"}}))
 
 	// Act
 	hintView := typeInto(hintOnly, "week").View()
@@ -233,7 +236,7 @@ func TestPromptModel_SearchingASecretTypedEntryUsesItsDotsNotItsText(t *testing.
 	// given a secret multi freeform menu with an entry hunter2, when "hun" is typed and enter pressed twice, then "hun" is added as a second entry instead of ticking the first
 	// (why: searching by the real text would reveal it)
 	// Arrange
-	model := newPromptModel(ask.Question{VarName: "K", Options: []string{"bug"}, Multi: true, Freeform: true, Secret: true, Entries: []string{"hunter2"}})
+	model := newPromptModel(asked(config.GetEntry{VarName: "K", FromList: []string{"bug"}, Multi: true, Freeform: true, Secret: true, DefaultTmpl: defaultOf([]string{"hunter2"})}))
 
 	// Act
 	model = pressSel(pressSel(typeInto(model, "hun"), key(tea.KeyEnter)), key(tea.KeyEnter))
@@ -249,7 +252,7 @@ func TestPromptModel_NamesColumnTakesAtMostTwoThirdsOfTheRow(t *testing.T) {
 	// (why: a hint keeps some room)
 	// Arrange
 	long := strings.Repeat("n", 60)
-	model := newPromptModel(ask.Question{VarName: "B", Options: []string{long, "dev"}, Hints: map[string]string{long: "hint"}})
+	model := newPromptModel(asked(config.GetEntry{VarName: "B", FromList: []string{long, "dev"}, FromHints: []string{"hint"}}))
 	next, _ := model.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
 
 	// Act
@@ -265,10 +268,7 @@ func TestPromptModel_EscClearsARefusalAlongWithTheText(t *testing.T) {
 	// given a multi text prompt whose last add was refused, when esc is pressed, then the text and the refusal are gone
 	// (why: a refusal is about text that is no longer there)
 	// Arrange
-	model := newPromptModel(ask.Question{
-		VarName: "K", Multi: true,
-		Match: func(entry string) bool { return strings.HasPrefix(entry, "b") }, MatchDesc: "must start with b",
-	})
+	model := newPromptModel(asked(config.GetEntry{VarName: "K", Multi: true, MatchList: []string{"b*"}}))
 	model = pressSel(typeInto(model, "zz"), key(tea.KeyEnter))
 	refused := model.View()
 
@@ -276,10 +276,10 @@ func TestPromptModel_EscClearsARefusalAlongWithTheText(t *testing.T) {
 	model = pressSel(model, key(tea.KeyEsc))
 
 	// Assert
-	if !strings.Contains(refused, "must start with b") {
+	if !strings.Contains(refused, "must match b*") {
 		t.Fatalf("view %q, want the refusal first", refused)
 	}
-	if view := model.View(); strings.Contains(view, "must start with b") || strings.Contains(view, "zz") {
+	if view := model.View(); strings.Contains(view, "must match b*") || strings.Contains(view, "zz") {
 		t.Errorf("view %q, want the refusal and the text gone", view)
 	}
 }

@@ -1,7 +1,9 @@
 package ask
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -37,10 +39,8 @@ type PathRules struct {
 	Excluded func(abs string, isDir bool) bool
 	// Match is the match: patterns as text, for a refusal.
 	Match string
-	// VarName, when set, makes a kind refusal name the variable ("X is a
-	// directory; CONF needs a file"), as a preset value's refusal does; a
-	// picker's refusal stays short.
-	VarName string
+	// Secret keeps the path out of a refusal.
+	Secret bool
 	// Home stands for ~; empty means the user's home directory.
 	Home string
 }
@@ -92,7 +92,7 @@ func (r PathRules) Resolve(written, base string) (string, error) {
 		if home == "" {
 			var err error
 			if home, err = os.UserHomeDir(); err != nil {
-				return "", fmt.Errorf("can't expand ~ in %s: %w", written, err)
+				return "", fmt.Errorf("can't expand ~ in %s: %w", r.named(written), err)
 			}
 		}
 		return filepath.Join(home, written[1:]), nil
@@ -100,6 +100,14 @@ func (r PathRules) Resolve(written, base string) (string, error) {
 		return filepath.Clean(written), nil
 	}
 	return filepath.Join(base, written), nil
+}
+
+// named is how a refusal names path: in full, or **** for a secret.
+func (r PathRules) named(path string) string {
+	if r.Secret {
+		return "****"
+	}
+	return path
 }
 
 // Allows reports whether abs could be picked: not junk, not Excluded, and
@@ -110,13 +118,6 @@ func (r PathRules) Allows(abs string, isDir bool) bool {
 		(r.Included == nil || r.Included(abs, isDir))
 }
 
-func (r PathRules) wrongKind(is, needs string) string {
-	if r.VarName == "" {
-		return fmt.Sprintf(" is %s, not a %s", is, needs)
-	}
-	return fmt.Sprintf(" is %s; %s needs a %s", is, r.VarName, needs)
-}
-
 // Verify resolves written against base and checks it exists, is the right
 // kind and is allowed. refusal says why not, naming the path.
 func (r PathRules) Verify(written, base string) (abs, refusal string) {
@@ -125,29 +126,33 @@ func (r PathRules) Verify(written, base string) (abs, refusal string) {
 		return "", err.Error()
 	}
 	info, err := os.Stat(abs) // follows a symlink: its kind is its target's
+	name := r.named(abs)
 	switch {
 	case os.IsNotExist(err):
-		return "", abs + " doesn't exist"
+		return "", name + " doesn't exist"
 	case err != nil:
-		return "", fmt.Sprintf("can't read %s: %v", abs, err)
+		var pathErr *fs.PathError
+		if r.Secret && errors.As(err, &pathErr) {
+			err = pathErr.Err // its text quotes the path
+		}
+		return "", fmt.Sprintf("can't read %s: %v", name, err)
 	case r.Dir && !info.IsDir():
-		return "", abs + r.wrongKind("a file", "directory")
+		return "", name + " is a file, not a directory"
 	case !r.Dir && info.IsDir():
-		return "", abs + r.wrongKind("a directory", "file")
+		return "", name + " is a directory, not a file"
 	case IsJunk(filepath.Base(abs)):
-		return "", abs + " is a system file name"
+		return "", name + " is a system file name"
 	case !r.Allows(abs, info.IsDir()):
-		return "", fmt.Sprintf("%s doesn't match %s", abs, r.Match)
+		return "", fmt.Sprintf("%s doesn't match %s", name, r.Match)
 	}
 	return abs, ""
 }
 
 // Opening is the folder the picker lists first and the paths it starts
-// picked. The first default decides the folder: a directory given to a file
-// picker is the folder itself, any other default opens in its folder, and a
-// missing one in the nearest folder that exists; with no default it is the
-// work directory. The defaults of the picker's kind that are allowed start
-// picked, only the first unless multi.
+// picked. The first default decides the folder: a directory is the folder
+// itself, a file opens in its folder, and a missing one in the nearest folder
+// that exists; with no default it is the work directory. The defaults of the
+// picker's kind that are allowed start picked, only the first unless multi.
 func (r PathRules) Opening(multi bool) (open string, picks []string) {
 	open, _ = r.Resolve("", r.workDir())
 	for i, written := range r.Defaults {
@@ -158,7 +163,7 @@ func (r PathRules) Opening(multi bool) (open string, picks []string) {
 		info, statErr := os.Stat(abs)
 		if i == 0 {
 			open = filepath.Dir(abs)
-			if statErr == nil && info.IsDir() && !r.Dir {
+			if statErr == nil && info.IsDir() {
 				open = abs
 			}
 		}
@@ -167,23 +172,6 @@ func (r PathRules) Opening(multi bool) (open string, picks []string) {
 		}
 	}
 	return NearestFolder(open), picks
-}
-
-// DefaultTarget is the first default when it exists and is of the picker's
-// kind, allowed or not: the entry a picker points at, or "" when there is
-// none.
-func (r PathRules) DefaultTarget() string {
-	if len(r.Defaults) == 0 {
-		return ""
-	}
-	abs, err := r.Resolve(r.Defaults[0], r.workDir())
-	if err != nil {
-		return ""
-	}
-	if info, err := os.Stat(abs); err != nil || info.IsDir() != r.Dir {
-		return ""
-	}
-	return abs
 }
 
 // NearestFolder is dir, or its nearest ancestor that exists as a folder.

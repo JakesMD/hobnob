@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/jakesmd/hobnob/internal/ask"
-	"github.com/jakesmd/hobnob/internal/value"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -27,28 +26,23 @@ type pathRow struct {
 }
 
 type pathModel struct {
-	question  ask.Question
-	rules     ask.PathRules
-	errMsg    string
-	text      string // the filter line: always an absolute path; up to the last "/" is the listed directory
-	cursor    int
-	offset    int
-	answer    value.Value
-	picks     []string // multi: absolute paths picked so far, in pick order
-	done      bool
-	quit      bool
-	termWidth int
+	verdictModel
+	rules  ask.PathRules
+	text   string // the filter line: always an absolute path; up to the last "/" is the listed directory
+	cursor int
+	offset int
+	picks  []string // multi: absolute paths picked so far, in pick order
 }
 
 func newPathModel(q ask.Question) pathModel {
-	m := pathModel{question: q, rules: *q.Path}
+	m := pathModel{verdictModel: verdictModel{question: q}, rules: *q.Path}
 	open, picks := m.rules.Opening(q.Multi)
 	m.text = withSlash(open)
 	if q.Multi {
 		m.picks = picks
 	}
-	if target := m.rules.DefaultTarget(); target != "" {
-		m.highlight(target)
+	if len(picks) > 0 {
+		m.highlight(picks[0])
 	}
 	return m
 }
@@ -147,13 +141,6 @@ func (m pathModel) renderRow(rows []pathRow) func(i int) string {
 	}
 }
 
-func (m pathModel) finished() error {
-	if m.quit {
-		return fmt.Errorf("aborted")
-	}
-	return nil
-}
-
 func (m pathModel) Init() tea.Cmd { return nil }
 
 func (m pathModel) highlighted() (pathRow, bool) {
@@ -228,28 +215,27 @@ func (m pathModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch {
 		case !hasRow:
 		case m.question.Multi:
-			if row.pickable {
-				m.toggle(m.rowPath(row))
+			path := m.rowPath(row)
+			refusal := m.question.Unsendable(ask.Answer{Picks: []string{path}})
+			if refusal == "" || m.isPicked(path) {
+				m.toggle(path)
 				m.cursor++
 			} else {
-				m.errMsg = "can't pick that"
+				m.errMsg = refusal
 			}
 		case !row.here:
 			m.setText(m.dirText() + row.name)
 		}
 	case "enter":
-		switch {
-		case m.question.Multi && len(m.picks) > 0:
+		if m.question.Multi && len(m.picks) > 0 {
 			return m.judge(ask.Answer{Picks: m.picks})
-		case !hasRow:
-			m.errMsg = "nothing matches"
-		case row.isDir && !row.here && !m.rules.Dir:
-			m.errMsg = "that's a directory: → opens it"
-		case !row.pickable:
-			m.errMsg = "doesn't match"
-		default:
-			return m.judge(ask.Answer{Picks: []string{m.rowPath(row)}})
 		}
+		// With no row listed, the path as typed is judged, to say why.
+		path := filepath.Clean(filepath.FromSlash(m.text))
+		if hasRow {
+			path = m.rowPath(row)
+		}
+		return m.judge(ask.Answer{Picks: []string{path}})
 	default:
 		if key.Type == tea.KeyRunes || key.Type == tea.KeySpace {
 			text := string(key.Runes)
@@ -289,17 +275,9 @@ func (m pathModel) isPicked(path string) bool {
 	return false
 }
 
-// judge takes the verdict on answer: a refusal shows on the error line, an
-// acceptance or a skip ends the prompt.
 func (m pathModel) judge(answer ask.Answer) (tea.Model, tea.Cmd) {
-	verdict := m.question.Judge(answer)
-	if verdict.Refusal != "" {
-		m.errMsg = verdict.Refusal
-		return m, nil
-	}
-	m.answer = verdict.Value
-	m.done = true
-	return m, tea.Quit
+	cmd := m.take(answer)
+	return m, cmd
 }
 
 // pathLimit is how many characters of the path the filter line shows.
@@ -319,14 +297,7 @@ func (m pathModel) View() string {
 	if m.done {
 		return ""
 	}
-	frame := card{
-		task:      m.question.Task,
-		varName:   m.question.VarName,
-		optional:  m.question.Optional,
-		info:      m.question.Info,
-		errMsg:    m.errMsg,
-		termWidth: m.termWidth,
-	}
+	frame := m.card()
 	tab := hint{"tab", "complete"}
 	enter := hint{"enter", "pick"}
 	if m.question.Multi {

@@ -4,8 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jakesmd/hobnob/internal/ask"
-	"github.com/jakesmd/hobnob/internal/value"
+	"github.com/jakesmd/hobnob/internal/config"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -31,7 +30,7 @@ func TestPromptModel_View_Card(t *testing.T) {
 	}{
 		{
 			name:  "given a required prompt with info, when rendered, then title, info and enter hint show",
-			model: newPromptModel(ask.Question{Task: "deploy", VarName: "REPLICAS", Info: "How many replicas?"}),
+			model: newPromptModel(askedIn("deploy", config.GetEntry{VarName: "REPLICAS", Info: "How many replicas?"})),
 			wantHas: []string{
 				"╭─ deploy » REPLICAS ─", "│  How many replicas?", "› ", "╰─", "\n enter confirm",
 			},
@@ -39,17 +38,17 @@ func TestPromptModel_View_Card(t *testing.T) {
 		},
 		{
 			name:    "given an optional prompt, when rendered, then the title and hints say it can be skipped",
-			model:   newPromptModel(ask.Question{Task: "deploy", VarName: "NOTES", Optional: true}),
+			model:   newPromptModel(askedIn("deploy", config.GetEntry{VarName: "NOTES", Optional: true})),
 			wantHas: []string{"deploy » NOTES (optional) ─", "enter confirm • esc skip"},
 		},
 		{
 			name:    "given a default, when rendered, then the field is prefilled with it",
-			model:   newPromptModel(ask.Question{Task: "deploy", VarName: "ENV", Default: "staging"}),
+			model:   newPromptModel(askedIn("deploy", config.GetEntry{VarName: "ENV", DefaultTmpl: defaultOf("staging")})),
 			wantHas: []string{"› staging"},
 		},
 		{
 			name:     "given a secret default, when rendered, then the field shows bullets, never the value",
-			model:    newPromptModel(ask.Question{Task: "deploy", VarName: "TOKEN", Default: "hunter2", Secret: true}),
+			model:    newPromptModel(askedIn("deploy", config.GetEntry{VarName: "TOKEN", DefaultTmpl: defaultOf("hunter2"), Secret: true})),
 			wantHas:  []string{"› ••••"},
 			wantLack: []string{"hunter2", "•••••"},
 		},
@@ -94,7 +93,7 @@ func TestPromptModel_View_WidthFollowsTerminalCappedAt76(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			// Arrange
-			model := newPromptModel(ask.Question{Task: "t", VarName: "X", Info: "An info line that is long enough to wrap in a narrow terminal window."})
+			model := newPromptModel(askedIn("t", config.GetEntry{VarName: "X", Info: "An info line that is long enough to wrap in a narrow terminal window."}))
 			next, _ := model.Update(tea.WindowSizeMsg{Width: test.termWidth})
 
 			// Act
@@ -112,7 +111,6 @@ func TestPromptModel_Update_Answers(t *testing.T) {
 	// given a text prompt, when keys are pressed, then it hands the text to
 	// the question's judge and ends or shows the refusal (why: the prompt
 	// presents the question; only enter, esc and ctrl+c mean anything to it)
-	failing := func(value.Value) (bool, error) { return false, nil }
 	enter := tea.KeyMsg{Type: tea.KeyEnter}
 	esc := tea.KeyMsg{Type: tea.KeyEsc}
 	tests := []struct {
@@ -127,62 +125,62 @@ func TestPromptModel_Update_Answers(t *testing.T) {
 	}{
 		{
 			name:      "given a default, when enter is pressed, then the default is the answer",
-			model:     newPromptModel(ask.Question{Task: "t", VarName: "ENV", Default: "staging"}),
+			model:     newPromptModel(askedIn("t", config.GetEntry{VarName: "ENV", DefaultTmpl: defaultOf("staging")})),
 			keys:      []tea.KeyMsg{enter},
 			wantValue: "staging", wantDone: true,
 		},
 		{
 			name:      "given a typed value, when enter is pressed, then it is the answer",
-			model:     newPromptModel(ask.Question{Task: "t", VarName: "ENV"}),
+			model:     newPromptModel(askedIn("t", config.GetEntry{VarName: "ENV"})),
 			typed:     "prod",
 			keys:      []tea.KeyMsg{enter},
 			wantValue: "prod", wantDone: true,
 		},
 		{
 			name:     "given an optional prompt, when enter is pressed on an empty field, then it ends with no answer",
-			model:    newPromptModel(ask.Question{Task: "t", VarName: "N", Optional: true}),
+			model:    newPromptModel(askedIn("t", config.GetEntry{VarName: "N", Optional: true})),
 			keys:     []tea.KeyMsg{enter},
 			wantDone: true,
 		},
 		{
 			name:       "given a required prompt with no default, when enter is pressed on an empty field, then the refusal shows",
-			model:      newPromptModel(ask.Question{Task: "t", VarName: "N"}),
+			model:      newPromptModel(askedIn("t", config.GetEntry{VarName: "N"})),
 			keys:       []tea.KeyMsg{enter},
 			wantInView: "✗ an answer is required",
 		},
 		{
 			name:     "given an optional prompt with a default, when esc is pressed twice, then the first clears the field and the second skips",
-			model:    newPromptModel(ask.Question{Task: "t", VarName: "N", Optional: true, Default: "keep"}),
+			model:    newPromptModel(askedIn("t", config.GetEntry{VarName: "N", Optional: true, DefaultTmpl: defaultOf("keep")})),
 			keys:     []tea.KeyMsg{esc, esc},
 			wantDone: true,
 		},
 		{
 			name:  "given an optional prompt with a default, when esc is pressed once, then the field is cleared and the prompt stays open",
-			model: newPromptModel(ask.Question{Task: "t", VarName: "N", Optional: true, Default: "keep"}),
+			model: newPromptModel(askedIn("t", config.GetEntry{VarName: "N", Optional: true, DefaultTmpl: defaultOf("keep")})),
 			keys:  []tea.KeyMsg{esc},
 		},
 		{
 			name:  "given a required prompt, when esc is pressed, then nothing happens",
-			model: newPromptModel(ask.Question{Task: "t", VarName: "N"}),
+			model: newPromptModel(askedIn("t", config.GetEntry{VarName: "N"})),
 			keys:  []tea.KeyMsg{esc},
 		},
 		{
 			name:  "given a required prompt with a default, when esc is pressed, then the prompt stays open and the default is not taken",
-			model: newPromptModel(ask.Question{Task: "t", VarName: "N", Default: "keep"}),
+			model: newPromptModel(askedIn("t", config.GetEntry{VarName: "N", DefaultTmpl: defaultOf("keep")})),
 			keys:  []tea.KeyMsg{esc},
 		},
 		{
 			name:     "given any prompt, when ctrl+c is pressed, then it aborts",
-			model:    newPromptModel(ask.Question{Task: "t", VarName: "N", Optional: true}),
+			model:    newPromptModel(askedIn("t", config.GetEntry{VarName: "N", Optional: true})),
 			keys:     []tea.KeyMsg{{Type: tea.KeyCtrlC}},
 			wantQuit: true,
 		},
 		{
 			name:       "given a refused answer, when enter is pressed, then the judge's refusal shows on the error line and the prompt stays open",
-			model:      newPromptModel(ask.Question{Task: "t", VarName: "N", Check: failing, CheckDesc: "N >= 1"}),
+			model:      newPromptModel(askedIn("t", config.GetEntry{VarName: "N", Check: "false"})),
 			typed:      "0",
 			keys:       []tea.KeyMsg{enter},
-			wantInView: "✗ validation failed: N >= 1",
+			wantInView: "✗ validation failed: false",
 		},
 	}
 
