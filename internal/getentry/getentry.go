@@ -131,8 +131,8 @@ func setMatch(question *ask.Question, matcher glob.Matcher, patterns string) {
 
 // setChecks gives question the entry's check:.
 func (j Judge) setChecks(question *ask.Question) {
-	if j.entry.Check != "" {
-		question.Checks = append(question.Checks, j.check(j.entry.Check))
+	for _, check := range j.entry.Checks {
+		question.Checks = append(question.Checks, j.check(check.Rule))
 	}
 }
 

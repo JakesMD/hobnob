@@ -180,7 +180,7 @@ func TestPromptModel_Update_Answers(t *testing.T) {
 		},
 		{
 			name:       "given a refused answer, when enter is pressed, then the judge's refusal shows on the error line and the prompt stays open",
-			model:      newPromptModel(askedIn("t", config.GetEntry{VarName: "N", Check: "false"})),
+			model:      newPromptModel(askedIn("t", config.GetEntry{VarName: "N", Checks: []config.Check{{Rule: "false"}}})),
 			typed:      "0",
 			keys:       []tea.KeyMsg{enter},
 			wantInView: "✗ validation failed: false",

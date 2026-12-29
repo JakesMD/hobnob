@@ -81,7 +81,11 @@ func parseGetNode(node *yaml.Node) ([]GetEntry, error) {
 			case "freeform":
 				entry.Freeform = parseBool(fieldVal)
 			case "check":
-				entry.Check = fieldVal.Value
+				checks, err := parseChecks(fieldVal)
+				if err != nil {
+					return nil, fmt.Errorf("get entry %q check: %w", entry.VarName, err)
+				}
+				entry.Checks = checks
 			case "default":
 				if fieldVal.Kind == yaml.MappingNode {
 					return nil, fmt.Errorf("get entry %q: default: can't be a map", entry.VarName)
@@ -123,4 +127,41 @@ func parseOption(item *yaml.Node) (name, hint string, err error) {
 		return "", "", fmt.Errorf("the info of option %q must be text", item.Content[0].Value)
 	}
 	return item.Content[0].Value, item.Content[1].Value, nil
+}
+
+// parseChecks reads check:, one item or a list of them.
+func parseChecks(node *yaml.Node) ([]Check, error) {
+	node = unaliased(node)
+	// A check: left blank is no check, unlike a blank item of a list.
+	if node.Kind == yaml.ScalarNode && node.Value == "" {
+		return nil, nil
+	}
+	items := []*yaml.Node{node}
+	if node.Kind == yaml.SequenceNode {
+		items = node.Content
+	}
+	var checks []Check
+	for _, item := range items {
+		check, err := parseCheck(unaliased(item))
+		if err != nil {
+			return nil, err
+		}
+		checks = append(checks, check)
+	}
+	return checks, nil
+}
+
+// parseCheck reads one check: item, a shell condition as text.
+func parseCheck(item *yaml.Node) (Check, error) {
+	if item.Kind != yaml.ScalarNode || item.ShortTag() == "!!null" {
+		return Check{}, fmt.Errorf("an item must be text")
+	}
+	return Check{Rule: item.Value}, nil
+}
+
+func unaliased(node *yaml.Node) *yaml.Node {
+	if node.Kind == yaml.AliasNode {
+		return node.Alias
+	}
+	return node
 }
