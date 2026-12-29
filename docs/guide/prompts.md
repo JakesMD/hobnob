@@ -255,7 +255,7 @@ Typing `99` keeps the prompt open with the error shown:
 
 ## Saying what's wrong
 
-That refusal shows the condition itself. To say it in your own words,
+That refusal shows the rule itself. To say it in your own words,
 write the check as a `rule:` with its `error:`. `check:` takes a list, which
 runs from the top, and the first rule that refuses shows its `error:`:
 
@@ -281,8 +281,8 @@ quiz ✗ failed after 0.0s
 ```
 
 `error:` is a [template](./templates.md) that reads the answer the same way
-the rule does. A rule goes in a list even when it's the only one, and a list
-can mix rules with plain conditions.
+the rule does. A `rule:` with its `error:` goes in a list even when it's the
+only one, and the list can mix these with rules written as plain text.
 
 ## Showing a message
 
@@ -424,7 +424,7 @@ Each entry under `get:` is a variable name. On its own, as in
 | `freeform:` | With `options:`, also takes a typed answer (see [Letting people type their own answer](#letting-people-type-their-own-answer)). |
 | `multi:`    | Lets the person pick several options or paths. The answer is a list.                   |
 | `match:`    | Patterns the answer must match. A menu or picker hides what doesn't.                   |
-| `check:`    | A shell condition the answer must pass, or a list of them (see [Saying what's wrong](#saying-whats-wrong)). |
+| `check:`    | A shell condition the answer must pass, or a list of rules (see [Saying what's wrong](#saying-whats-wrong)). |
 | `secret:`   | Hides the answer as it's typed and wherever hobnob prints it (see [Secrets](./secrets.md)). |
 | `optional:` | Allows no answer.                                                                      |
 
@@ -454,11 +454,14 @@ without waiting.
   narrows the menu.
 - **`match:` is judged before `check:`**, so no check runs on an answer that
   `match:` refuses.
-- **`error:` is only for a refused answer.** If the rule or the `error:`
-  can't be filled in as a template, or the `error:` comes out empty, hobnob
-  shows `check failed:` and the cause instead.
-- **A [secret](./secrets.md) in an `error:` shows as `****`**, including the
-  answer of a `secret:` prompt.
+- **Each item of a `check:` list is text, or a mapping with exactly `rule:`
+  and `error:`**, both required and not empty. Once one refuses, the ones after
+  it don't run.
+- **`error:` is only for a refused answer.** A rule or `error:` that can't be
+  filled in as a template is a failure of the check, and so is an `error:` that
+  comes out empty or blank.
+- **An `error:` can quote a [secret](./secrets.md) answer**, which shows as
+  `****`.
 - **CTRL+C is the only key that aborts the run.** In a menu, `q` is just a
   letter to filter by.
 - **A choice that fails `check:` stays in the menu**, like a text answer.
