@@ -579,15 +579,16 @@ const blank = (value) => value !== null && (typeof value !== 'object' ? value ==
 const barred = (next) => next.disabled && !ruled.pending;
 
 // rule asks hobnob about value, the answer as it stands, and shows what it says
-// on Continue and the refusal line: the page never judges. Why is held back
-// until the person has something to be refused.
+// on Continue and the refusal line: the page never judges. Continue is off until
+// the first ruling is in. Why is held back until the person has something to be
+// refused.
 function rule(p, value, next, line) {
   const asked = JSON.stringify(value);
-  if (ruled.id !== p.id) ruled = { id: p.id, first: asked, asked: null, refusal: '', pending: false, touched: !blank(value) };
+  if (ruled.id !== p.id) ruled = { id: p.id, first: asked, asked: null, replied: false, refusal: '', pending: false, touched: !blank(value) };
   const r = ruled;
   if (asked !== r.first) r.touched = true;
   r.show = () => {
-    next.disabled = !!r.refusal;
+    next.disabled = !r.replied || !!r.refusal;
     const why = (r.touched && r.refusal) || p.refusal || '';
     line.replaceChildren(why);
     line.style.display = why ? '' : 'none';
@@ -596,14 +597,17 @@ function rule(p, value, next, line) {
   if (asked === r.asked) return;
   r.asked = asked;
   r.pending = true;
-  fetch('/actions/rule' + tokenQuery, { method: 'POST', body: JSON.stringify({ id: p.id, value }) }).then(async (res) => {
-    if (!res.ok) return;
-    const reply = await res.json();
-    if (ruled !== r || r.asked !== asked) return;
-    r.pending = false;
-    r.refusal = reply.refusal || '';
-    r.show();
-  });
+  // A ruling that fails refuses nothing, as hobnob judges whatever is sent.
+  fetch('/actions/rule' + tokenQuery, { method: 'POST', body: JSON.stringify({ id: p.id, value }) })
+    .then(res => res.ok ? res.json() : {})
+    .catch(() => ({}))
+    .then((reply) => {
+      if (ruled !== r || r.asked !== asked) return;
+      r.pending = false;
+      r.replied = true;
+      r.refusal = reply.refusal || '';
+      r.show();
+    });
 }
 
 function textBox(s) {

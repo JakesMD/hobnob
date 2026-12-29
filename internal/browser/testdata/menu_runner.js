@@ -42,7 +42,8 @@ vm.runInContext(script, sandbox);
 const posts = [];
 let release = null;
 let addReply = { id: 0, text: 'x' };
-// ruled lists the answers asked about, and refuse is hobnob's word on one.
+// ruled lists the answers asked about, and refuse is hobnob's word on one, or
+// null for a ruling that fails.
 let ruled = [];
 let refuse = () => '';
 let rulings = null;
@@ -52,7 +53,7 @@ sandbox.fetch = (url, init) => {
   if (url.startsWith('/actions/rule')) {
     ruled.push(body.value);
     const refusal = refuse(body.value);
-    const reply = { ok: true, json: async () => (refusal ? { refusal } : {}) };
+    const reply = { ok: refusal !== null, json: async () => (refusal ? { refusal } : {}) };
     return rulings ? new Promise(resolve => { rulings.push(() => resolve(reply)); }) : Promise.resolve(reply);
   }
   if (url.startsWith('/actions/add')) {
@@ -103,7 +104,7 @@ for (const secret of [false, true]) {
   });
   scenario(`clearing the search with esc gives ${label} back`, async ({ eq }) => {
     open(prompt); typeIn(search(), 'fix'); key(search(), 'Escape');
-    eq(field().value, secret ? '' : 'custom'); eq(cont().disabled, false); fire(cont(), 'click');
+    eq(field().value, secret ? '' : 'custom'); await settle(); eq(cont().disabled, false); fire(cont(), 'click');
     eq(lastPost(), answer);
   });
   scenario(`clearing the search with backspace gives ${label} back`, async ({ eq }) => {
@@ -165,7 +166,7 @@ scenario('a single choice given no pick starts with none', async ({ eq }) => {
 });
 scenario('a single choice starts on the first option it is given, chosen', async ({ eq }) => {
   open(closed);
-  eq(JSON.stringify(optionsOn()), '["main"]'); eq(marked(), 0); eq(cont().disabled, false);
+  eq(JSON.stringify(optionsOn()), '["main"]'); eq(marked(), 0); await settle(); eq(cont().disabled, false);
   fire(cont(), 'click'); eq(lastPost(), '"main"');
 });
 scenario('a single choice starts on its default, chosen and not outlined', async ({ eq }) => {
@@ -261,7 +262,7 @@ const layouts = [
 ];
 for (const l of layouts) {
   scenario(l.name, async ({ eq }) => {
-    open(l.prompt); l.check(eq); eq(cont().disabled, false); fire(cont(), 'click');
+    open(l.prompt); l.check(eq); await settle(); eq(cont().disabled, false); fire(cont(), 'click');
     eq(lastPost(), l.posts);
   });
 }
@@ -297,6 +298,16 @@ scenario('a ruling on an answer since changed is ignored', async ({ eq }) => {
   refuse = () => ''; typeIn(textField(), 'ab');
   rulings[1](); await settle(); rulings[0](); await settle();
   eq(cont().disabled, false); eq(refusal(), '');
+});
+scenario('Continue is disabled as a prompt opens, until hobnob has ruled', async ({ eq }) => {
+  open({ layout: 'text-box', options: undefined, start: {} }, needsAnswer);
+  eq(cont().disabled, true); await settle(); eq(cont().disabled, true);
+  open({ layout: 'text-box', options: undefined, start: { text: 'ada' } });
+  eq(cont().disabled, true); await settle(); eq(cont().disabled, false);
+});
+scenario('a ruling that fails leaves the answer free to send', async ({ eq }) => {
+  open({ layout: 'text-box', options: undefined, start: {} }, () => null); await settle();
+  eq(cont().disabled, false); key(textField(), 'Enter'); eq(lastPost(), '""');
 });
 scenario('enter sends an answer still being ruled on, and not one ruled out', async ({ eq }) => {
   open({ layout: 'text-box', options: undefined, start: {} }, needsAnswer); await settle();

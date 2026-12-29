@@ -406,6 +406,8 @@
 // 381. give the page's prompts no ruling in browser.state.PromptAsk     -> ruling_test.go (Browser_ContinueRulingIsTheRefusalSendingWouldGive)
 // 382. leave Continue enabled whatever the ruling says, in page.html rule -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 // 383. apply a ruling on an answer since changed, in page.html rule      -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 384. leave Continue enabled before the first ruling, in page.html rule -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
+// 385. ignore a failed ruling, leaving Continue off, in page.html rule  -> browser/page_menu_test.go (AnswersFollowWhatThePersonDidAtTheMenu)
 package e2e
 
 import (

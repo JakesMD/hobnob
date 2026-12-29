@@ -151,8 +151,8 @@ func (r PathRules) Verify(written, base string) (abs, refusal string) {
 // Opening is the folder the picker lists first and the paths it starts
 // picked. The first default decides the folder: a directory is the folder
 // itself, a file opens in its folder, and a missing one in the nearest folder
-// that exists; with no default it is the work directory. The defaults of the picker's kind that are allowed start
-// picked, only the first unless multi.
+// that exists; with no default it is the work directory. The defaults of the
+// picker's kind that are allowed start picked, only the first unless multi.
 func (r PathRules) Opening(multi bool) (open string, picks []string) {
 	open, _ = r.Resolve("", r.workDir())
 	for i, written := range r.Defaults {
