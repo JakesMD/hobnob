@@ -158,13 +158,11 @@ func TestE2E_Check_EveryCheckOnAMultiEntrySeesTheWholeList(t *testing.T) {
 // Mutation: accept a list as a check: item in config.parseCheck
 // Mutation: accept a blank check: item in config.parseCheck
 func TestE2E_Check_AnItemThatIsNotTextFailsAtLoad(t *testing.T) {
-	// given a check: item that is a list, a mapping or nothing, or a check: that is a mapping, when loaded, then it fails naming the entry
+	// given a check: item that is a list or nothing, when loaded, then it fails naming the entry
 	// (why: a typo doesn't silently disable a check)
 	for name, check := range map[string]string{
-		"nested list":  `[["true"]]`,
-		"mapping item": `[{ when: "true" }]`,
-		"null item":    `["true", null]`,
-		"lone mapping": `{ when: "true" }`,
+		"nested list": `[["true"]]`,
+		"null item":   `["true", null]`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			// Arrange

@@ -18,8 +18,11 @@ type noScope struct{}
 
 func (noScope) Vars() map[string]value.Value { return nil }
 func (noScope) Mask(text string) string      { return text }
-func (noScope) InvocationDir() string        { return "" }
-func (noScope) FromInvocation(string) bool   { return false }
+func (noScope) MaskWith(text string, _ ...value.Value) string {
+	return text
+}
+func (noScope) InvocationDir() string      { return "" }
+func (noScope) FromInvocation(string) bool { return false }
 
 // asked is the question the runner would put for entry.
 func asked(entry config.GetEntry) ask.Question {

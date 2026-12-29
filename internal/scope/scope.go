@@ -156,7 +156,13 @@ func (scope *Scope) Display(key string) string {
 // substring would blank out unrelated text (every "true" in the command),
 // not just the secret.
 func (scope *Scope) Mask(text string) string {
-	for _, secretVal := range scope.secretValues() {
+	return scope.MaskWith(text)
+}
+
+// MaskWith is Mask, also replacing each of extra: secrets the scope doesn't
+// hold yet, like an answer still being judged.
+func (scope *Scope) MaskWith(text string, extra ...value.Value) string {
+	for _, secretVal := range append(scope.secretValues(), extra...) {
 		text = maskValue(text, secretVal)
 	}
 	return text

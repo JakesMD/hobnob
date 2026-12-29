@@ -85,6 +85,9 @@ func (cfg *ConfigFile) DeclaresConst(name string) bool {
 type Check struct {
 	// Rule is the shell condition, as written.
 	Rule string
+	// Error is the template of what a refusal says; empty for an item
+	// written as a plain string.
+	Error string
 }
 
 type GetEntry struct {

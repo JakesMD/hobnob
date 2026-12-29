@@ -136,6 +136,9 @@ func parseChecks(node *yaml.Node) ([]Check, error) {
 	if node.Kind == yaml.ScalarNode && node.Value == "" {
 		return nil, nil
 	}
+	if node.Kind == yaml.MappingNode {
+		return nil, fmt.Errorf("a rule: with its error: goes in a list")
+	}
 	items := []*yaml.Node{node}
 	if node.Kind == yaml.SequenceNode {
 		items = node.Content
@@ -151,12 +154,44 @@ func parseChecks(node *yaml.Node) ([]Check, error) {
 	return checks, nil
 }
 
-// parseCheck reads one check: item, a shell condition as text.
+// parseCheck reads one check: item: a shell condition as text, or a rule:
+// with its error:.
 func parseCheck(item *yaml.Node) (Check, error) {
-	if item.Kind != yaml.ScalarNode || item.ShortTag() == "!!null" {
-		return Check{}, fmt.Errorf("an item must be text")
+	if item.Kind == yaml.MappingNode {
+		return parseRule(item)
 	}
-	return Check{Rule: item.Value}, nil
+	rule, ok := checkText(item)
+	if !ok {
+		return Check{}, fmt.Errorf("an item must be text or a rule with its error")
+	}
+	return Check{Rule: rule}, nil
+}
+
+// parseRule reads a check: item written as a mapping.
+func parseRule(item *yaml.Node) (Check, error) {
+	texts := map[string]string{}
+	for _, pair := range mapEntries(item.Content) {
+		if pair.Key != "rule" && pair.Key != "error" {
+			return Check{}, fmt.Errorf("unknown key %q: an item takes only rule and error", pair.Key)
+		}
+		if _, twice := texts[pair.Key]; twice {
+			return Check{}, fmt.Errorf("%s: is written twice", pair.Key)
+		}
+		text, ok := checkText(unaliased(pair.Val))
+		if !ok || text == "" {
+			return Check{}, fmt.Errorf("%s: must be text", pair.Key)
+		}
+		texts[pair.Key] = text
+	}
+	if len(texts) != 2 {
+		return Check{}, fmt.Errorf("an item with a rule: needs an error:, and the other way round")
+	}
+	return Check{Rule: texts["rule"], Error: texts["error"]}, nil
+}
+
+// checkText is node's text, if it is text.
+func checkText(node *yaml.Node) (string, bool) {
+	return node.Value, node.Kind == yaml.ScalarNode && node.ShortTag() != "!!null"
 }
 
 func unaliased(node *yaml.Node) *yaml.Node {
