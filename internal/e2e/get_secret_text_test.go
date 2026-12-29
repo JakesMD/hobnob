@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Mutation: quote a secret's text in a refusal in ask.Question.refusedEntry or the "is not one of the options" refusals
+// Mutation: quote a secret's text in a refusal in ask.Question.unmatched or the "is not one of the options" refusals
 func TestE2E_Get_RefusalsAtThePromptNeverQuoteASecret(t *testing.T) {
 	// given secret multi menus and text with match:, when typed text and a starting entry from default: are refused, then each refusal gives the patterns and none contains the text
 	// (why: a refusal is shown on screen and sent to the page)

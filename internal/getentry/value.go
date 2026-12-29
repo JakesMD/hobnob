@@ -129,10 +129,10 @@ func (j Judge) rule(val value.Value) (refusal string, notAnOption bool, err erro
 	if err != nil {
 		return "", false, err
 	}
-	j.setRules(&question, matcher, patterns)
-	// A prompt never offers what a closed menu's match: excludes, so it has no
-	// rule for it: a set value is held to one here.
+	// A set value is held to match: whatever the entry: a closed menu's prompt
+	// has no such rule, as it never offers what match: excludes.
 	setMatch(&question, matcher, patterns)
+	j.setChecks(&question)
 	return question.Rule(val), false, nil
 }
 
