@@ -325,8 +325,8 @@ tasks:
 The line at the top of the picker holds a full path: everything up to its last
 `/` is the directory listed, and what you type after it narrows the list. → opens
 the highlighted directory, ← goes back up and enter picks. Enter never opens a
-directory, so on one in a `type: file` picker it does nothing. A path you pass
-yourself works too, and is turned into a full path the same way:
+directory, so a `type: file` picker refuses one. A path you pass yourself works
+too, and is turned into a full path the same way:
 
 ```bash
 hobnob count-questions QUESTIONS=questions/history.json
