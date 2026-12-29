@@ -104,7 +104,6 @@ func TestE2E_Dir_StepLevelOverridesTaskLevel(t *testing.T) {
 	res.Lines(t, want, "pwd="+want)
 }
 
-// Mutation: resolve relative dir: against cwd instead of TaskfileDir
 func TestE2E_Dir_RelativePathResolvesAgainstTaskfileDir(t *testing.T) {
 	// given a call chain where an intermediate call: sets an inherited dir,
 	// when a step several levels down declares a relative dir:, then it
@@ -143,6 +142,35 @@ func TestE2E_Dir_RelativePathResolvesAgainstTaskfileDir(t *testing.T) {
 	// "elsewhere" — the inherited dir grandparent's call: set for parent.
 	want := filepath.Join(res.Dir, "sub")
 	res.Lines(t, want, "pwd="+want)
+}
+
+// Mutation: resolve relative dir: against cwd instead of TaskfileDir
+func TestE2E_Dir_RelativePathIgnoresTheFolderHobnobRunsIn(t *testing.T) {
+	// given hobnob run from a subfolder of the taskfile's folder, when a step
+	// declares a relative dir:, then it resolves against the taskfile's folder
+	// (why: a task must run in the same place wherever it is started from)
+	// Arrange
+	c := Case{
+		Files: Files{
+			"hobnob.yml": `
+				tasks:
+				  t:
+				    steps:
+				      - run: pwd
+				        dir: sub
+			`,
+			"sub/.keep": "",
+		},
+		Cwd:  "elsewhere",
+		Args: []string{"t"},
+	}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	res.Lines(t, filepath.Join(res.Dir, "sub"))
 }
 
 func TestE2E_Dir_CallStepDirOverridesCalledTasksOwnDir(t *testing.T) {
