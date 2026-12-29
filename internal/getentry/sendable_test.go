@@ -23,8 +23,8 @@ func TestJudge_AnAnswerCanBeSentUnlessItWouldBeRefusedWithoutRunningCheck(t *tes
 	}{
 		{"blank required text", config.GetEntry{}, ask.Answer{Text: "  "}, "an answer is required"},
 		{"blank optional text", config.GetEntry{Optional: true}, ask.Answer{}, ""},
-		{"text failing match:", config.GetEntry{MatchList: match}, ask.Answer{Text: "x"}, "validation failed: must match v*"},
-		{"text failing match: under check:", config.GetEntry{MatchList: match, Check: fails}, ask.Answer{Text: "x"}, "validation failed: " + fails + "; must match v*"},
+		{"text failing match:", config.GetEntry{MatchList: match}, ask.Answer{Text: "x"}, `"x" must match v*`},
+		{"text failing match: under check:", config.GetEntry{MatchList: match, Check: fails}, ask.Answer{Text: "x"}, `"x" must match v*`},
 		{"text failing check: alone", config.GetEntry{Check: fails}, ask.Answer{Text: "x"}, ""},
 		{"text passing match: and failing check:", config.GetEntry{MatchList: match, Check: fails}, ask.Answer{Text: "v1"}, ""},
 		{"menu with nothing ticked", config.GetEntry{FromList: options, Multi: true}, ask.Answer{}, "pick at least one option"},

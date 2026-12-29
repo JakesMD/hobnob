@@ -112,58 +112,40 @@ func (j Judge) Question() (question ask.Question, unasked bool, err error) {
 }
 
 // setRules gives question its match: and check: rules. An entry that takes
-// typed text is judged by match: too: each typed entry of a multi list, or
-// the one answer of any other. A closed menu's options are filtered already.
+// typed text is judged by match:; a closed menu's options are filtered by it
+// already.
 func (j Judge) setRules(question *ask.Question, matcher glob.Matcher, patterns string) {
-	typed := j.entry.TakesText() && !matcher.Empty()
-	if j.entry.Multi {
-		if typed {
-			question.Match = matcher.Text
-			question.MatchDesc = matchDesc(patterns)
-		}
-		j.setCheck(question)
-		return
+	if j.entry.TakesText() {
+		setMatch(question, matcher, patterns)
 	}
-	if !typed {
-		j.setCheck(question)
-		return
+	j.setChecks(question)
+}
+
+// setMatch gives question match: as its rule, unless there are no patterns.
+func setMatch(question *ask.Question, matcher glob.Matcher, patterns string) {
+	if !matcher.Empty() {
+		question.Match = matcher.Text
+		question.MatchDesc = "must match " + patterns
 	}
-	var parts []string
+}
+
+// setChecks gives question the entry's check:.
+func (j Judge) setChecks(question *ask.Question) {
 	if j.entry.Check != "" {
-		parts = append(parts, j.entry.Check)
-	}
-	question.Check = j.check(matcher)
-	question.MatchCheck = matches(matcher)
-	question.CheckDesc = strings.Join(append(parts, matchDesc(patterns)), "; ")
-}
-
-// setCheck gives question the entry's check: alone.
-func (j Judge) setCheck(question *ask.Question) {
-	if j.entry.Check != "" {
-		question.Check = j.check(glob.Matcher{})
-		question.CheckDesc = j.entry.Check
+		question.Checks = append(question.Checks, j.check(j.entry.Check))
 	}
 }
 
-func matchDesc(patterns string) string { return "must match " + patterns }
-
-// matches is matcher as a check of a whole answer.
-func matches(matcher glob.Matcher) func(value.Value) (bool, error) {
-	return func(candidate value.Value) (bool, error) { return matcher.Text(candidate.String()), nil }
-}
-
-// check is a question's Check: match: on the text of a candidate, then
-// check: with the candidate as the variable.
-func (j Judge) check(matcher glob.Matcher) func(value.Value) (bool, error) {
+// check is rule, a check: as written, run with the candidate as the entry's
+// variable.
+func (j Judge) check(rule string) ask.Check {
 	vars := j.scope.Vars()
-	return func(candidate value.Value) (bool, error) {
-		if !matcher.Empty() && !matcher.Text(candidate.String()) {
-			return false, nil
+	return func(candidate value.Value) (string, error) {
+		ok, err := eval.EvalCheckWithOverride(j.ctx, rule, vars, j.entry.VarName, candidate)
+		if err != nil || ok {
+			return "", err
 		}
-		if j.entry.Check == "" {
-			return true, nil
-		}
-		return eval.EvalCheckWithOverride(j.ctx, j.entry.Check, vars, j.entry.VarName, candidate)
+		return "validation failed: " + rule, nil
 	}
 }
 

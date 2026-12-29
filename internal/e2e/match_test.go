@@ -261,9 +261,9 @@ func TestE2E_Match_PresetValueMustMatch(t *testing.T) {
 
 	// Assert
 	off.Fails(t)
-	off.Err(t, `get TAG: validation failed: must match v*`)
+	off.Err(t, `get TAG: "main" must match v*`)
 	on.Fails(t)
-	on.Err(t, `get TAG: validation failed: must match v*`)
+	on.Err(t, `get TAG: "main" must match v*`)
 	on.Prompted(t /* none */)
 	ok.OK(t)
 }
@@ -287,5 +287,76 @@ func TestE2E_Match_DefaultWithPromptsOffMustMatch(t *testing.T) {
 
 	// Assert
 	res.Fails(t)
-	res.Err(t, `get TAG: --no-input: validation failed: must match v*`)
+	res.Err(t, `get TAG: --no-input: "main" must match v*`)
+}
+
+// Mutation: run check: before match: on a text answer in ask.Question.judgeText
+// Mutation: skip match: on a text answer in ask.Question.judgeText
+func TestE2E_Match_IsJudgedBeforeCheckAndReportedAlone(t *testing.T) {
+	// given a text prompt with match: and a check: that records each run, when answers break each in turn and then a good one follows, then each is refused with its own reason and check: never sees what match: refused
+	// (why: the person is told the one rule they broke, and a command isn't run on an answer already refused)
+	// Arrange
+	c := Case{
+		Yml: `
+			tasks:
+			  t:
+			    steps:
+			      - get:
+			          - TAG:
+			              match: "v*"
+			              check: 'echo {{.TAG}} >> checks; {{ ne .TAG "vbad" }}'
+			      - run: cat checks
+		`,
+		Args:    []string{"t"},
+		Answers: map[string][]string{"TAG": {"x", "vbad", "v1"}},
+		TTY:     true,
+	}
+
+	// Act
+	res := Run(t, c)
+
+	// Assert
+	res.OK(t)
+	res.Lines(t, "vbad", "v1")
+	want := []string{`"x" must match v*`, `validation failed: echo {{.TAG}} >> checks; {{ ne .TAG "vbad" }}`}
+	if got := res.Prompts[0].Refusals; !reflect.DeepEqual(got, want) {
+		t.Errorf("refusals = %q, want %q", got, want)
+	}
+}
+
+// Mutation: drop the setMatch call in getentry.Judge.rule
+// Mutation: skip match: on a single value in ask.Question.Rule
+func TestE2E_Match_MenuValueSetOrDefaultedMustMatch(t *testing.T) {
+	// given a closed menu and a freeform one with match:, when each gets a value it excludes from the command line or a --no-input default, then the step fails naming the value and the patterns
+	// (why: the wording is the same for every single answer)
+	for name, c := range map[string]struct {
+		modifiers, arg, want string
+	}{
+		"closed preset":    {`options: [v1, main]`, "TAG=main", `get TAG: "main" must match v*`},
+		"closed default":   {`options: [v1, main], default: main`, "", `get TAG: --no-input: "main" must match v*`},
+		"freeform preset":  {`options: [v1], freeform: true`, "TAG=main", `get TAG: "main" must match v*`},
+		"freeform default": {`options: [v1], freeform: true, default: main`, "", `get TAG: --no-input: "main" must match v*`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Arrange
+			yml := `
+				tasks:
+				  t:
+				    steps:
+				      - get:
+				          - TAG: { match: "v*", ` + c.modifiers + ` }
+			`
+			args := []string{"t", "--no-input"}
+			if c.arg != "" {
+				args = append(args, c.arg)
+			}
+
+			// Act
+			res := Yml(t, yml, args...)
+
+			// Assert
+			res.Fails(t)
+			res.Err(t, c.want)
+		})
+	}
 }

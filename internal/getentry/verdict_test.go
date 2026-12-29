@@ -69,7 +69,7 @@ func list(items ...string) value.Value {
 	return value.Of(out)
 }
 
-// Mutation: leave match: out of the text Check in getentry.Judge.check
+// Mutation: skip match: on a text answer in ask.Question.judgeText
 func TestJudge_ARefusalReadsTheSameWhateverTheSource(t *testing.T) {
 	// given each entry shape and a value it refuses, when the value is typed,
 	// preset or defaulted, then the refusal is one text and only the
@@ -94,7 +94,7 @@ func TestJudge_ARefusalReadsTheSameWhateverTheSource(t *testing.T) {
 			name:  "text, match:",
 			entry: config.GetEntry{MatchList: match},
 			typed: &ask.Answer{Text: "main"}, preset: value.Str("main"), written: "main",
-			want: "validation failed: must match v*",
+			want: `"main" must match v*`,
 		},
 		{
 			name:  "text, check:",
@@ -105,14 +105,14 @@ func TestJudge_ARefusalReadsTheSameWhateverTheSource(t *testing.T) {
 		{
 			name:  "text, match: and check:",
 			entry: config.GetEntry{MatchList: match, Check: check},
-			typed: &ask.Answer{Text: "v0"}, preset: value.Str("v0"), written: "v0",
-			want: "validation failed: " + check + "; must match v*",
+			typed: &ask.Answer{Text: "main"}, preset: value.Str("main"), written: "main",
+			want: `"main" must match v*`,
 		},
 		{
 			name:   "closed menu, match:",
 			entry:  config.GetEntry{FromList: options, MatchList: match},
 			preset: value.Str("main"), written: "main",
-			want: "validation failed: must match v*",
+			want: `"main" must match v*`,
 		},
 		{
 			name:  "closed menu, check:",
@@ -130,7 +130,7 @@ func TestJudge_ARefusalReadsTheSameWhateverTheSource(t *testing.T) {
 			name:  "freeform, match:",
 			entry: config.GetEntry{FromList: options, Freeform: true, MatchList: match},
 			typed: &ask.Answer{Text: "dev"}, preset: value.Str("dev"), written: "dev",
-			want: "validation failed: must match v*",
+			want: `"dev" must match v*`,
 		},
 		{
 			name:   "closed multi menu, match:",

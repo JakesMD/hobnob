@@ -1,8 +1,8 @@
 // Package ask is the question a get: entry puts to a front end (the
 // terminal, the page) and the judge that decides what the person's answer
 // means. A front end presents the question and hands back what the person
-// did; defaults, required refusal, check: and the wording of every refusal
-// live in Judge, so no front end repeats them.
+// did; defaults, required refusal, match: and check: are applied by Judge, so
+// no front end repeats them.
 package ask
 
 import (
@@ -46,6 +46,11 @@ type Start struct {
 	OnText bool `json:"onText,omitempty"`
 }
 
+// Check judges a candidate answer. A refusal that isn't empty says why it
+// can't stand, an error that the check couldn't run, and neither that it
+// passes.
+type Check func(candidate value.Value) (refusal string, err error)
+
 // Question is one get: entry's prompt.
 type Question struct {
 	Layout  Layout
@@ -64,18 +69,13 @@ type Question struct {
 	Multi    bool
 	Secret   bool
 	Optional bool
-	// Match, when set, rules on one typed entry of a multi prompt (match:);
-	// MatchDesc is what a refusal says it needed. A single answer's match: is
-	// part of Check.
-	Match     func(entry string) bool
+	// Match, when set, is match:, ruling on one answer, or on one typed entry
+	// of a multi prompt; MatchDesc is what a refusal says it needed. It is
+	// judged before Checks.
+	Match     func(text string) bool
 	MatchDesc string
-	// Check, when set, judges a candidate (match: and check:); CheckDesc is
-	// what a refusal says it was.
-	Check     func(candidate value.Value) (bool, error)
-	CheckDesc string
-	// MatchCheck is the part of Check that runs no command: the match: on a
-	// single typed answer. Nil when Check has none.
-	MatchCheck func(candidate value.Value) (bool, error)
+	// Checks are check:, judged in order on a whole answer until one refuses.
+	Checks []Check
 	// Path makes the question a file or directory picker.
 	Path *PathRules
 }
@@ -136,14 +136,17 @@ func (q Question) judgeText(answer Answer) Verdict {
 	if text == "" {
 		return Verdict{Refusal: "an answer is required"}
 	}
+	if refusal := q.unmatched(text); refusal != "" {
+		return Verdict{Refusal: refusal}
+	}
 	return q.checked(value.Str(text))
 }
 
 // Unsendable rules on whether answer can be sent yet: it is the refusal Judge
-// would give, or "". It leaves out check:, a shell command that only a
+// would give, or "". It leaves out check:, shell commands that only a
 // confirmed answer may run.
 func (q Question) Unsendable(answer Answer) string {
-	q.Check = q.MatchCheck
+	q.Checks = nil
 	return q.Judge(answer).Refusal
 }
 
@@ -187,16 +190,21 @@ func NotAnOption(text string, secret bool) string {
 	return Masked(text, secret) + " is not one of the options"
 }
 
-// Rule judges a value nobody answered the prompt with: each entry of a multi
-// list against Match, then the whole against Check. It returns the refusal, or
-// "" when the value stands.
+// Rule judges a value nobody answered the prompt with: it, or each entry of a
+// multi list, against Match, then the whole against Checks. It returns the
+// refusal, or "" when the value stands.
 func (q Question) Rule(v value.Value) string {
-	if q.Multi && q.Match != nil {
+	texts := []string{v.String()}
+	if q.Multi {
 		entries, _ := v.Any().([]any)
+		texts = nil
 		for _, entry := range entries {
-			if text := value.Of(entry).String(); !q.Match(text) {
-				return q.refusedEntry(text)
-			}
+			texts = append(texts, value.Of(entry).String())
+		}
+	}
+	for _, text := range texts {
+		if refusal := q.unmatched(text); refusal != "" {
+			return refusal
 		}
 	}
 	return q.checked(v).Refusal
@@ -236,8 +244,8 @@ func (q Question) judgeMenu(answer Answer) Verdict {
 		if !q.TakesText() {
 			return Verdict{Refusal: NotAnOption(entry, q.Secret)}
 		}
-		if q.Match != nil && !q.Match(entry) {
-			return Verdict{Refusal: q.refusedEntry(entry)}
+		if refusal := q.unmatched(entry); refusal != "" {
+			return Verdict{Refusal: refusal}
 		}
 	}
 	var picks []string
@@ -278,14 +286,16 @@ func (q Question) Add(entries []string, text string) Addition {
 		return Addition{Entry: entry, Refusal: NotAnOption(entry, q.Secret)}
 	case slices.Contains(entries, entry):
 		return Addition{Entry: entry, Existing: true}
-	case q.Match != nil && !q.Match(entry):
-		return Addition{Entry: entry, Refusal: q.refusedEntry(entry)}
 	}
-	return Addition{Entry: entry}
+	return Addition{Entry: entry, Refusal: q.unmatched(entry)}
 }
 
-func (q Question) refusedEntry(entry string) string {
-	return q.quoted(entry) + " " + q.MatchDesc
+// unmatched is the refusal of text Match excludes, or "".
+func (q Question) unmatched(text string) string {
+	if q.Match == nil || q.Match(text) {
+		return ""
+	}
+	return q.quoted(text) + " " + q.MatchDesc
 }
 
 // judgePath rules on a picker's answer: the picked paths, each verified by
@@ -329,13 +339,13 @@ func (q Question) shaped(picks []string, emptyMulti, tooMany string) Verdict {
 }
 
 func (q Question) checked(candidate value.Value) Verdict {
-	if q.Check != nil {
-		ok, err := q.Check(candidate)
+	for _, check := range q.Checks {
+		refusal, err := check(candidate)
 		if err != nil {
-			return Verdict{Refusal: fmt.Sprintf("check failed: %v", err)}
+			refusal = fmt.Sprintf("check failed: %v", err)
 		}
-		if !ok {
-			return Verdict{Refusal: "validation failed: " + q.CheckDesc}
+		if refusal != "" {
+			return Verdict{Refusal: refusal}
 		}
 	}
 	return Verdict{Value: candidate}

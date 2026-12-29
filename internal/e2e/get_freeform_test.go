@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -70,7 +71,7 @@ func TestE2E_Get_ClosedMenuStillRefusesTypedText(t *testing.T) {
 }
 
 // Mutation: drop the error line in tui.card.render
-// Mutation: drop match: from a freeform menu's Check in getentry.Judge.setRules
+// Mutation: skip match: on typed entries when confirming in ask.Question.judgeMenu
 func TestE2E_Get_FreeformTypedAnswerMustPassMatchAndCheck(t *testing.T) {
 	// given a freeform menu with match: and check:, when typed answers break each in turn and then a good one follows, then each is refused with its reason and the good one is stored
 	// (why: opening a menu doesn't drop the author's rules)
@@ -99,9 +100,9 @@ func TestE2E_Get_FreeformTypedAnswerMustPassMatchAndCheck(t *testing.T) {
 	// Assert
 	res.OK(t)
 	res.Lines(t, "branch=[fix/ok]")
-	got, want := res.Prompts[0].Refusals, `validation failed: {{ ne .BRANCH "fix/bad" }}; must match fix/*`
-	if len(got) != 2 || got[0] != want || got[1] != want {
-		t.Errorf("refusals = %q", got)
+	want := []string{`"feat/x" must match fix/*`, `validation failed: {{ ne .BRANCH "fix/bad" }}`}
+	if got := res.Prompts[0].Refusals; !reflect.DeepEqual(got, want) {
+		t.Errorf("refusals = %q, want %q", got, want)
 	}
 }
 
@@ -215,7 +216,7 @@ func TestE2E_Get_FreeformValueFromOutsideNeedNotBeAnOptionButMustPassMatch(t *te
 	off.OK(t)
 	off.Lines(t, "branch=[fix/z]")
 	refused.Fails(t)
-	refused.Err(t, `get BRANCH: validation failed: must match fix/*`)
+	refused.Err(t, `get BRANCH: "docs/z" must match fix/*`)
 }
 
 // Mutation: stop a freeform menu with no options falling back to the typing row in getentry.Judge.Question

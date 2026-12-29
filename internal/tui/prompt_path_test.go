@@ -769,8 +769,7 @@ func TestPathModel_RefusalFromTheJudgeShowsOnTheErrorLineAndKeepsThePickerOpen(t
 	// Arrange
 	root := tree(t, "a.txt")
 	m := newTestPath(root, "file")
-	m.question.CheckDesc = "never"
-	m.question.Check = func(value.Value) (bool, error) { return false, nil }
+	m.question.Checks = []ask.Check{func(value.Value) (string, error) { return "validation failed: never", nil }}
 
 	// Act
 	m = press(m, keyEnter)

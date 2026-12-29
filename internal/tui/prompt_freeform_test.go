@@ -149,8 +149,7 @@ func TestPromptModel_FreeformRefusalShowsTheReasonAndKeepsTheText(t *testing.T) 
 	// (why: the person fixes the text instead of typing it again)
 	// Arrange
 	q := freeformBranches()
-	q.Check = func(candidate value.Value) (bool, error) { return false, nil }
-	q.CheckDesc = "must start with fix/"
+	q.Checks = []ask.Check{func(value.Value) (string, error) { return "validation failed: must start with fix/", nil }}
 	model := typeInto(newPromptModel(q), "zzz")
 
 	// Act

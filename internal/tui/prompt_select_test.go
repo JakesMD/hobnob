@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jakesmd/hobnob/internal/ask"
 	"github.com/jakesmd/hobnob/internal/config"
 	"github.com/jakesmd/hobnob/internal/value"
 
@@ -240,8 +241,12 @@ func TestPromptModel_FailingCheckStaysInPromptAndShowsError(t *testing.T) {
 	// (why: the menu must not close and reopen silently when a check fails)
 	// Arrange
 	model := menu("ENV", "", []string{"bad", "good"}, false)
-	model.question.CheckDesc = `ENV == "good"`
-	model.question.Check = func(v value.Value) (bool, error) { return v.String() == "good", nil }
+	model.question.Checks = []ask.Check{func(v value.Value) (string, error) {
+		if v.String() == "good" {
+			return "", nil
+		}
+		return `validation failed: ENV == "good"`, nil
+	}}
 
 	// Act
 	model = pressSel(model, tea.KeyMsg{Type: tea.KeyEnter})
@@ -354,8 +359,7 @@ func TestPromptModel_ErroringCheckShowsItsError(t *testing.T) {
 	// (why: a broken check must explain itself instead of rejecting every answer silently)
 	// Arrange
 	model := menu("ENV", "", []string{"a", "b"}, false)
-	model.question.CheckDesc = "broken"
-	model.question.Check = func(value.Value) (bool, error) { return false, errors.New("boom") }
+	model.question.Checks = []ask.Check{func(value.Value) (string, error) { return "", errors.New("boom") }}
 
 	// Act
 	model = pressSel(model, tea.KeyMsg{Type: tea.KeyEnter})

@@ -41,8 +41,8 @@ func TestE2E_Get_ErrorsWithPromptsOffNeverQuoteASecret(t *testing.T) {
 	for name, c := range map[string]struct {
 		modifiers, arg, want string
 	}{
-		"default":      {`match: "b*", default: hunter2`, "", "get P: --no-input: validation failed: must match b*"},
-		"outside":      {`match: "b*"`, "P=hunter2", "get P: validation failed: must match b*"},
+		"default":      {`match: "b*", default: hunter2`, "", "get P: --no-input: **** must match b*"},
+		"outside":      {`match: "b*"`, "P=hunter2", "get P: **** must match b*"},
 		"not option":   {`options: [a, b]`, "P=hunter2", "get P: --no-input: **** is not one of the options"},
 		"path preset":  {`type: file`, "P=hunter2", "get P: **** doesn't exist"},
 		"path default": {`type: dir, default: hunter2`, "", "get P: --no-input: **** doesn't exist"},

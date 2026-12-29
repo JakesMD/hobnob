@@ -135,7 +135,7 @@ func TestPathQuestion_RefusesAFailingCheckOnTheResolvedAnswer(t *testing.T) {
 	root := tree(t, "a.txt")
 	var seen string
 	rules := PathRules{Invoke: root, WorkDir: root}
-	failing := Question{Path: &rules, CheckDesc: "ok", Check: func(v value.Value) (bool, error) { seen = v.String(); return false, nil }}
+	failing := Question{Path: &rules, Checks: []Check{func(v value.Value) (string, error) { seen = v.String(); return "validation failed: ok", nil }}}
 
 	// Act
 	verdict := failing.Judge(Answer{Picks: []string{"a.txt"}})

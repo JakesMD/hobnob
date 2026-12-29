@@ -129,20 +129,10 @@ func (j Judge) rule(val value.Value) (refusal string, notAnOption bool, err erro
 	if err != nil {
 		return "", false, err
 	}
+	j.setRules(&question, matcher, patterns)
 	// A prompt never offers what a closed menu's match: excludes, so it has no
 	// rule for it: a set value is held to one here.
-	if !j.entry.TakesText() && !matcher.Empty() {
-		if j.entry.Multi {
-			question.Match = matcher.Text
-			question.MatchDesc = matchDesc(patterns)
-		} else {
-			matching := ask.Question{Check: matches(matcher), CheckDesc: matchDesc(patterns)}
-			if refusal = matching.Rule(val); refusal != "" {
-				return refusal, false, nil
-			}
-		}
-	}
-	j.setRules(&question, matcher, patterns)
+	setMatch(&question, matcher, patterns)
 	return question.Rule(val), false, nil
 }
 
