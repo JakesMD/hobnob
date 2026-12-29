@@ -17,6 +17,7 @@ func picked(options []string, entries []int, text string) map[string]any {
 	return map[string]any{"picks": options, "entries": entries, "text": text}
 }
 
+// Mutation: make added text equal to an earlier entry a second entry in browser.adder
 func TestE2E_Browser_MultiFreeformStartsWithItsEntriesAndTakesAddedOnesInTheOrderAdded(t *testing.T) {
 	// given a multi freeform menu with a default: holding an option and an entry, when the page adds two entries, one with spaces and one repeated, and confirms with some ticked, then the snapshot listed the starting entry and the run stores the options in their own order, then the entries in the order added
 	// (why: hobnob rules on every addition, and the stored list doesn't depend on how it was built)
@@ -49,6 +50,7 @@ func TestE2E_Browser_MultiFreeformStartsWithItsEntriesAndTakesAddedOnesInTheOrde
 	}
 }
 
+// Mutation: make added text equal to an option an entry instead of naming the option in browser.adder
 func TestE2E_Browser_AddingTextThatNamesAnOptionTicksThatOption(t *testing.T) {
 	// given a multi freeform menu, when the page adds text equal to an option, then the reply names the option and no entry is made
 	// (why: text equal to an option is that option)
@@ -73,6 +75,8 @@ func TestE2E_Browser_AddingTextThatNamesAnOptionTicksThatOption(t *testing.T) {
 	}
 }
 
+// Mutation: rule on added text in the page without asking ask.Question.Add, in browser.adder
+// Mutation: read a multi text prompt's answer as a text box's (add ask.LayoutMultiText to that case in browser.state.PromptAsk)
 func TestE2E_Browser_AddingAnEntryThatFailsMatchIsRefusedWithTheReasonAndThePromptStaysOpen(t *testing.T) {
 	// given a multi text prompt with match:, when the page adds text that fails it, then the snapshot carries the refusal, and a later good entry is added and stored
 	// (why: the page never judges; hobnob's reason is what the person sees)
@@ -111,6 +115,7 @@ func TestE2E_Browser_AddingAnEntryThatFailsMatchIsRefusedWithTheReasonAndTheProm
 	}
 }
 
+// Mutation: drop the text from the answer in browser.readMulti
 func TestE2E_Browser_ContinueAddsTextNotAddedYetOrRefusesItAndKeepsThePromptOpen(t *testing.T) {
 	// given a multi text prompt with match:, when the page continues with text that fails it and then with text that passes, then the first keeps the prompt open with the reason and the second is stored with the ticked entries
 	// (why: text typed but not added is judged on Continue, not lost)
@@ -144,6 +149,8 @@ func TestE2E_Browser_ContinueAddsTextNotAddedYetOrRefusesItAndKeepsThePromptOpen
 	}
 }
 
+// Mutation: drop the starting entries from the browser's answer in browser.PromptAsk
+// Mutation: read an entry's handle as a position in the answer, not in the entries kept, in browser.readMulti
 func TestE2E_Browser_UntickingAStartingEntryDropsIt(t *testing.T) {
 	// given a multi text prompt with two default entries, when the page confirms with only the second's handle, then only it is stored
 	// (why: the person can untick what the prompt started with)
@@ -175,6 +182,8 @@ func TestE2E_Browser_UntickingAStartingEntryDropsIt(t *testing.T) {
 	}
 }
 
+// Mutation: send a secret multi prompt's starting typed entries or the text or length of an added one to the page in browser.shownStart or browser.adder
+// Mutation: clear a secret multi menu's starting picks, or send them as typed entries, in browser.shownStart
 func TestE2E_Browser_SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAddedEntriesAndTheyCanBeKeptOrUnticked(t *testing.T) {
 	// given a secret multi freeform menu whose default: holds an option and typed text, when the page adds an entry, unticks the option and keeps the typed default, then the option shows as a default, no snapshot or reply carries a typed secret's text or length and the run stores what was kept and added
 	// (why: a secret must not reach the page, yet its starting answer is still the person's to change)
@@ -220,6 +229,7 @@ func TestE2E_Browser_SecretMultiFreeformNeverSendsTheTextOrLengthOfDefaultsOrAdd
 	}
 }
 
+// Mutation: drop the bounds check on entry handles in browser.readMulti
 func TestE2E_Browser_AnAnswerNamingAnEntryThatDoesNotExistIsRefusedAndThePromptStaysOpen(t *testing.T) {
 	// given a multi text prompt with one default entry, when the page answers with a handle below zero and one past the last entry, then each is refused with a reason and a valid answer is still taken
 	// (why: a forged handle must never reach the list of entries)
@@ -255,6 +265,7 @@ func TestE2E_Browser_AnAnswerNamingAnEntryThatDoesNotExistIsRefusedAndThePromptS
 	}
 }
 
+// Mutation: drop the open.add == nil guard in browser.state.addEntry
 func TestE2E_Browser_AddToAPromptThatTakesNoEntriesIsRefusedAndThePromptStaysOpen(t *testing.T) {
 	// given a closed multi menu and then a text prompt, when the page posts an add to each, then each POST is refused and the prompts are still answered
 	// (why: only a multi menu that takes typed answers has entries to add to)
@@ -291,6 +302,7 @@ func TestE2E_Browser_AddToAPromptThatTakesNoEntriesIsRefusedAndThePromptStaysOpe
 	}
 }
 
+// Mutation: keep the old Refusal after an add that succeeds in browser.state.addEntry
 func TestE2E_Browser_AnAddThatSucceedsClearsTheEarlierRefusal(t *testing.T) {
 	// given a multi text prompt with match:, when the page adds text that is refused and then text that passes, then the snapshot after the second carries no refusal
 	// (why: a reason for a refusal that is gone would stay on the page)

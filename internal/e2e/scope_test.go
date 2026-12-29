@@ -262,6 +262,7 @@ func TestE2E_Scope_CLIArgsWinOverVars(t *testing.T) {
 	res.Lines(t, "host=from-cli")
 }
 
+// Mutation: drop the claimed guard on cliVars in scope.resolve
 func TestE2E_Scope_ConstWinsOverCLIArgs(t *testing.T) {
 	// given a const: entry and a matching CLI arg, when the task runs, then
 	// const: wins (why: const: is the highest layer below the timeline —

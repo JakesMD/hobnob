@@ -18,6 +18,7 @@ const promptYml = `
 	      - run: echo hello={{.NAME}}
 `
 
+// Mutation: never close the previous tab's replaced channel in browser.Server.serveEvents
 func TestE2E_Browser_NewestTabWinsAndTheOldOneIsToldAndClosed(t *testing.T) {
 	// given an open tab and a run at a prompt, when a second tab connects,
 	// then it gets the live state and the first gets another-tab and is
@@ -85,6 +86,7 @@ func TestE2E_Browser_ReconnectingResumesTheCurrentScreen(t *testing.T) {
 	}
 }
 
+// Mutation: drop the abandoned case from browser.Server.PickTask
 func TestE2E_Browser_NoTabAtTheTaskPickerExitsAfterTheGrace(t *testing.T) {
 	// given the task picker and no page ever opened, when the grace runs
 	// out, then hobnob exits with 0 (why: nobody is there to choose)
@@ -99,6 +101,7 @@ func TestE2E_Browser_NoTabAtTheTaskPickerExitsAfterTheGrace(t *testing.T) {
 	res.OK(t)
 }
 
+// Mutation: drop the abandoned case from browser.Server.AwaitDelivery
 func TestE2E_Browser_NoTabAtDoneExitsAfterTheGrace(t *testing.T) {
 	// given a run that ended with no page open, when the grace runs out,
 	// then hobnob exits with the run's outcome (why: the timer starts when
@@ -120,6 +123,7 @@ func TestE2E_Browser_NoTabAtDoneExitsAfterTheGrace(t *testing.T) {
 	res.Fails(t)
 }
 
+// Mutation: skip the Cancel at a prompt in browser.Server.giveUp
 func TestE2E_Browser_NoTabAtAPromptCancelsTheRunAfterTheGraceAsInterrupted(t *testing.T) {
 	// given a run at a prompt and no page open, when the grace runs out,
 	// then the run is cancelled as a first CTRL+C does and the command
@@ -136,6 +140,7 @@ func TestE2E_Browser_NoTabAtAPromptCancelsTheRunAfterTheGraceAsInterrupted(t *te
 	res.NotOut(t, "hello=")
 }
 
+// Mutation: keep the timer running while steps run in browser.Server.waitingOnPerson
 func TestE2E_Browser_NothingExitsWhileStepsRunAndTheTimerStartsWhenTheRunEnds(t *testing.T) {
 	// given a step that outlasts the grace with no page open, when it ends,
 	// then a page opening right after still gets Done and hobnob exits after
@@ -163,6 +168,7 @@ func TestE2E_Browser_NothingExitsWhileStepsRunAndTheTimerStartsWhenTheRunEnds(t 
 	res.Out(t, "t │ finished")
 }
 
+// Mutation: ignore open tabs in browser.Server.watchGrace
 func TestE2E_Browser_AReconnectingTabStopsTheTimer(t *testing.T) {
 	// given a run at a prompt, when a tab is open past the grace, then the
 	// run is still waiting and takes the answer (why: an open tab means the
@@ -187,6 +193,7 @@ func TestE2E_Browser_AReconnectingTabStopsTheTimer(t *testing.T) {
 	res.Out(t, "t │ hello=Ada")
 }
 
+// Mutation: drop the watchGrace call when a tab closes in browser.Server.serveEvents
 func TestE2E_Browser_ClosingTheLastTabAtAPromptStartsTheTimer(t *testing.T) {
 	// given a run at a prompt, when its only tab closes, then the grace
 	// cancels the run (why: a tab counts as open while its connection is)
@@ -206,6 +213,7 @@ func TestE2E_Browser_ClosingTheLastTabAtAPromptStartsTheTimer(t *testing.T) {
 	res.NotOut(t, "hello=")
 }
 
+// Mutation: drop the abandoned case from browser.Server.AwaitHome
 func TestE2E_Browser_NoTabAtDoneInTheHomeFlowExitsAfterTheGraceWithTheRunsOutcome(t *testing.T) {
 	// given a run chosen from the picker that ended on Done, when the tab
 	// closes and the grace runs out, then hobnob exits with the run's

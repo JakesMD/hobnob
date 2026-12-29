@@ -36,6 +36,8 @@ func TestJudge_TextQuestion_CarriesWhatTheFrontEndPresents(t *testing.T) {
 	}
 }
 
+// Mutation: drop the required-answer refusal in ask.Question.judgeText
+// Mutation: skip the default fallback for an empty text answer in ask.Question.judgeText
 func TestJudge_TextJudge_AppliesDefaultRequiredAndSkipRules(t *testing.T) {
 	// given text entries, when the judge gets an empty answer, then a
 	// required one falls back to the default or is refused and an optional
@@ -93,6 +95,7 @@ func TestJudge_TextJudge_AppliesDefaultRequiredAndSkipRules(t *testing.T) {
 	}
 }
 
+// Mutation: read a multi menu's JSON-list default as one option's text in getentry.menuPicks
 func TestJudge_MenuQuestion_ResolvesDefaultsIntoPicks(t *testing.T) {
 	// given a multi menu whose default is a JSON list, when asked, then the
 	// question's picks tick those options (why: the terminal once compared
@@ -117,6 +120,7 @@ func TestJudge_MenuQuestion_ResolvesDefaultsIntoPicks(t *testing.T) {
 	}
 }
 
+// Mutation: take menu picks in the order given, not the options', in ask.Question.judgeMenu
 func TestJudge_MenuJudge_AppliesPickRules(t *testing.T) {
 	// given menus, when the judge gets picks, then it orders them like the
 	// options, refuses strangers and empties, and skips an optional empty

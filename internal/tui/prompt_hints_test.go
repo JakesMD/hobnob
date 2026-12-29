@@ -39,6 +39,7 @@ func TestPromptModel_HintsLineUpInAColumnBesideTheNames(t *testing.T) {
 	}
 }
 
+// Mutation: stop cutting a hint off with … in tui.promptModel.renderRow
 func TestPromptModel_LongHintIsCutOffWithAnEllipsisSoTheRowStaysOnOneLine(t *testing.T) {
 	// given a narrow terminal and a hint longer than the room left, when the menu draws, then the hint ends in … and no row wraps
 	// (why: each option must stay on one line)
@@ -60,6 +61,7 @@ func TestPromptModel_LongHintIsCutOffWithAnEllipsisSoTheRowStaysOnOneLine(t *tes
 	}
 }
 
+// Mutation: leave the hint out of the joined text in tui.promptModel.rows or the page's optionText
 func TestPromptModel_SearchMatchesTheHintAndAcrossNameAndHint(t *testing.T) {
 	// given a menu with hints, when typing letters found only in a hint, then that option is chosen, and when typing letters spread over a name and its hint, then it is found too
 	// (why: search runs over the name and hint joined by a space)

@@ -43,6 +43,7 @@ func lflag(t *testing.T) uint64 {
 	return uint64(termios.Lflag)
 }
 
+// Mutation: drop the terminal restore in runner.attachStdin's stop
 func TestExecRun_TerminalStdin_ForwardsKeysToTheCommand(t *testing.T) {
 	// given hobnob's stdin is a terminal, when keys are typed during a step
 	// that reads, then the command gets them and a terminal that cooks input
@@ -77,6 +78,7 @@ func TestExecRun_TerminalStdin_ForwardsKeysToTheCommand(t *testing.T) {
 	}
 }
 
+// Mutation: forward a CTRL+C byte to the PTY instead of signalling hobnob
 func TestExecRun_TerminalStdin_CtrlCReachesHobnobNotTheCommand(t *testing.T) {
 	// given hobnob's stdin is a terminal, when CTRL+C is typed during a step
 	// that traps SIGINT, then hobnob gets a SIGINT and the command doesn't
@@ -115,6 +117,7 @@ func TestExecRun_TerminalStdin_CtrlCReachesHobnobNotTheCommand(t *testing.T) {
 	}
 }
 
+// Mutation: discard the stdin PTY's output in runner.attachStdin instead of copying it to the terminal
 func TestExecRun_TerminalStdin_ShowsWhatTheCommandWritesToItsTerminalWhenStdoutIsPiped(t *testing.T) {
 	// given hobnob's stdin is a terminal and its stdout a pipe, when a command
 	// writes a prompt to its terminal and the user types, then the prompt and

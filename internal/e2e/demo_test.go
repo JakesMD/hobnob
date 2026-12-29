@@ -78,6 +78,7 @@ func TestE2E_Demo_FlagRejectsCombinationWithFile(t *testing.T) {
 	res.Err(t, "pass only one")
 }
 
+// Mutation: word the no-taskfile error "found in … any parent directory" in the taskfile search of app/args.go
 func TestE2E_Demo_NotReachableWithoutTheFlag(t *testing.T) {
 	// given no hobnob.yml anywhere and no --demo, when a demo task name is
 	// run, then discovery still fails (why: the demo is opt-in — someone who

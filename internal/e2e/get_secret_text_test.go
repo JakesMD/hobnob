@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// Mutation: quote a secret's text in a refusal in ask.Question.refusedEntry or the "is not one of the options" refusals
 func TestE2E_Get_RefusalsAtThePromptNeverQuoteASecret(t *testing.T) {
 	// given secret multi menus and text with match:, when typed text and a starting entry from default: are refused, then each refusal gives the patterns and none contains the text
 	// (why: a refusal is shown on screen and sent to the page)
@@ -32,6 +33,8 @@ func TestE2E_Get_RefusalsAtThePromptNeverQuoteASecret(t *testing.T) {
 	}
 }
 
+// Mutation: quote a secret's text in getentry.Judge.menuValueMustBeAnOption or getentry.Judge.list
+// Mutation: leave Secret off the rules in getentry.Judge.pathRules
 func TestE2E_Get_ErrorsWithPromptsOffNeverQuoteASecret(t *testing.T) {
 	// given secret get: entries whose value, from default: or from outside, fails match:, isn't an option or isn't a JSON list, when run --no-input, then each fails without the text in any output
 	// (why: an error is printed to the terminal and to logs)
@@ -74,6 +77,7 @@ func TestE2E_Get_ErrorsWithPromptsOffNeverQuoteASecret(t *testing.T) {
 	}
 }
 
+// Mutation: compare a freeform default with the options before trimming it in getentry.Judge.Question
 func TestE2E_Get_MultiFreeformDefaultEqualToAnOptionAfterTrimmingStartsTicked(t *testing.T) {
 	// given a multi freeform menu whose default: is an option with spaces around it, written out and from a variable, when the prompt opens and when run --no-input, then the option starts ticked with no typed entry and both store the same list
 	// (why: the prompt and --no-input give the same list)
@@ -112,6 +116,7 @@ func TestE2E_Get_MultiFreeformDefaultEqualToAnOptionAfterTrimmingStartsTicked(t 
 	}
 }
 
+// Mutation: trim a secret freeform menu's default in getentry.Judge.Question
 func TestE2E_Get_SecretFreeformDefaultKeepsItsSpacesAtThePromptAndWithPromptsOff(t *testing.T) {
 	// given secret freeform menus, single and multi, whose default: has spaces around it and isn't an option, when the prompt opens and when run --no-input, then the exact text starts on the row and is stored
 	// (why: a secret's exact text is the answer)
@@ -146,6 +151,7 @@ func TestE2E_Get_SecretFreeformDefaultKeepsItsSpacesAtThePromptAndWithPromptsOff
 	on.Opened(t, 0, "  a", "▶ other › ••••")
 }
 
+// Mutation: drop the nested-info check in config.parseOption
 func TestE2E_Get_OptionInfoThatIsAMapOrAListFailsAtLoadNamingTheVariable(t *testing.T) {
 	// given an options: item whose info is a map or a list, when the file loads, then it fails naming the variable before anything runs
 	// (why: the info is text, and a nested value is a mistake that would otherwise pass unnoticed)
@@ -175,6 +181,8 @@ func TestE2E_Get_OptionInfoThatIsAMapOrAListFailsAtLoadNamingTheVariable(t *test
 	}
 }
 
+// Mutation: drop the blank-default check in getentry.Judge.Default
+// Mutation: treat a written default: "" as no default: in getentry.Judge.Default
 func TestE2E_Get_BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPromptsOff(t *testing.T) {
 	// given required entries whose default: is only spaces, or with multi: a list with nothing left, when the prompt starts with it and when run --no-input, then the prompt refuses it and --no-input fails with the same refusal, naming the variable
 	// (why: a blank default is no default, so both modes agree)
@@ -211,6 +219,7 @@ func TestE2E_Get_BlankDefaultOnARequiredEntryIsRefusedAtThePromptAndFailsWithPro
 	}
 }
 
+// Mutation: treat a secret's or optional entry's blank default as no default in getentry.Judge.blank
 func TestE2E_Get_BlankDefaultLeavesAnOptionalEntryEmptyAndASecretKeepsItsExactText(t *testing.T) {
 	// given an optional entry with a blank default: and a secret one whose default: is spaces, when run --no-input, then the optional one is empty and the secret one is stored exactly
 	// (why: only a required entry has no answer to give, and a secret's spaces are its text)

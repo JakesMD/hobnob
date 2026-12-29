@@ -2,6 +2,7 @@ package e2e
 
 import "testing"
 
+// Mutation: make value.Capture always return a String
 func TestE2E_Values_CapturedValidJSONArrayBecomesLoopableStructure(t *testing.T) {
 	// given run: into: capturing stdout that decodes cleanly as a JSON
 	// array, when the result is looped over, then it behaves as a real
@@ -53,6 +54,8 @@ func TestE2E_Values_CapturedTextThatMerelyStartsWithBraceStaysString(t *testing.
 	res.Lines(t, "{not valid json", "resp={not valid json")
 }
 
+// Mutation: make value.Capture always return a String
+// Mutation: write cliVars with value.Str, not value.Capture, in scope.resolve
 func TestE2E_Values_CLIArgThatIsJSONBecomesStructure(t *testing.T) {
 	// given a CLI KEY=VALUE arg that decodes cleanly as a JSON array, when
 	// looped over and indexed, then it behaves as a real Array (why: CLI
@@ -76,6 +79,7 @@ func TestE2E_Values_CLIArgThatIsJSONBecomesStructure(t *testing.T) {
 	res.Lines(t, "item=a", "item=b", "first=a")
 }
 
+// Mutation: make value.Capture always return a String
 func TestE2E_Values_CLIArgThatIsJSONObjectBecomesAMap(t *testing.T) {
 	// given a CLI arg that decodes cleanly as a JSON object, when reached
 	// into, then it behaves as a real map (why: lists and objects follow

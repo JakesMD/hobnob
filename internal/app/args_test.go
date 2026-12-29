@@ -348,6 +348,7 @@ func TestExtractFileFlag(t *testing.T) {
 	}
 }
 
+// Mutation: accept --browser on Windows in app.checkBrowserFlag
 func TestBrowserFlagFailsOnWindows(t *testing.T) {
 	// given --browser with a task, when checked on Windows, then it fails saying
 	// it is not yet supported there, and elsewhere it passes (why: browser

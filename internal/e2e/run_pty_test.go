@@ -23,6 +23,7 @@ func waitForFile(t *testing.T, name string) {
 	t.Fatalf("%s never appeared", name)
 }
 
+// Mutation: pass no ptySize to attachPipes in runner.execRun
 func TestE2E_RunPTY_WatchedCommandSeesATTYOnStdoutOnly(t *testing.T) {
 	// given a run watched on a terminal, when a command checks its streams,
 	// then stdout is a terminal and stderr is not (why: stdout on a PTY keeps
@@ -69,6 +70,7 @@ func TestE2E_RunPTY_PipedCommandSeesNoTTY(t *testing.T) {
 	res.Lines(t, "stdout pipe", "stderr pipe")
 }
 
+// Mutation: drop `shellCmd.Stdin = os.Stdin` in runner.execRun
 func TestE2E_RunPTY_CommandInheritsStdin(t *testing.T) {
 	// given hobnob's stdin holds a line, when a command reads it, then it
 	// gets the line, piped or watched (why: read, sudo and [y/N] prompts must
@@ -116,6 +118,7 @@ func TestE2E_RunPTY_PartialLineShowsBeforeInput(t *testing.T) {
 	res.Out(t, "t │ name? hi bob")
 }
 
+// Mutation: drop the prefix width from tui.RunLog.PTYSize
 func TestE2E_RunPTY_WidthIsTheTerminalsLessThePrefix(t *testing.T) {
 	// given a watched run on a 50-column terminal, when a command asks its
 	// terminal's width, then it is 50 less the prefix "t │ " (why: a tool
@@ -138,6 +141,7 @@ func TestE2E_RunPTY_WidthIsTheTerminalsLessThePrefix(t *testing.T) {
 	res.Out(t, "22 46")
 }
 
+// Mutation: drop the pipes.resize call from the OnResize callback
 func TestE2E_RunPTY_ResizeReachesTheRunningCommand(t *testing.T) {
 	// given a watched run, when the terminal is resized while a command runs,
 	// then the command sees the new width (why: the PTY follows the terminal)
@@ -169,6 +173,7 @@ func TestE2E_RunPTY_ResizeReachesTheRunningCommand(t *testing.T) {
 	res.Out(t, "28 66")
 }
 
+// Mutation: drop the cursorMove check in tui.LineWriter.Write
 func TestE2E_RunPTY_CursorMovingOutputHasNoPrefix(t *testing.T) {
 	// given a watched run, when a command redraws rows by moving the cursor,
 	// then those lines carry no prefix (why: a tool drawing its own display
@@ -194,6 +199,7 @@ func TestE2E_RunPTY_CursorMovingOutputHasNoPrefix(t *testing.T) {
 	res.NotOut(t, "│ b", "│ c")
 }
 
+// Mutation: never wrap in tui.LineWriter.text
 func TestE2E_RunPTY_LongLinesWrapUnderTheirTextOnlyOnATerminal(t *testing.T) {
 	// given a 40-column terminal and a stderr line longer than its text
 	// column, when the run is watched, then the line wraps under its own

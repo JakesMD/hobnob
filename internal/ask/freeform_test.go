@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// Mutation: leave a closed menu open to typed text in ask.Question.judgeMenu
 func TestQuestion_Judge_TypedTextOnAMenu(t *testing.T) {
 	// given a closed and a freeform menu, when typed text that isn't an option, with spaces around it, is judged, then the closed one refuses it and the freeform one takes it trimmed
 	// (why: only freeform: opens a menu to typed answers)
@@ -41,6 +42,7 @@ func TestQuestion_Judge_TypedTextEqualToAnOptionIsThatOption(t *testing.T) {
 	}
 }
 
+// Mutation: skip the typed-entry duplicate check in ask.Question.judgeMenu
 func TestQuestion_Judge_MultiListsOptionsInTheirOrderThenEntriesAsAddedEachOnce(t *testing.T) {
 	// given a multi freeform question, when entries are given with spaces, repeats and an option's name, then the answer lists the options in their own order, then the trimmed entries in order, none twice
 	// (why: the order and the absence of duplicates don't depend on how the answer was built)
@@ -56,6 +58,7 @@ func TestQuestion_Judge_MultiListsOptionsInTheirOrderThenEntriesAsAddedEachOnce(
 	}
 }
 
+// Mutation: skip match: on typed entries when confirming in ask.Question.judgeMenu
 func TestQuestion_Judge_MultiAppliesMatchToEveryTypedEntryOnConfirm(t *testing.T) {
 	// given a multi freeform question with match: whose starting entries include one that fails it, when the starting answer is confirmed, then it is refused naming that entry
 	// (why: a default can't slip past match:)
@@ -74,6 +77,7 @@ func TestQuestion_Judge_MultiAppliesMatchToEveryTypedEntryOnConfirm(t *testing.T
 	}
 }
 
+// Mutation: skip match: when adding an entry in ask.Question.Add
 func TestQuestion_Add_RulesOnTextBeforeItJoinsTheEntries(t *testing.T) {
 	// given a multi freeform question with match:, when text is added that is empty, bad, new, an option or an earlier entry, then each is ruled on in turn
 	// (why: adding is its own ruling, separate from confirming)

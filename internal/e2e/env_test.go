@@ -34,6 +34,7 @@ func TestE2E_Env_DotenvParsingIgnoresCommentsAndBlanksHandlesExportAndQuotes(t *
 	res.Lines(t, "foo=bar baz=qux quoted=hello world single=single quoted")
 }
 
+// Mutation: drop the missing-env-file warning in scope/envfiles.go
 func TestE2E_Env_MissingFileWarnsAndContinues(t *testing.T) {
 	// given an env: entry pointing at a file that doesn't exist, when run,
 	// then it warns on stderr naming the missing path rather than aborting
@@ -120,6 +121,7 @@ func TestE2E_Env_RelativePathResolvesAgainstTaskfileDirNotCwd(t *testing.T) {
 	res.Lines(t, "foo=nested")
 }
 
+// Mutation: make a later env: entry lose to an earlier one
 func TestE2E_Env_LaterFileWinsOverEarlier(t *testing.T) {
 	// given two env: files that both set the same var, when run, then the
 	// later file's value wins (why: env: is an ordered list, so a local file
@@ -206,6 +208,7 @@ func TestE2E_Env_ExplicitSecretTrueMasksValue(t *testing.T) {
 	res.Masked(t, "hunter2")
 }
 
+// Mutation: make a later env: entry lose to an earlier one
 func TestE2E_Env_LaterEntrySecretOverrideDeterminesStatus(t *testing.T) {
 	// given a secret: true .env entry setting FOO, followed by a plain
 	// (non-secret) entry that overrides FOO, when run, then FOO is NOT
@@ -384,6 +387,7 @@ func TestE2E_Env_DotenvReferenceReadsEarlierFileAndOSEnv(t *testing.T) {
 	res.Lines(t, "combo=one-two")
 }
 
+// Mutation: check envSoFar before scope.claimed in Scope.envFileRef
 func TestE2E_Env_DotenvReferenceReadsFinalValueOfCLIArg(t *testing.T) {
 	// given a .env that sets HOST and builds URL from it, when HOST is also
 	// passed on the CLI, then URL uses the CLI value (why: upward read — a
@@ -413,6 +417,7 @@ func TestE2E_Env_DotenvReferenceReadsFinalValueOfCLIArg(t *testing.T) {
 	res.Lines(t, "url=https://from-cli")
 }
 
+// Mutation: close ${ at the first } instead of matchingBrace
 func TestE2E_Env_DotenvDefaultAndUnsetReferences(t *testing.T) {
 	// given references to unset names, plain, with ${NAME:-default} /
 	// ${NAME-default}, and with a default that is itself a reference, when
@@ -530,6 +535,7 @@ func TestE2E_Env_DotenvQuotedValueSpansLines(t *testing.T) {
 	res.Lines(t, "line1", "line2|after")
 }
 
+// Mutation: drop the unterminated-quote error in scope.parseDotenv
 func TestE2E_Env_DotenvUnterminatedQuoteFailsNamingFileAndLine(t *testing.T) {
 	// given a .env whose quoted value never closes, when the file loads,
 	// then it errors naming the file and the line the value started on
@@ -589,6 +595,7 @@ func TestE2E_Env_DotenvDoubleQuotedBackslashNIsNewline(t *testing.T) {
 	res.Lines(t, "a", `b|c\nd`)
 }
 
+// Mutation: drop the text-after-closing-quote error in parseDotenv
 func TestE2E_Env_DotenvMalformedLineFailsNamingLine(t *testing.T) {
 	// given a .env line that would otherwise lose text silently, when the
 	// file loads, then it errors naming the line (why: a silently dropped or

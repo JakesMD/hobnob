@@ -2,6 +2,10 @@ package e2e
 
 import "testing"
 
+// Mutation: drop the step as written from the message in runner.stepMessage
+// Mutation: skip eval.plainTemplateError on a template's Execute error
+// Mutation: drop the field as written from execSet, execFor or execGet errors
+// Mutation: print Go's raw JSON syntax error from value.filterJSON
 func TestE2E_LogErrors_StepThatCannotStartIsOneLineWithTheStepAsWritten(t *testing.T) {
 	// given steps that can't start (a template error, a broken if:, a call:
 	// to no task), when the run fails, then each ends with one ✗ line: the step
@@ -75,6 +79,7 @@ func TestE2E_LogErrors_StepThatCannotStartIsOneLineWithTheStepAsWritten(t *testi
 	}
 }
 
+// Mutation: report a missing dir as the command's fork/exec error in runner.startFailure
 func TestE2E_LogErrors_CommandThatCannotStartEndsLikeAnyFailedStep(t *testing.T) {
 	// given a command that can't start, or an into: that can't take its
 	// output, when the run fails, then the step ends with ✗ and its time like
@@ -121,6 +126,8 @@ func TestE2E_LogErrors_CommandThatCannotStartEndsLikeAnyFailedStep(t *testing.T)
 	}
 }
 
+// Mutation: print an App.Run error without the hobnob ✗ line
+// Mutation: word the no-taskfile error "found in … any parent directory" in the taskfile search of app/args.go
 func TestE2E_LogErrors_BeforeARunHobnobTakesTheTasksPlace(t *testing.T) {
 	// given errors before any task runs, when hobnob reports them, then each
 	// is a "hobnob ✗" line on stderr (why: the same log style as a run, and
@@ -147,6 +154,7 @@ func TestE2E_LogErrors_BeforeARunHobnobTakesTheTasksPlace(t *testing.T) {
 	}
 }
 
+// Mutation: print the missing env file warning with the old warning: word in scope.loadEnvFiles
 func TestE2E_LogErrors_MissingEnvFileWarnsAsHobnobAndTheRunCarriesOn(t *testing.T) {
 	// given an env: file that doesn't exist, when the task runs, then a
 	// "hobnob !" line names the file as written and the task still runs (why:
@@ -169,6 +177,7 @@ func TestE2E_LogErrors_MissingEnvFileWarnsAsHobnobAndTheRunCarriesOn(t *testing.
 	res.streamMatches(t, "stderr", res.Stderr, `^hobnob ! no env file missing\.env, skipping it\n$`)
 }
 
+// Mutation: print the demo notice without hobnob » in app.announceDemo
 func TestE2E_LogErrors_DemoNoticeIsAHobnobNote(t *testing.T) {
 	// given --demo, when a demo task runs, then the notice is "hobnob » …" on
 	// stderr (why: it follows the log's style and stays off a piped stdout)

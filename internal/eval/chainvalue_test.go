@@ -121,6 +121,7 @@ func TestEvalValue_WrongKindNotCaughtByDefault(t *testing.T) {
 	}
 }
 
+// Mutation: drop the marker scan in eval.EvalTemplate
 func TestEvalTemplate_MissingPathAtBareRenderErrors(t *testing.T) {
 	// given a missing path rendered inside text, when evaluated, then it
 	// errors (why: the missing marker must never leak into rendered output)

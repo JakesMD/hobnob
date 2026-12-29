@@ -11,6 +11,7 @@ import (
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
+// Mutation: pass a terminalAdapter instead of browserAdapter in browserFrontEnd.Begin
 func TestE2E_Browser_TextPromptShowsInfoAndDefaultAndTakesTheAnswer(t *testing.T) {
 	// given a text get: with info: and default:, when the page answers it,
 	// then the snapshot carries both, the run uses the answer and the rail
@@ -50,6 +51,8 @@ func TestE2E_Browser_TextPromptShowsInfoAndDefaultAndTakesTheAnswer(t *testing.T
 	}
 }
 
+// Mutation: send a secret prompt's default to the page (skip clearing Text in browser.shownStart)
+// Mutation: put a secret answer on the rail unmasked in browser.state.PromptAsk
 func TestE2E_Browser_SecretPromptIsHiddenAndMaskedOnTheRailAndInTheLog(t *testing.T) {
 	// given a secret: get: with a default, when the page answers it, then the
 	// snapshot marks it secret without the default, and the rail and the log
@@ -89,6 +92,7 @@ func TestE2E_Browser_SecretPromptIsHiddenAndMaskedOnTheRailAndInTheLog(t *testin
 	}
 }
 
+// Mutation: skip the Judge call in browser.state.PromptAsk
 func TestE2E_Browser_RefusedAnswerKeepsThePromptWithTheReason(t *testing.T) {
 	// given a get: with match: and a shell check:, when the page sends an
 	// answer that fails each in turn, then the next snapshot is the same
@@ -132,6 +136,7 @@ func TestE2E_Browser_RefusedAnswerKeepsThePromptWithTheReason(t *testing.T) {
 	}
 }
 
+// Mutation: let browser.state.skip skip a required prompt
 func TestE2E_Browser_SkipContinuesAnOptionalPromptWithoutAnAnswer(t *testing.T) {
 	// given an optional: get:, when the page skips it, then the run goes on
 	// with the variable empty and the rail has no answer for it; skipping a
@@ -173,6 +178,7 @@ func TestE2E_Browser_SkipContinuesAnOptionalPromptWithoutAnAnswer(t *testing.T) 
 	}
 }
 
+// Mutation: drop the prompt id check in browser.state.openPrompt
 func TestE2E_Browser_AnswerToAPromptThatIsNotOpenIsRefused(t *testing.T) {
 	// given a prompt that was answered, when the page answers its old id
 	// again, then the POST is refused and the next prompt stays open (why: a
@@ -243,6 +249,7 @@ func TestE2E_Browser_PresetSkipsItsPrompt(t *testing.T) {
 
 const slowCheck = `check: 'touch started; while [ ! -e go ]; do :; done; echo run >> checks; true'`
 
+// Mutation: drop the isOpen re-check once browser.state.answer holds the prompt's busy lock
 func TestE2E_Browser_SecondAnswerForOnePromptIsRefusedWithoutRunningItsCheck(t *testing.T) {
 	// given a prompt whose check: is slow, when the page sends two answers
 	// for it at once, then the second is refused as stale without running
@@ -339,6 +346,7 @@ func TestE2E_Browser_SkipRacingAnAnswerSettlesTheOptionalPromptOnce(t *testing.T
 	}
 }
 
+// Mutation: treat an untouched secret default as a skip in ask.Question.judgeText
 func TestE2E_Browser_ContinueOnAnUntouchedSecretDefaultUsesItAndSkipGivesNone(t *testing.T) {
 	// given an optional secret: get: with a default:, when the page answers
 	// with the field left as the masked default, then the default is the
@@ -386,6 +394,7 @@ func TestE2E_Browser_ContinueOnAnUntouchedSecretDefaultUsesItAndSkipGivesNone(t 
 	}
 }
 
+// Mutation: drop the required-answer refusal in ask.Question.judgeText
 func TestE2E_Browser_EmptyAnswerToARequiredPromptIsRefused(t *testing.T) {
 	// given a required get: without a default:, when the page sends an empty
 	// answer, then the next snapshot is the same prompt saying an answer is
@@ -421,6 +430,8 @@ func TestE2E_Browser_EmptyAnswerToARequiredPromptIsRefused(t *testing.T) {
 	}
 }
 
+// Mutation: skip the prompt in runner.execSay
+// Mutation: add the say answer to the rail in browser.state.PromptSay
 func TestE2E_Browser_SayShowsTheMessageAndContinueGoesOn(t *testing.T) {
 	// given a say: naming a variable, when the page shows it and the person
 	// continues, then the run goes on and the rail lists no answer for it

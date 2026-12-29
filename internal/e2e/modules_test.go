@@ -140,6 +140,7 @@ func TestE2E_Modules_HideFilterBlacklists(t *testing.T) {
 	die.Fails(t)
 }
 
+// Mutation: make Task.Hidden not suppress from --list
 func TestE2E_Modules_FlattenExposesBareNameAndHidesPrefixedFromList(t *testing.T) {
 	// given a module imported with flatten: true, when --list runs, then the
 	// bare name is shown instead of the prefixed one, yet the prefixed alias
@@ -176,6 +177,7 @@ func TestE2E_Modules_FlattenExposesBareNameAndHidesPrefixedFromList(t *testing.T
 	prefixedRun.Lines(t, "cleaned")
 }
 
+// Mutation: make module flatten override a native task
 func TestE2E_Modules_FlattenNeverOverridesNativeTask(t *testing.T) {
 	// given the parent already has a task named the same as a flattened
 	// module task, when run, then the parent's own task wins and the prefixed
@@ -876,6 +878,7 @@ func TestE2E_Modules_OwnVarsReadsOwnConst(t *testing.T) {
 	res.Lines(t, "app-eu")
 }
 
+// Mutation: call scope.checkLoadRules from Load for the root only, not resolve
 func TestE2E_Modules_OwnEnvPathReferencingOwnVarsNameFailsAtLoad(t *testing.T) {
 	// given a module's own env: path template referencing its own vars: name,
 	// when the file loads, then it errors naming the rule (why: env: sits
@@ -916,6 +919,7 @@ func TestE2E_Modules_OwnEnvPathReferencingOwnVarsNameFailsAtLoad(t *testing.T) {
 	res.Err(t, `env: "{{.STAGE}}.env" references .STAGE, declared in vars:`)
 }
 
+// Mutation: call scope.checkLoadRules from Load for the root only, not resolve
 func TestE2E_Modules_OwnConstReadingImporterConstFailsAtLoad(t *testing.T) {
 	// given a module whose const: reads a const: of the file importing it,
 	// when the file loads, then it errors naming the module (why: a const:
@@ -955,6 +959,7 @@ func TestE2E_Modules_OwnConstReadingImporterConstFailsAtLoad(t *testing.T) {
 	res.Err(t, `module "mod": const: HOST references .REGION, which is not a file constant`)
 }
 
+// Mutation: call scope.checkLoadRules from Load for the root only, not resolve
 func TestE2E_Modules_OwnVarsSelfReferenceFailsAtLoad(t *testing.T) {
 	// given a module whose vars: entry reads its own name, when the file
 	// loads, then it errors naming the module (why: the vars: rules hold
@@ -1078,6 +1083,7 @@ func TestE2E_Modules_NestedModuleTaskSeesParentModuleFileScope(t *testing.T) {
 	res.Lines(t, "REGION=eu HOST=eu.example.com")
 }
 
+// Mutation: drop the ambient-flag clear in scope.Scope.Set
 func TestE2E_Modules_SetStepOnOSEnvNameBeatsModuleVarsDefault(t *testing.T) {
 	// given EDITOR only in the OS env and a module whose vars: defaults it,
 	// when a root task's set: step overwrites EDITOR and then calls the
@@ -1375,6 +1381,7 @@ func TestE2E_Modules_HideBangPatternSparesName(t *testing.T) {
 	hidden.Fails(t)
 }
 
+// Mutation: drop the HasPlain guard on the hide: matcher in config.RegisterModuleTasks
 func TestE2E_Modules_HideWithOnlyBangPatternHidesNothing(t *testing.T) {
 	// given hide: ["!get-user"] alone, when get-a is called, then it runs
 	// (why: an exception with nothing to except from drops nothing)

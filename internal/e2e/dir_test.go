@@ -70,6 +70,7 @@ func TestE2E_Dir_AbsolutePathUsedVerbatim(t *testing.T) {
 	res.Lines(t, want, "pwd="+want)
 }
 
+// Mutation: make step-level dir: lose to task-level
 func TestE2E_Dir_StepLevelOverridesTaskLevel(t *testing.T) {
 	// given both a task-level dir: and a step-level dir:, when that step
 	// runs, then the step's own dir: wins for that one step only (why: the
@@ -103,6 +104,7 @@ func TestE2E_Dir_StepLevelOverridesTaskLevel(t *testing.T) {
 	res.Lines(t, want, "pwd="+want)
 }
 
+// Mutation: resolve relative dir: against cwd instead of TaskfileDir
 func TestE2E_Dir_RelativePathResolvesAgainstTaskfileDir(t *testing.T) {
 	// given a call chain where an intermediate call: sets an inherited dir,
 	// when a step several levels down declares a relative dir:, then it

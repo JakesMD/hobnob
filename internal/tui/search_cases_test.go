@@ -17,6 +17,9 @@ type searchCase struct {
 	Want []string `json:"want"`
 }
 
+// Mutation: drop the trimming of the search text in tui.matchRows or the page's matchAll
+// Mutation: lowercase a whole word in the page's search, or count bytes or UTF-16 units in either search
+// Mutation: leave the hint out of the joined text in tui.promptModel.rows or the page's optionText
 func TestMatchRows_SharedSearchCases(t *testing.T) {
 	// given the search cases the page's search also runs, when the terminal searches each one, then it returns the expected options in the expected order
 	// (why: the terminal and the browser must find and rank the same options)

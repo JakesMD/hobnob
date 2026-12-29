@@ -36,6 +36,7 @@ func branchesEntry() config.GetEntry {
 
 func branchesFreeform() ask.Question { return asked(branchesEntry()) }
 
+// Mutation: let a paste skip the search by sending it to the text input alone in tui.promptModel.Update
 func TestPromptModel_PastedTextActsLikeTypingIt(t *testing.T) {
 	// given a freeform menu with the cursor on main, when text that matches nothing is pasted, then the options are searched, the cursor lands on the typing row and enter stores the pasted text
 	// (why: a paste is the same as typing the same text)
@@ -56,6 +57,7 @@ func TestPromptModel_PastedTextActsLikeTypingIt(t *testing.T) {
 	}
 }
 
+// Mutation: recompute writing from the text alone when the cursor moves down in tui.promptModel.updateMenuWithTyping
 func TestPromptModel_TextWrittenOnTheRowStaysWrittenWhenTheCursorLeavesAndComesBack(t *testing.T) {
 	// given a freeform menu where "d" was written on the typing row, when the cursor goes up and down again and "e" is typed, then every option is still listed and enter stores "de"
 	// (why: written text is an answer, not a search)
@@ -81,6 +83,7 @@ func TestPromptModel_TextWrittenOnTheRowStaysWrittenWhenTheCursorLeavesAndComesB
 	}
 }
 
+// Mutation: search written text when the cursor is off the row in tui.promptModel.updateMenuWithTyping
 func TestPromptModel_TextWrittenOnTheRowIsNotASearchWhenBackspaceEmptiesItAfterTheCursorLeft(t *testing.T) {
 	// given a freeform menu where "d" was written on the row and the cursor went up, when backspace empties the text and "m" is typed, then the options are still unfiltered and enter stores "m"
 	// (why: emptying written text keeps the row for writing)
@@ -105,6 +108,7 @@ func TestPromptModel_TextWrittenOnTheRowIsNotASearchWhenBackspaceEmptiesItAfterT
 	}
 }
 
+// Mutation: show an unedited secret default as one dot per rune off the row in tui.promptModel.typingView
 func TestPromptModel_AnUneditedSecretDefaultShowsAsFourDotsWhereverTheCursorIs(t *testing.T) {
 	// given a secret freeform menu with a long default, when the cursor is on the row and when it moves up, then four dots show both times
 	// (why: the dots must not give the secret's length away)
@@ -128,6 +132,7 @@ func TestPromptModel_AnUneditedSecretDefaultShowsAsFourDotsWhereverTheCursorIs(t
 	}
 }
 
+// Mutation: name enter in the hints of a closed menu that matches nothing in tui.promptModel.keyHints
 func TestPromptModel_ClosedMenuWhoseSearchMatchesNothingLeavesEnterOutOfTheHints(t *testing.T) {
 	// given single and multi closed menus, when a search matches nothing, then the key hints don't name enter
 	// (why: enter does nothing there)
@@ -150,6 +155,7 @@ func TestPromptModel_ClosedMenuWhoseSearchMatchesNothingLeavesEnterOutOfTheHints
 	}
 }
 
+// Mutation: count runes, not cells, in tui.promptModel.namesColumn
 func TestPromptModel_WideCharactersAreMeasuredInCellsSoNamesAreNotCutNeedlessly(t *testing.T) {
 	// given an option named 日本語 beside a hint, when the menu draws, then the name is whole and the hint follows the column
 	// (why: a terminal cell, not a character, is the unit of room)
@@ -165,6 +171,7 @@ func TestPromptModel_WideCharactersAreMeasuredInCellsSoNamesAreNotCutNeedlessly(
 	}
 }
 
+// Mutation: leave line breaks in a hint in tui.promptModel.renderRow
 func TestPromptModel_AHintWithALineBreakStaysOnItsOptionsRow(t *testing.T) {
 	// given an option whose hint has a line break, when the menu draws, then the hint is on the option's own row
 	// (why: each option stays on one line)
@@ -180,6 +187,7 @@ func TestPromptModel_AHintWithALineBreakStaysOnItsOptionsRow(t *testing.T) {
 	}
 }
 
+// Mutation: let tui.promptModel.namesColumn, tui.filterLine or tui.card.render go negative at a narrow width
 func TestPromptModel_NeverPanicsAtAnyWidth(t *testing.T) {
 	// given menus with and without hints, multi, freeform, secret and text boxes, when drawn at every width from 0 to 40, then none panics
 	// (why: a prompt must survive a tiny terminal)
@@ -208,6 +216,7 @@ func TestPromptModel_NeverPanicsAtAnyWidth(t *testing.T) {
 	}
 }
 
+// Mutation: drop the hint's highlight, shift it by one or mark it with the name's positions in tui.promptModel.renderRow
 func TestPromptModel_HintHighlightMarksTheMatchedRunesOfTheHintAlone(t *testing.T) {
 	// given a menu whose hint holds the search, and another whose name and hint share letters, when the search is typed, then the hint's matched runes are highlighted in the hint and the name's in the name
 	// (why: the person sees what matched where)
@@ -232,6 +241,7 @@ func TestPromptModel_HintHighlightMarksTheMatchedRunesOfTheHintAlone(t *testing.
 	}
 }
 
+// Mutation: search a secret typed entry by its text in tui.promptModel.rows
 func TestPromptModel_SearchingASecretTypedEntryUsesItsDotsNotItsText(t *testing.T) {
 	// given a secret multi freeform menu with an entry hunter2, when "hun" is typed and enter pressed twice, then "hun" is added as a second entry instead of ticking the first
 	// (why: searching by the real text would reveal it)
@@ -247,6 +257,7 @@ func TestPromptModel_SearchingASecretTypedEntryUsesItsDotsNotItsText(t *testing.
 	}
 }
 
+// Mutation: let the names column pass two thirds of the row in tui.promptModel.namesColumn
 func TestPromptModel_NamesColumnTakesAtMostTwoThirdsOfTheRow(t *testing.T) {
 	// given an option with a name far longer than the row and a hint, when it draws in a 60-column terminal, then the name is cut with … and the hint starts after two thirds of the room
 	// (why: a hint keeps some room)
@@ -264,6 +275,7 @@ func TestPromptModel_NamesColumnTakesAtMostTwoThirdsOfTheRow(t *testing.T) {
 	}
 }
 
+// Mutation: keep the refusal when esc clears the text in tui.promptModel.Update
 func TestPromptModel_EscClearsARefusalAlongWithTheText(t *testing.T) {
 	// given a multi text prompt whose last add was refused, when esc is pressed, then the text and the refusal are gone
 	// (why: a refusal is about text that is no longer there)
@@ -292,6 +304,7 @@ func pressMsg(model promptModel, msg tea.Msg) promptModel {
 	return next.(promptModel)
 }
 
+// Mutation: keep the options filtered by the text when the cursor moves down onto the row after a search in tui.promptModel.updateMenuWithTyping
 func TestPromptModel_MovingDownToTheRowAfterASearchMeansWritingAnAnswer(t *testing.T) {
 	// given a freeform menu searched for "fix" and the cursor moved down onto the row, when "/e" is typed and enter pressed, then the options stay unfiltered, the cursor stays on the row and the text is the answer
 	// (why: moving to the row is choosing to write)
@@ -316,6 +329,7 @@ func TestPromptModel_MovingDownToTheRowAfterASearchMeansWritingAnAnswer(t *testi
 	}
 }
 
+// Mutation: treat text that landed on the row because nothing matched as written in tui.promptModel.updateMenuWithTyping
 func TestPromptModel_TextThatLandedOnTheRowBecauseNothingMatchedKeepsSearching(t *testing.T) {
 	// given a freeform menu where "zz" matched nothing and the cursor landed on the row, when backspace removes a letter, then the options are searched again
 	// (why: the person never chose to write)

@@ -32,6 +32,11 @@ tasks:
     steps:
       - run: go test ./internal/e2e
 
+  go:mutations:
+    info: List the mutations the tests must catch
+    steps:
+      - run: grep -rn "// Mutation:" internal/
+
   go:vet:
     info: Vet Go code
     steps:

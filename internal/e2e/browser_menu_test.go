@@ -51,6 +51,7 @@ func TestE2E_Browser_MenuShowsItsOptionsAndDefaultAndTakesOneChoice(t *testing.T
 	}
 }
 
+// Mutation: drop the multi menu's ticked defaults (clear Start.Picks in browser.shownStart)
 func TestE2E_Browser_MultiMenuHasItsDefaultTickedAndTakesSeveralChoices(t *testing.T) {
 	// given a multi: menu with a default: list, when the page answers
 	// with two options, then the snapshot lists the ticked defaults and the
@@ -90,6 +91,7 @@ func TestE2E_Browser_MultiMenuHasItsDefaultTickedAndTakesSeveralChoices(t *testi
 	}
 }
 
+// Mutation: drop the check: judgement from ask.Question.checked
 func TestE2E_Browser_MenuChoiceThatFailsItsCheckIsRefusedWithTheReason(t *testing.T) {
 	// given a menu with a check:, when the page picks an option that fails it
 	// and then one that passes, then the next snapshot is the same prompt with
@@ -127,6 +129,8 @@ func TestE2E_Browser_MenuChoiceThatFailsItsCheckIsRefusedWithTheReason(t *testin
 	}
 }
 
+// Mutation: take every option a multi menu is answered with, offered or not, in ask.Question.judgeMenu
+// Mutation: let a required multi menu go through with nothing ticked in ask.Question.shaped
 func TestE2E_Browser_MenuRefusesAnOptionItDoesNotOfferAndAnEmptyMultiChoice(t *testing.T) {
 	// given a required multi: menu, when the page answers with an option that
 	// isn't offered and then with nothing, then each is refused and the

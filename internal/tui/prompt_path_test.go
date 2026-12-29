@@ -379,6 +379,7 @@ func TestPathModel_BackspaceOnTrailingSlash_ListsTheDirectoryTheTextNowNames(t *
 	}
 }
 
+// Mutation: let backspace delete the path line's leading "/" (tui.pathModel.Update)
 func TestPathModel_BackspaceCannotDeleteTheLeadingSlash(t *testing.T) {
 	// given text that is just "/", when backspace is pressed, then the text is unchanged
 	// (why: the filter line is never empty)
@@ -760,6 +761,7 @@ func TestPathModel_DirPicker_ThisDirectoryRowNotPickableInJunkDirectory(t *testi
 	}
 }
 
+// Mutation: drop the check-error refusal in ask.Question.checked
 func TestPathModel_RefusalFromTheJudgeShowsOnTheErrorLineAndKeepsThePickerOpen(t *testing.T) {
 	// given a picker whose question's check rejects every path, when enter is pressed on a file, then the refusal shows on the error line and the picker stays open
 	// (why: a failed check: is a refusal inside the picker, not a reopen)

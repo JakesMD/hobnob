@@ -32,6 +32,7 @@ func answerList(t *testing.T, model promptModel) []string {
 	return out
 }
 
+// Mutation: let the cursor leave the typing row after adding in tui.promptModel.addTyped
 func TestPromptModel_MultiEnterOnTheTypingRowAddsATickedRowClearsTheTextAndKeepsTheCursorThere(t *testing.T) {
 	// given a multi freeform menu with the cursor on its typing row, when text is typed and enter is pressed, then it joins the list as a ticked row, the text is cleared and the cursor stays on the row
 	// (why: entries are added one after another without leaving the keyboard)
@@ -104,6 +105,7 @@ func TestPromptModel_MultiAnUntickedEntryStaysInTheListAndCanBeTickedAgain(t *te
 	}
 }
 
+// Mutation: skip ticking an option or earlier entry that the added text equals in tui.promptModel.addTyped
 func TestPromptModel_MultiTextEqualToAnOptionOrAnEarlierEntryTicksThatOneInstead(t *testing.T) {
 	// given a multi freeform menu with an option unticked and an entry unticked, when each is typed and added again, then each is ticked and no second row appears
 	// (why: no duplicates)
@@ -131,6 +133,7 @@ func TestPromptModel_MultiTextEqualToAnOptionOrAnEarlierEntryTicksThatOneInstead
 	}
 }
 
+// Mutation: skip match: when adding an entry in ask.Question.Add
 func TestPromptModel_MultiEntryRefusedByMatchShowsTheReasonAndKeepsTheText(t *testing.T) {
 	// given a multi freeform menu whose match: refuses an entry, when it is added, then the reason shows, the text stays and no row is added
 	// (why: the person fixes the text on the spot)
@@ -197,6 +200,7 @@ func TestPromptModel_MultiTextIsTheTypingRowAloneLabelledPlusThatBuildsAList(t *
 	}
 }
 
+// Mutation: use the menu's empty-multi refusal for multi text in ask.Question.judgeMenu
 func TestPromptModel_MultiTextStartsWithItsDefaultEntriesTickedAndRefusesNothingTicked(t *testing.T) {
 	// given multi text with default entries, when it opens and each is unticked, then they show ticked, enter confirms them as they are, and with none ticked enter is refused
 	// (why: defaults are one key away and an empty list is never an answer)
@@ -248,6 +252,7 @@ func TestPromptModel_MultiTypedEntriesOfASecretShowAsDotsWhateverTheirLengthAndA
 	}
 }
 
+// Mutation: name enter "tick" instead of "add" on the typing row in tui.promptModel.enterVerb
 func TestPromptModel_MultiKeyHintsNameWhatEnterDoesNow(t *testing.T) {
 	// given a multi freeform menu, when the cursor is on an option with no text, with search text, and on the typing row with text, then enter is confirm, tick and add
 	// (why: the hints always name what enter does now)

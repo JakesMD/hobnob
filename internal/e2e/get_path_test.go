@@ -20,6 +20,7 @@ func pathFiles(yml string) Files {
 	}
 }
 
+// Mutation: drop the absolute-path rewrite for an already-set type: file value
 func TestE2E_GetPath_PresetRelativeBecomesAbsolute(t *testing.T) {
 	// given a vars: value written relative for a type: file entry, when the
 	// task runs with dir:, then it is stored absolute against that dir: (why:
@@ -46,6 +47,7 @@ func TestE2E_GetPath_PresetRelativeBecomesAbsolute(t *testing.T) {
 	res.Lines(t, "conf="+filepath.Join(res.Dir, "sub", "f.txt"))
 }
 
+// Mutation: resolve a CLI-arg path against the task dir, not the invocation dir
 func TestE2E_GetPath_CLIArgResolvesAgainstInvocationDir(t *testing.T) {
 	// given a relative CLI argument for a type: file entry, when the task has
 	// a different dir:, then it resolves against where hobnob was run (why:
@@ -70,6 +72,7 @@ func TestE2E_GetPath_CLIArgResolvesAgainstInvocationDir(t *testing.T) {
 	res.Lines(t, "conf="+filepath.Join(res.Dir, "sub", "f.txt"))
 }
 
+// Mutation: resolve a CLI-arg path against the task dir, not the invocation dir
 func TestE2E_GetPath_ShellEnvResolvesAgainstInvocationDir(t *testing.T) {
 	// given a relative value from the shell's environment, when the task has
 	// a different dir:, then it resolves against where hobnob was run (why:
@@ -94,6 +97,7 @@ func TestE2E_GetPath_ShellEnvResolvesAgainstInvocationDir(t *testing.T) {
 	res.Lines(t, "conf="+filepath.Join(res.Dir, "sub", "f.txt"))
 }
 
+// Mutation: drop the ~ expansion in ask.PathRules.Resolve
 func TestE2E_GetPath_PathIsCleanedAndHomeExpanded(t *testing.T) {
 	// given a messy path and a ~ path, when the task runs, then both are
 	// cleaned and ~ is the home directory (why: one tidy form for later steps)
@@ -122,6 +126,7 @@ func TestE2E_GetPath_PathIsCleanedAndHomeExpanded(t *testing.T) {
 	res.Lines(t, "conf="+filepath.Join(res.Dir, "sub", "f.txt")+" home="+filepath.Clean(home))
 }
 
+// Mutation: resolve symlinks before storing a picked path
 func TestE2E_GetPath_SymlinkKeptAsGiven(t *testing.T) {
 	// given a symlink to a file, when it is the value of a type: file entry,
 	// then the stored path is the link itself (why: the link name may matter
@@ -168,6 +173,8 @@ func TestE2E_GetPath_SymlinkToDirectoryFailsAsAFile(t *testing.T) {
 	res.Err(t, "get CONF:", "link is a directory, not a file")
 }
 
+// Mutation: skip the right-kind check in ask.PathRules.Verify
+// Mutation: leave the variable name out of a preset path's wrong-kind refusal in ask.PathRules.wrongKind
 func TestE2E_GetPath_FilePresetThatIsADirectoryFails(t *testing.T) {
 	// given a type: file entry preset to a directory, when the task runs,
 	// then it fails naming the variable (why: the kind check guards the
@@ -190,6 +197,8 @@ func TestE2E_GetPath_FilePresetThatIsADirectoryFails(t *testing.T) {
 	res.Err(t, "get CONF: "+filepath.Join(res.Dir, "sub")+" is a directory, not a file")
 }
 
+// Mutation: skip the right-kind check in ask.PathRules.Verify
+// Mutation: leave the variable name out of a preset path's wrong-kind refusal in ask.PathRules.wrongKind
 func TestE2E_GetPath_DirPresetThatIsAFileFails(t *testing.T) {
 	// given a type: dir entry preset to a file, when the task runs, then it
 	// fails naming the variable (why: the kind check works both ways)
@@ -256,6 +265,7 @@ func TestE2E_GetPath_MatchMissFails(t *testing.T) {
 	res.Err(t, "get CONF:", "f.txt doesn't match *.yml, *.yaml")
 }
 
+// Mutation: check a multi: list's match: on the joined text, not per item in getentry.Judge.verifyPaths or checkPaths
 func TestE2E_GetPath_EachMultiItemMustMatch(t *testing.T) {
 	// given a multi: type: file preset where one item misses match:, when
 	// the task runs, then it fails naming that item (why: each item is
@@ -355,6 +365,7 @@ func TestE2E_GetPath_EmptyPresetOptionalIsEmptyAndSkipsCheck(t *testing.T) {
 	res.Lines(t, "conf=[]")
 }
 
+// Mutation: accept an empty preset on a required path entry in getentry.Judge.presetPath
 func TestE2E_GetPath_EmptyPresetNotOptionalFails(t *testing.T) {
 	// given a type: dir entry preset empty and not optional, when the task
 	// runs, then it fails naming the variable (why: empty must never turn
@@ -377,6 +388,7 @@ func TestE2E_GetPath_EmptyPresetNotOptionalFails(t *testing.T) {
 	res.Err(t, "get OUT: an answer is required")
 }
 
+// Mutation: accept an empty preset on a required path entry in getentry.Judge.presetPath
 func TestE2E_GetPath_EmptyMultiPresetNotOptionalFails(t *testing.T) {
 	// given a multi: path entry preset to [], when the task runs without
 	// optional:, then it fails naming the variable (why: an empty list is no
@@ -400,6 +412,7 @@ func TestE2E_GetPath_EmptyMultiPresetNotOptionalFails(t *testing.T) {
 	res.Err(t, "get SRCS: an answer is required")
 }
 
+// Mutation: treat a directory default on type: file as the answer with prompts off
 func TestE2E_GetPath_DirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T) {
 	// given a type: file entry whose default: is a directory, when run
 	// --no-input, then it fails naming the variable (why: a directory only
@@ -423,6 +436,7 @@ func TestE2E_GetPath_DirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T) {
 	res.Err(t, "get CONF: --no-input: an answer is required")
 }
 
+// Mutation: treat a directory default on type: file as the answer with prompts off
 func TestE2E_GetPath_DirectoryDefaultOptionalIsEmptyWithPromptsOff(t *testing.T) {
 	// given an optional type: file entry whose default: is a directory, when
 	// run --no-input, then the variable is empty (why: no default means an
@@ -448,6 +462,7 @@ func TestE2E_GetPath_DirectoryDefaultOptionalIsEmptyWithPromptsOff(t *testing.T)
 	res.Lines(t, "conf=[]")
 }
 
+// Mutation: treat a directory default on type: file as the answer with prompts off
 func TestE2E_GetPath_MultiDirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T) {
 	// given a multi: type: file entry whose default: is a directory, when run
 	// --no-input, then it fails like the single entry does (why: a directory
@@ -472,6 +487,7 @@ func TestE2E_GetPath_MultiDirectoryDefaultIsNoAnswerWithPromptsOff(t *testing.T)
 	res.Err(t, "get CONF: --no-input: an answer is required")
 }
 
+// Mutation: treat a directory default on type: file as the answer with prompts off
 func TestE2E_GetPath_MultiDirectoryDefaultOptionalIsEmptyWithPromptsOff(t *testing.T) {
 	// given an optional multi: type: file entry whose default: is a
 	// directory, when run --no-input, then the variable is empty (why: no
@@ -570,6 +586,7 @@ func TestE2E_GetPath_OptionalWithDefaultUsesDefaultWithPromptsOff(t *testing.T) 
 	res.Lines(t, "out="+filepath.Join(res.Dir, "sub"))
 }
 
+// Mutation: leave the Path rules off the picker's ask.Question in getentry.Judge.pathQuestion
 func TestE2E_GetPath_PickerAnswerIsStoredAbsolute(t *testing.T) {
 	// given a type: file entry with prompts on, when the picker answers, then
 	// the picker was opened with its type and the answer is stored
@@ -599,6 +616,8 @@ func TestE2E_GetPath_PickerAnswerIsStoredAbsolute(t *testing.T) {
 	}
 }
 
+// Mutation: drop the Check set on a picker's ask.Question in getentry.Judge.pathQuestion
+// Mutation: accept the answer despite a refusal in tui.verdictModel.take
 func TestE2E_GetPath_FailingCheckRefusesThePick(t *testing.T) {
 	// given a type: file entry with a check: the first pick fails, when the
 	// second pick passes, then the first is refused inside the one picker and
@@ -654,6 +673,7 @@ func TestE2E_GetPath_SecretPickerIsMaskedInCommands(t *testing.T) {
 	res.Masked(t, filepath.Join(res.Dir, "sub", "f.txt"))
 }
 
+// Mutation: drop the options:+type: load-time rejection
 func TestE2E_GetPath_OptionsWithTypeFileRejectedAtLoad(t *testing.T) {
 	// given a get: entry with options: and type: file, when loaded, then it
 	// fails with the hint (why: a menu of paths is a plain menu)
@@ -697,6 +717,7 @@ func TestE2E_GetPath_UnknownTypeRejectedAtLoad(t *testing.T) {
 	res.Err(t, `get entry "CONFIG"`, "text, file or dir", `"folder"`)
 }
 
+// Mutation: drop the Included/Excluded assignments in getentry.Judge.pathRules
 func TestE2E_GetPath_PickerGetsMatchAsPredicates(t *testing.T) {
 	// given a type: file entry whose match: has a plain and a "!" pattern, when the picker opens, then its predicates include the matching file, drop the non-matching one and hide the "!" directory
 	// (why: the picker never sees match: itself, only these two predicates)
@@ -728,6 +749,7 @@ func TestE2E_GetPath_PickerGetsMatchAsPredicates(t *testing.T) {
 	}
 }
 
+// Mutation: drop the check-error refusal in ask.Question.checked
 func TestE2E_GetPath_ErroringCheckRefusesThePickShowingItsError(t *testing.T) {
 	// given a type: file entry whose check: cannot be evaluated, when a path is picked, then the pick is refused with the evaluation error
 	// (why: a broken check must explain itself instead of looping silently)
@@ -753,6 +775,8 @@ func TestE2E_GetPath_ErroringCheckRefusesThePickShowingItsError(t *testing.T) {
 	}
 }
 
+// Mutation: leave a file picker's default unhighlighted in tui.newPathModel
+// Mutation: drop the getentry.defaultEntries call in getentry.Judge.writtenPaths
 func TestE2E_GetPath_MultiDefaultTakesAListAPlainValueAndJSONText(t *testing.T) {
 	// given multi: type: file entries whose default: is a list, a plain path
 	// and JSON text, when run --no-input and at the prompt, then each
@@ -799,6 +823,7 @@ func TestE2E_GetPath_MultiDefaultTakesAListAPlainValueAndJSONText(t *testing.T) 
 	}
 }
 
+// Mutation: drop the resolved-path dedupe in getentry.Judge.defaultPath
 func TestE2E_GetPath_MultiFileDefaultNamingTheSamePathTwiceIsOneEntryWithPromptsOff(t *testing.T) {
 	// given a multi: type: file default: naming one file twice, when run
 	// --no-input, then it is picked once (why: the picker never gives a path
@@ -823,6 +848,7 @@ func TestE2E_GetPath_MultiFileDefaultNamingTheSamePathTwiceIsOneEntryWithPrompts
 	res.Lines(t, "n=1")
 }
 
+// Mutation: read only a text default as a directory in getentry.Judge.onlySaysWhereToStart, not a one-entry list
 func TestE2E_GetPath_MultiDirectoryDefaultIsNoAnswerInEveryFormWithPromptsOff(t *testing.T) {
 	// given a multi: type: file default: naming one directory as text, as a
 	// list and as JSON text, when run --no-input, then each counts as no

@@ -10,6 +10,10 @@ import (
 	"github.com/jakesmd/hobnob/internal/browser"
 )
 
+// Mutation: start a single choice without a default with no pick in getentry.menuStart
+// Mutation: leave the layout off the page's prompt in browser.state.PromptAsk
+// Mutation: leave TextHidden unset for a secret's withheld text in browser.shownStart
+// Mutation: pick the first option although a freeform single starts on text, in getentry.menuStart
 func TestE2E_Browser_EveryLayoutReachesThePageWithItsStart(t *testing.T) {
 	// given a get: entry of each layout with a default:, when the page is asked and continues without touching it, then the snapshot names that layout and the start the terminal prompt opens with, a secret's typed text withheld, and the run stores the start
 	// (why: the page shows what the question says and never works a layout or a start out for itself)

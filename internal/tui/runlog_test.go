@@ -180,6 +180,7 @@ func TestRunLog_FailureLinesColourOnlyTheMark(t *testing.T) {
 	}
 }
 
+// Mutation: emit Stopping on every call, not just the first, in runevents.Stream.Stopping
 func TestRunLog_Stopping_NamesTheInnermostTaskAndPrintsOnce(t *testing.T) {
 	// given a log inside a called task, when stopping is logged twice, then
 	// one yellow line names the innermost task (why: the first CTRL+C is

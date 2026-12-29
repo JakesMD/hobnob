@@ -34,6 +34,9 @@ func equalStrings(got, want []string) bool {
 	return true
 }
 
+// Mutation: show what match: excludes in ask.PathRules.List (drop the Excluded check)
+// Mutation: list files that match: doesn't include in ask.PathRules.List
+// Mutation: open a file's folder instead of the default folder in ask.PathRules.Opening
 func TestE2E_Browser_PickerStartsAtTheDefaultFolderAndHidesWhatMatchExcludes(t *testing.T) {
 	// given a file get: whose default: is a folder and whose match: allows
 	// only .txt and excludes secret.txt, when the page opens it, then the
@@ -76,6 +79,7 @@ func TestE2E_Browser_PickerStartsAtTheDefaultFolderAndHidesWhatMatchExcludes(t *
 	res.Out(t, "conf="+filepath.Join(res.Dir, "sub", "f.txt"))
 }
 
+// Mutation: open a path that is not a folder in browser.state.showPicker
 func TestE2E_Browser_OpeningAFolderByPostChangesTheListing(t *testing.T) {
 	// given a file picker open at the working folder, when the page opens a
 	// subfolder, then the next snapshot has a column more, listing that
@@ -125,6 +129,8 @@ func TestE2E_Browser_OpeningAFolderByPostChangesTheListing(t *testing.T) {
 	}
 }
 
+// Mutation: open a file's folder instead of the default folder in ask.PathRules.Opening
+// Mutation: leave a folder picker's default unselected in ask.PathRules.Opening
 func TestE2E_Browser_FolderPickerStartsWithItsDefaultSelectedAndAnswersAtOnce(t *testing.T) {
 	// given a dir get: with a folder default:, when the page answers with
 	// the folder the snapshot started with, then the run gets it (why: a
@@ -164,6 +170,7 @@ func TestE2E_Browser_FolderPickerStartsWithItsDefaultSelectedAndAnswersAtOnce(t 
 	res.Out(t, "out="+want)
 }
 
+// Mutation: accept a path match: excludes in ask.PathRules.Verify
 func TestE2E_Browser_MultiPickerAnswersWithSeveralPathsAndRefusesBadOnes(t *testing.T) {
 	// given a multi: file get: with match:, when the page answers with a file
 	// match: excludes and then with two good files, then the first is refused
@@ -208,6 +215,7 @@ func TestE2E_Browser_MultiPickerAnswersWithSeveralPathsAndRefusesBadOnes(t *test
 	}
 }
 
+// Mutation: let a required picker go through with no pick in ask.Question.shaped
 func TestE2E_Browser_OptionalPickerCanBeSkippedAndARequiredOneRefusesAnEmptyAnswer(t *testing.T) {
 	// given an optional file get: and a required one, when the page skips the
 	// first and answers the second with nothing, then the run goes on without
@@ -250,6 +258,7 @@ func TestE2E_Browser_OptionalPickerCanBeSkippedAndARequiredOneRefusesAnEmptyAnsw
 	}
 }
 
+// Mutation: let ask.PathRules.Verify accept a junk-named path (or leave out its junk-name check)
 func TestE2E_Browser_JunkNamedPathPostedToAFilePickerIsRefused(t *testing.T) {
 	// given a file get:, when the page answers with a junk-named file, then
 	// it is refused and the picker stays open (why: the same rules as the
@@ -286,6 +295,7 @@ func TestE2E_Browser_JunkNamedPathPostedToAFilePickerIsRefused(t *testing.T) {
 	res.Out(t, "conf="+filepath.Join(res.Dir, "f.txt"))
 }
 
+// Mutation: pre-select the nearest existing folder when a folder picker's default is missing in ask.PathRules.Opening
 func TestE2E_Browser_FolderPickerWhoseDefaultDoesNotExistStartsWithNothingSelected(t *testing.T) {
 	// given a dir get: whose default: folder is missing, when the picker
 	// opens, then it shows the nearest existing folder with nothing selected

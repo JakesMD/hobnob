@@ -5,6 +5,7 @@ import (
 	"testing"
 )
 
+// Mutation: skip storing the child scope in callMemo after a first run
 func TestE2E_Once_MemoizedSecondCallSkipsRerun(t *testing.T) {
 	// given the same once: task called: twice, when the second call: is
 	// reached, then its run: step does not execute again (why: once: means
@@ -38,6 +39,7 @@ func TestE2E_Once_MemoizedSecondCallSkipsRerun(t *testing.T) {
 	res.Out(t, "count=1")
 }
 
+// Mutation: skip storing the child scope in callMemo after a first run
 func TestE2E_Once_ReplaysAcrossCallSandboxes(t *testing.T) {
 	// given two sibling call:s that each call: the same once: prologue, when
 	// both complete, then the prologue ran once and both children got its
@@ -151,6 +153,7 @@ func TestE2E_Once_TrueInLoopRunsOnlyOnce(t *testing.T) {
 	res.Out(t, "count=1")
 }
 
+// Mutation: drop the use:/rerun: parse-time rejection in config/steps.go
 func TestE2E_Once_UseRejectedAtParseTime(t *testing.T) {
 	// given a use: step, when parsed, then it's rejected naming call: and
 	// once: as the replacement (why: use: was removed in favor of call: +
@@ -174,6 +177,7 @@ func TestE2E_Once_UseRejectedAtParseTime(t *testing.T) {
 	res.Err(t, "use:", "call:", "once:")
 }
 
+// Mutation: drop the use:/rerun: parse-time rejection in config/steps.go
 func TestE2E_Once_RerunRejectedAtParseTime(t *testing.T) {
 	// given rerun: on a call: step, when parsed, then it's rejected naming
 	// once: as the replacement (why: rerun: was removed along with use: —
@@ -340,6 +344,7 @@ func TestE2E_Once_SoftContinuesPastFailureWithoutCaching(t *testing.T) {
 	res.Out(t, "count=2")
 }
 
+// Mutation: key the once: memo on task name instead of Steps identity
 func TestE2E_Once_ModuleTaskIdentitySharesMemoAcrossQualifiedAndBareNames(t *testing.T) {
 	// given the same once: module task called: once by its parent-qualified
 	// name and once by its bare name from inside the module's own file, when
